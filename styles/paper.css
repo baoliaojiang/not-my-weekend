@@ -1,0 +1,1357 @@
+/* =========================================================
+   纸白界面层（对标《鸣潮》第二索拉「未名之梦」活动页）
+   ---------------------------------------------------------
+   这份文件最后加载，只做「换皮」：类名一个不改，骨架照旧。
+
+   借来的语言：
+     · 白纸卡片 —— 面板、对话框、选项、存档卡都是白底 + 极淡描边 + 软阴影
+     · 浅蓝斜切标签 —— 名字牌、面板标题、存档标签都是斜切的浅蓝色块
+     · 细线圆钮 —— 顶栏工具、关闭、行动钮都是圆形的细描边按钮
+     · 整体亮、留白大、层级干净；液态玻璃只留在日期牌、浮层、圆形钮这些地方
+
+   文字方向：纸上是深墨字；压在场景图上的文字仍是浅色。
+   暗夜模式下纸变深、字变浅（body.night 覆盖 --pw-*）。
+   ========================================================= */
+
+:root{
+  --pw-paper:#ffffff;
+  --pw-paper-2:#f6f8fb;
+  --pw-ink:#1c2330;
+  --pw-ink-2:rgba(28,35,48,.76);
+  --pw-ink-3:rgba(28,35,48,.54);
+  --pw-ink-4:rgba(28,35,48,.34);
+  --pw-line:rgba(28,35,48,.10);
+  /* 强调色：暖米白。主人明确不要蓝 —— 原来那套浅蓝斜切标签全换掉。
+     变量名沿用 --pw-blue*，免得连带炸掉引用它的规则。 */
+  --pw-blue:#f3ead6;
+  --pw-blue-2:#e8dcc4;
+  --pw-blue-soft:rgba(232,220,196,.38);
+  --pw-mint:#7fd3a6;
+  --pw-shadow:0 12px 30px rgba(16,26,46,.20), 0 2px 6px rgba(16,26,46,.12);
+  --pw-shadow-sm:0 6px 16px rgba(16,26,46,.14), 0 1px 3px rgba(16,26,46,.10);
+
+  /* —— 压在场景图上的深色玻璃 tint ——
+     两种主题都一样深底白字：参考图里就是这样，亮场景上白字才读得清。
+     透明度滑杆调高时也不许薄到吃字，所以用 max() 给一层下限。
+
+     注意：这些只是「颜色值」，不是材质。
+     材质只有 glass.css 的 .g / .g-clear / .g-inner / .g-filled 那一份，
+     下面各段只把它们赋给 --lg-* 自定义属性，绝不自己写 background / backdrop-filter。 */
+  --pw-chip:rgb(34 40 60 / max(.50, calc(var(--lg-alpha, 1) * .70)));
+  --pw-chip-hi:rgb(54 62 88 / max(.58, calc(var(--lg-alpha, 1) * .82)));
+  --pw-chip-line:rgba(255,255,255,.16);
+  --pw-dlg:rgb(24 28 42 / max(.56, calc(var(--lg-alpha, 1) * .74)));
+  /* 场景界面的浅色玻璃 tint。
+     主人要「通透感统一」：六条数值条要和下面「关键材料」那条一个通透度，
+     不能有的发灰、有的发白。整块抬到同一档，磨砂与顶缘折射由 .g 自己画。 */
+  --pw-frost:rgb(255 255 255 / max(.66, calc(var(--lg-alpha, 1) * .82)));
+  --pw-frost-hi:rgb(255 255 255 / max(.78, calc(var(--lg-alpha, 1) * .93)));
+}
+body.night{
+  --pw-paper:rgba(26,31,40,.95);
+  --pw-paper-2:rgba(32,38,48,.95);
+  --pw-ink:#f3f0e8;
+  --pw-ink-2:rgba(243,240,232,.80);
+  --pw-ink-3:rgba(243,240,232,.56);
+  --pw-ink-4:rgba(243,240,232,.34);
+  --pw-line:rgba(255,255,255,.12);
+  --pw-blue:#f3ead6;
+  --pw-blue-2:#e8dcc4;
+  --pw-blue-soft:rgba(232,220,196,.20);
+  --pw-shadow:0 14px 34px rgba(0,0,0,.50), 0 2px 6px rgba(0,0,0,.32);
+  --pw-shadow-sm:0 6px 16px rgba(0,0,0,.36), 0 1px 3px rgba(0,0,0,.26);
+  --pw-frost:rgb(30 36 48 / max(.66, calc(var(--lg-alpha, 1) * .82)));
+  --pw-frost-hi:rgb(40 47 60 / max(.78, calc(var(--lg-alpha, 1) * .93)));
+}
+
+/* —— 纸面容器里的墨色与纯平底：让里面的老控件跟着换色 —— */
+.panel,
+.dialog-card,
+.toast{
+  --on-1:var(--pw-ink);
+  --on-2:var(--pw-ink-2);
+  --on-3:var(--pw-ink-3);
+  --on-4:var(--pw-ink-4);
+  --flat:rgba(28,35,48,.04);
+  --flat-hover:rgba(28,35,48,.07);
+  --flat-line:rgba(28,35,48,.10);
+  --lg-line:var(--pw-line);
+}
+body.night .panel,
+body.night .dialog-card,
+body.night .toast{
+  --flat:rgba(255,255,255,.05);
+  --flat-hover:rgba(255,255,255,.09);
+  --flat-line:rgba(255,255,255,.12);
+}
+
+/* 斜切标签的公共做法：底色放在 ::before 上，文字不跟着斜 */
+.pw-tag{ position:relative; z-index:0; }
+.pw-tag::before{
+  content:''; position:absolute; inset:0; z-index:-1;
+  border-radius:var(--r-sm);
+  transform:skewX(-14deg);
+}
+
+/* =========================================================
+   一、对话框：深色液态玻璃 + 米白斜切名字牌
+   ---------------------------------------------------------
+   骨架照鸣潮（贴底、居中、限宽、名字牌压在框沿上），
+   材质不照搬：这里用深色液态玻璃，背后的画面透出来。
+   文字区给足高度：至少能放四行，不再挤成两三行。
+
+   名字牌用网格对齐到对话框左沿 —— 不靠算 margin，
+   窄屏上对话框变窄，名字牌也照样贴着框沿。
+   ========================================================= */
+.dialogue{
+  display:grid;
+  grid-template-columns:min(42rem, 100%);
+  justify-content:center;
+  align-content:end;
+  padding-bottom:calc(var(--sp-4) + var(--pad-bottom));
+}
+.dlg-body{
+  /* 材质是 glass.css 的 .g-clear（标记里已挂类）；
+     这里只换 --lg-* 自定义属性给一层深色 tint，不碰 background / backdrop-filter。 */
+  --lg-glass-clear:var(--pw-dlg);
+  --lg-sheen:none;
+  --lg-rim:.30;
+  --lg-sat:1.4;
+  --lg-bright:1;
+  width:100%;
+  margin:0;
+  min-height:8.6rem;
+  padding:var(--sp-5) var(--sp-5) calc(var(--sp-4) + var(--pad-bottom));
+  border-radius:var(--r-lg);
+}
+.dlg-name{
+  justify-self:start;
+  margin:0 0 -.56rem .8rem;
+  padding:.26rem 1.25rem .26rem 1.05rem;
+  border-radius:var(--r-sm);
+  font-size:var(--fs-sm);
+  font-weight:var(--w-strong);
+  letter-spacing:.14em;
+  /* 整块斜切：牌子是平行四边形，字也跟着微微前倾，和参考图一致 */
+  transform:skewX(-14deg);
+}
+.dlg-name:empty{ display:none; }
+
+.dlg-text{
+  color:rgba(248,246,240,.97);
+  font-weight:var(--w-mid);
+  line-height:1.9;
+  letter-spacing:.04em;
+}
+.dialogue.narration .dlg-text{ color:rgba(242,239,232,.84); }
+
+.dlg-next{
+  width:.7rem; height:.7rem;
+  border-right:2px solid rgba(248,246,240,.78);
+  border-bottom:2px solid rgba(248,246,240,.78);
+}
+.dlg-tools button{
+  border:1px solid rgba(255,255,255,.22);
+  color:rgba(246,243,234,.72);
+}
+.dlg-tools button:hover{ color:#fff; background:rgba(255,255,255,.10); }
+
+/* =========================================================
+   二、选项：靠右一列浅色玻璃条（照鸣潮那排做）
+   ---------------------------------------------------------
+   这是「对话里的话」，和场景界面右下的行动钮不是一回事。
+     · 条：浅色磨砂玻璃 + 深墨字，等宽、左沿对齐
+     · 图标：条内左侧一枚说话气泡；指上去 / 聚焦时整枚反过来
+     · 键位：只有指上去 / 聚焦的那条，左边才亮出「白方块 + 小三角」
+     · 不用蓝色：强调一律暖米白
+   ========================================================= */
+.choice-layer{
+  align-items:flex-end;
+  justify-content:flex-start;
+  padding-top:calc(6.4rem + var(--pad-top));
+  padding-right:calc(var(--sp-6) + var(--pad-right));
+  /* 底下压着对话框：整列往上让，别让工具按钮骑到框沿上 */
+  padding-bottom:calc(10rem + var(--pad-bottom));
+}
+.choice-box{
+  width:min(24rem, 44%);
+  gap:6px;
+}
+.choice-item{
+  /* 说话气泡：平时深墨底米白点（压在浅色玻璃上才看得见），
+     指上去 / 聚焦时整枚反过来 —— 米白底深墨点。 */
+  --ico:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='%23232b3d' d='M5.2 4.6h13.6A2.6 2.6 0 0 1 21.4 7.2v7.6a2.6 2.6 0 0 1-2.6 2.6h-6.4l-4 3.4v-3.4H5.2a2.6 2.6 0 0 1-2.6-2.6V7.2a2.6 2.6 0 0 1 2.6-2.6z'/><circle cx='8.6' cy='11' r='1.35' fill='%23f3ead6'/><circle cx='12' cy='11' r='1.35' fill='%23f3ead6'/><circle cx='15.4' cy='11' r='1.35' fill='%23f3ead6'/></svg>");
+  /* 材质是 glass.css 的 .g（标记里已挂类）；这里只换 tint，不写 background / backdrop-filter */
+  --lg-glass:var(--pw-frost);
+  --lg-sat:1.25;
+  position:relative;
+  display:flex;
+  align-items:center;
+  gap:.7rem;
+  padding:.62rem 1rem;
+  border-radius:var(--r-md);
+  color:#1c2330;
+  font-size:var(--fs-sm);
+  font-weight:var(--w-mid);
+  line-height:1.6;
+}
+/* 图标与文字都是真元素：flex 的 align-items:center 让两者共用同一条中线 */
+.choice-item .ico{
+  flex:0 0 auto;
+  width:1.6rem; height:1.6rem;
+  background:no-repeat center / contain var(--ico);
+}
+.choice-item .txt{ flex:1 1 auto; min-width:0; }
+/* 鸣潮：选中的那条整条提亮、往右探一点，气泡反过来 */
+.choice-item:hover:not(:disabled),
+.choice-item:focus-visible{
+  --ico:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='%23f3ead6' d='M5.2 4.6h13.6A2.6 2.6 0 0 1 21.4 7.2v7.6a2.6 2.6 0 0 1-2.6 2.6h-6.4l-4 3.4v-3.4H5.2a2.6 2.6 0 0 1-2.6-2.6V7.2a2.6 2.6 0 0 1 2.6-2.6z'/><circle cx='8.6' cy='11' r='1.35' fill='%23232b3d'/><circle cx='12' cy='11' r='1.35' fill='%23232b3d'/><circle cx='15.4' cy='11' r='1.35' fill='%23232b3d'/></svg>");
+  --lg-glass:var(--pw-frost-hi);
+  transform:translateX(4px);
+}
+.choice-item:disabled{ opacity:.5; cursor:default; }
+
+/* 键位角标：只有指上去 / 聚焦的那条才亮出来 —— 白方块 + 右边一个小三角。
+   数字键 1–9 直接选（core/vn.js）。 */
+.choice-item .idx{
+  position:absolute; left:-3.1rem; top:50%;
+  translate:0 -50%;
+  min-width:1.5rem; height:1.5rem;
+  padding:0 .34rem;
+  display:inline-flex; align-items:center; justify-content:center;
+  border-radius:var(--r-sm);
+  background:#fff;
+  box-shadow:0 2px 6px rgba(8,14,24,.30);
+  color:#1c2330;
+  font-size:var(--fs-xs);
+  font-weight:700;
+  letter-spacing:0;
+  line-height:1;
+  opacity:0;
+  pointer-events:none;
+  transition:opacity var(--dur-1) var(--ease-out);
+}
+.choice-item .idx::after{
+  content:'';
+  position:absolute; left:100%; top:50%;
+  translate:.22rem -50%;
+  border-left:.46rem solid #fff;
+  border-top:.34rem solid transparent;
+  border-bottom:.34rem solid transparent;
+}
+.choice-item:hover .idx,
+.choice-item:focus-visible .idx{ opacity:1; }
+
+/* 选项上方那句提示：压在同一套深色玻璃里，白字才读得清 */
+.choice-prompt{
+  --lg-glass-clear:var(--pw-chip);
+  --lg-sheen:none;
+  --lg-rim:.30;
+  --lg-bright:1;
+  align-self:flex-end;
+  padding:.3rem .9rem;
+  border-radius:999px;
+  color:#fff;
+  font-size:var(--fs-xs);
+  letter-spacing:.08em;
+  text-shadow:0 1px 3px rgba(6,10,18,.5);
+  text-align:right;
+}
+body:not(.night) .choice-prompt{ color:#fff; }
+
+.choice-tools button{ color:#1c2330; }
+.choice-tools{ margin-top:6px; }
+
+/* =========================================================
+   三、顶栏：左上深色玻璃日期牌 + 右上圆形图标钮（带键位角标）
+   ---------------------------------------------------------
+   按 glisse 的规矩来：玻璃要有背板（这里压的是场景图），
+   形状由圆角决定，颜色只给一层 tint，不刷实底渐变。
+   压在图上用 clear 那一档，内容要够粗才读得清。
+
+   右上角照鸣潮：圆形深色钮 + 白图标 + 右下角一枚键位小方块。
+   图标与角标由 scripts/ui/hudicons.js 注入。
+   ========================================================= */
+/* 压在场景图上的那一档：材质是 glass.css 的 .g-clear（标记里已挂类），
+   这里只换 --lg-* 给一层深色 tint —— 不写 background / backdrop-filter。 */
+.hud-island,
+.hbtn,
+.hud-close,
+.ap-bar,
+.place-tag,
+.rest-chip{
+  --lg-glass-clear:var(--pw-chip);
+  --lg-sheen:none;
+  --lg-rim:.55;
+  --lg-sat:1.5;
+  --lg-bright:1;
+  color:#fff;
+  text-shadow:0 1px 3px rgba(6,10,18,.5);
+}
+.hud-island{
+  padding:.36rem 1rem;
+  border-radius:999px;
+}
+.hud-chapter{ font-weight:var(--w-strong); }
+.hud-day{ color:rgba(255,255,255,.86); }
+.hud-dots{ opacity:.78; }
+.hud-dots i{ width:3.5px; height:3.5px; }
+
+.hud-right{
+  background:none; border:none; box-shadow:none;
+  padding:0; gap:.7rem;
+}
+.hud-grp{ display:inline-flex; align-items:center; gap:.3rem; }
+.hbtn{
+  position:relative;
+  min-width:2.05rem; height:2.05rem;
+  padding:0 .55rem;
+  border-radius:999px;
+  display:inline-flex; align-items:center; justify-content:center;
+}
+button.hbtn:hover:not(:disabled){ --lg-glass-clear:var(--pw-chip-hi); color:#fff; }
+.hbtn.active{
+  --lg-glass-clear:var(--pw-chip-hi);
+  box-shadow:inset 0 0 0 1.5px rgba(243,234,214,.9);
+}
+.hud-close{ border-radius:999px; }
+/* 图标由 hudicons.js 注入；注入了才把文字收起来 */
+.hud-right.has-ico .hbtn{
+  width:2.05rem; padding:0; font-size:0;
+}
+.hud-right.has-ico .hbtn svg{ width:1.05rem; height:1.05rem; }
+/* 键位角标：白底小方块，压在按钮右下角 */
+.hbtn .hk{
+  position:absolute; right:-.18rem; bottom:-.22rem;
+  min-width:.98rem; height:.98rem;
+  padding:0 .22rem;
+  display:inline-flex; align-items:center; justify-content:center;
+  border-radius:var(--r-sm);
+  background:rgba(255,255,255,.95);
+  box-shadow:0 1px 3px rgba(8,14,24,.4);
+  color:#1c2330;
+  font-size:9px;
+  font-weight:700;
+  letter-spacing:0;
+  line-height:1;
+  pointer-events:none;
+}
+
+/* 地点与行动点：同一套深色玻璃 */
+.ap-bar,
+.place-tag{ border-radius:999px; }
+.ap-bar .ap-label{ font-weight:var(--w-strong); letter-spacing:.06em; }
+.ap-dots{ gap:4px; }
+.ap-dots .ap-dot{
+  width:7px; height:7px;
+  border-radius:50%;
+  border:none;
+  background:rgba(255,255,255,.30);
+}
+.ap-dots .ap-dot.full{ background:#f3ead6; }
+
+/* 行动点条在场时，右上的目标卡 / 关系卡往下让一档，别叠在一起 */
+.game:has(.ap-bar:not([hidden])) .stat-side{
+  top:calc(6.5rem + var(--pad-top));
+}
+
+/* =========================================================
+   四、通用面板：白纸 + 斜切标题
+   ========================================================= */
+.panel-layer{ background:rgba(16,24,38,.34); }
+.panel{
+  background:linear-gradient(180deg, var(--pw-paper) 0%, var(--pw-paper-2) 100%);
+  border:1px solid var(--pw-line);
+  border-radius:var(--r-lg);
+  box-shadow:var(--pw-shadow);
+}
+.panel-head{ border-bottom:1px solid var(--pw-line); }
+.panel-head h2,
+.panel-head h3{
+  position:relative; z-index:0;
+  padding:.22rem 1rem;
+  color:var(--pw-ink);
+}
+.panel-head h2::before,
+.panel-head h3::before{
+  content:''; position:absolute; inset:0; z-index:-1;
+  border-radius:var(--r-sm);
+  transform:skewX(-14deg);
+  background:var(--pw-blue-soft);
+}
+.panel-close{
+  border:1.5px solid var(--pw-line);
+  color:var(--pw-ink-2);
+}
+.panel-close:hover{ background:rgba(28,35,48,.06); color:var(--pw-ink); }
+.panel-body{
+  color:var(--pw-ink-2);
+  scrollbar-color:rgba(28,35,48,.18) transparent;
+}
+.panel-body::-webkit-scrollbar-thumb{ background:rgba(28,35,48,.18); }
+.panel-foot{ border-top:1px solid var(--pw-line); }
+
+/* —— 按钮：白胶囊 / 浅蓝主行动 —— */
+.btn{
+  background:#fff;
+  border:1px solid var(--pw-line);
+  border-radius:999px;
+  color:var(--pw-ink);
+  box-shadow:0 2px 6px rgba(16,26,46,.08);
+}
+.btn:hover:not(:disabled){ background:#fff; box-shadow:0 4px 12px rgba(16,26,46,.14); }
+.btn-primary{
+  background:linear-gradient(180deg, var(--pw-blue) 0%, var(--pw-blue-2) 100%);
+  border-color:transparent;
+  color:#16191f;
+  box-shadow:0 6px 16px rgba(16,26,46,.16);
+}
+.btn-primary:hover:not(:disabled){ background:linear-gradient(180deg, var(--pw-blue) 0%, var(--pw-blue-2) 100%); }
+.btn-ghost{ background:transparent; border-color:var(--pw-line); color:var(--pw-ink-2); box-shadow:none; }
+.btn-danger{ background:rgba(224,112,96,.10); border-color:rgba(224,112,96,.40); color:#c25548; }
+body.night .btn{ background:rgba(255,255,255,.06); }
+body.night .btn-danger{ color:#f0b3a8; }
+
+/* =========================================================
+   五、存档大卡：票券式白卡 + 斜切标签
+   ========================================================= */
+.slot{
+  background:linear-gradient(180deg, #fff 0%, var(--pw-paper-2) 100%);
+  border:1px solid var(--pw-line);
+  border-radius:var(--r-md);
+  box-shadow:var(--pw-shadow-sm);
+  color:var(--pw-ink);
+}
+body.night .slot{ background:linear-gradient(180deg, rgba(32,38,48,.96) 0%, rgba(26,31,40,.96) 100%); }
+.slot-tag{
+  position:relative; z-index:0;
+  background:none;
+  padding:.14rem .85rem;
+  color:#16191f;
+}
+.slot-tag::before{
+  content:''; position:absolute; inset:0; z-index:-1;
+  border-radius:var(--r-sm);
+  transform:skewX(-14deg);
+  background:linear-gradient(180deg, var(--pw-blue) 0%, var(--pw-blue-2) 100%);
+}
+.slot-day{ color:var(--pw-ink); }
+.slot-time{ color:var(--pw-ink-3); }
+.slot-title{ color:var(--pw-ink); }
+.slot-meta{ color:var(--pw-ink-3); }
+.slot.empty .slot-title{ color:var(--pw-ink-3); }
+
+/* =========================================================
+   六、数值界面：左下数值条 + 右上目标卡 + 右下行动钮 + 左下材料钮
+   ---------------------------------------------------------
+   骨架照鸣潮的活动页，材质不照搬：这里用我们自己的浅色磨砂玻璃，
+   压在场景图（主角 CG）上，背后的画面透出来。
+   玻璃三件套：薄底色 + 背板滤镜 + 顶缘折射光；形状只由圆角决定。
+   ========================================================= */
+/* 材质一律是 glass.css 的 .g（标记与生成器里已挂类）。
+   这里只换 --lg-* 自定义属性给一层 tint，绝不自己写 background / backdrop-filter。 */
+.stat-row,
+.goal-card,
+.rel-card,
+.stat-sub,
+.act-fab,
+.pack-fab,
+.scene-phone,
+.hub-card,
+.hub-leave{
+  --lg-glass:var(--pw-frost);
+  --lg-sat:1.25;
+  --lg-bright:1.03;
+  color:var(--pw-ink);
+}
+/* 六条数值条与「关键材料」卡、目标卡、按钮用同一档玻璃 ——
+   压在浅色沙发上看不出差别，压在深色书架上才显得发灰。
+   所以统一走最实的那一档，第一条只多一道暖米描边。 */
+.stat-row{ border-radius:var(--r-sm); --lg-glass:var(--pw-frost-hi); }
+.stat-row .stat-name{ color:var(--pw-ink); }
+.stat-row .stat-val{ color:var(--pw-ink); }
+.stat-row.is-key{ box-shadow:inset 0 1px 0 rgba(255,255,255,.62),
+                            inset 0 0 0 1.5px var(--pw-blue-2); }
+.stat-grade{ color:var(--pw-ink-2); border-radius:var(--r-sm); }
+.stat-grade.g-S{ background:var(--pw-blue-2); color:#16191f; }
+.stat-grade.g-A{ color:var(--pw-ink-2); }
+.stat-grade.g-B{ color:var(--pw-ink-2); }
+
+.goal-card,
+.rel-card{ border-radius:var(--r-lg); color:var(--pw-ink-2); }
+.goal-card .goal-t,
+.rel-card .rel-k{ color:var(--pw-ink); }
+.rel-name{ color:var(--pw-ink); }
+.rel-stance{ color:var(--pw-ink-2); }
+.rel-trust{ color:var(--pw-ink-3); }
+
+/* 目标卡底部那条提示：卡里的内容层，纯平，不玻璃 */
+.goal-note{
+  margin:var(--sp-2) 0 0;
+  padding:.34rem var(--sp-3);
+  border-radius:var(--r-sm);
+  background:var(--pw-blue-soft);
+  color:var(--pw-ink-2);
+  text-align:center;
+}
+.stat-sub{ border-radius:var(--r-sm); color:var(--pw-ink-2); }
+
+/* 右下行动钮 / 左下材料钮 / 右下手机钮：全圆玻璃钮 + 键位角标。
+   按 glisse：玻璃的形状只由 border-radius 决定，50% 就是一枚透镜。
+   图标在圆里，字在圆下面 —— 和参考图那排圆钮一样。 */
+.act-fab,
+.pack-fab,
+.scene-phone{
+  position:absolute;
+  width:var(--ctl-lg); height:var(--ctl-lg);
+  padding:0;
+  display:flex; align-items:center; justify-content:center;
+  border-radius:50%;
+  color:var(--pw-ink);
+}
+/* 图标尺寸只有一个出处：tokens.css 的 --ico */
+.act-fab .act-ico,
+.pack-fab .pack-ico,
+.scene-phone-ico{
+  width:var(--ico); height:var(--ico);
+  display:inline-flex; align-items:center; justify-content:center;
+}
+.act-fab .act-ico svg,
+.pack-fab .pack-ico svg,
+.scene-phone-ico svg{ width:100%; height:100%; }
+.act-fab .act-t,
+.pack-fab .pack-t,
+.scene-phone-t{
+  position:absolute; top:100%; left:50%;
+  translate:-50% .3rem;
+  color:#fff;
+  font-size:var(--fs-xs);
+  letter-spacing:.1em;
+  text-shadow:0 1px 4px rgba(6,10,18,.75);
+  white-space:nowrap;
+}
+/* 材料钮搬到右下角，和手机钮排成一行：继续 · 手机 · 材料，从右往左。
+   原来它在左边紧贴「关键材料」卡，像扶着它。 */
+.pack-fab{
+  left:auto;
+  right:calc(var(--sp-5) + var(--pad-right) + 8.6rem);
+  bottom:calc(var(--sp-5) + var(--pad-bottom) + .9rem);
+}
+/* 玻璃已经挂在按钮本身上了，里面那层图标不再叠第二块玻璃。
+   注意：这里不能再写 position / color —— 上面那条统一规则会被它盖回去，
+   三枚圆钮就会长得不一样（材料钮的字变深、角标位置也跑偏）。 */
+.act-fab .act-ico,
+.pack-fab .pack-ico{
+  background:none;
+  border:none;
+  box-shadow:none;
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+}
+
+/* 键位角标：和右上角那排图标钮同一套（白底小方块，实底，不是玻璃） */
+.act-fab .hk,
+.pack-fab .hk,
+.scene-phone .hk{
+  position:absolute; right:-.1rem; top:-.1rem;
+  min-width:.98rem; height:.98rem;
+  padding:0 .22rem;
+  display:inline-flex; align-items:center; justify-content:center;
+  border-radius:var(--r-sm);
+  background:rgba(255,255,255,.95);
+  box-shadow:0 1px 3px rgba(8,14,24,.4);
+  color:#1c2330;
+  font-size:9px;
+  font-weight:700;
+  letter-spacing:0;
+  line-height:1;
+  pointer-events:none;
+}
+
+/* =========================================================
+   七、调查中枢 = 校园地图
+   ---------------------------------------------------------
+   主人要的是「地图就是行动点机制和剧情换地点的地方」：
+   看地图 → 点地点 → 花 1 点行动点 → 换场景。
+   地点不止学校，所以分三个区，顶部页签切换。
+
+   材质只有 glass.css 那一份：图钉与行动卡挂 .g（生成器里已挂类），
+   这里只换 --lg-* tint、圆角与排版，不写 background / backdrop-filter。
+   ========================================================= */
+/* 地图是独立的二级界面：自己一整页不透明底图，盖住场景与立绘；
+   数值条、目标卡、行动点条、顶栏在它上面照旧在场。 */
+.hub-layer{
+  flex-direction:column;
+  align-items:stretch;
+  justify-content:flex-start;
+  z-index:10;
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 60%),
+    linear-gradient(180deg, #eef0ea 0%, #e3e6de 100%);
+  padding:calc(var(--sp-4) + var(--pad-top))
+          calc(var(--sp-5) + var(--pad-right))
+          calc(var(--sp-4) + var(--pad-bottom))
+          calc(var(--sp-5) + var(--pad-left));
+}
+body.night .hub-layer{
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(255,255,255,.06) 0%, rgba(255,255,255,0) 60%),
+    linear-gradient(180deg, #1b1f26 0%, #161a20 100%);
+}
+/* 地图是独立二级界面：数值条与目标卡不在这一页显示，地图铺满。
+   只给左上角的章节岛、右上角的行动点条、左下角的材料钮让位。 */
+.hub-map{
+  position:relative;
+  flex:1 1 auto;
+  min-width:0; min-height:0;
+  display:flex; flex-direction:column;
+  gap:var(--sp-2);
+  padding-left:5%;
+  padding-right:5%;
+}
+.map-tabs{ margin-left:20%; }
+.hub-foot{ padding-left:26%; padding-right:16%; }
+
+/* 右上那一列（目标卡 + 关系卡）不许长到底部按钮带上：
+   手机钮与「继续」就住在那一条上，卡片压下来两者会贴在一起。 */
+.stat-side{ max-height:calc(100% - 9.5rem); }
+.stat-side .rel-card{ flex:0 1 auto; min-height:0; overflow:hidden; }
+
+/* 地图页只要地图：数值条、目标卡、关系卡、材料钮、手机钮、顶栏、
+   行动点条、段落提示条全部收起 —— 这一页只有地图、页签和「结束今天的调查」。 */
+.game:has(.hub-layer:not([hidden])) :is(.stats-ui, .scene-phone, .hud,
+                                       .ap-bar, .place-tag, .rest-layer,
+                                       .dialogue, .choice-layer){ display:none; }
+.map-tabs{ display:flex; gap:6px; flex:0 0 auto; }
+/* 材质由生成器挂类：未选中 .flat，当前区 .g-filled；这里只写排版。 */
+.map-tab{
+  display:inline-flex; align-items:center; gap:.3rem;
+  padding:.3rem 1rem;
+  border-radius:var(--r-md);
+  color:var(--pw-ink-2);
+  font-size:var(--fs-sm);
+  cursor:pointer;
+  transition:transform var(--dur-1) var(--ease-spring);
+}
+.map-tab:active{ transform:scale(.975); }
+.map-tab:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+/* 当前区 = 主行动，材质是 glass.css 的 .g-filled（生成器里已挂类） */
+.map-tab.is-on{ font-weight:var(--w-strong); }
+.map-tab i{
+  font-style:normal;
+  min-width:1.1rem;
+  padding:0 .22rem;
+  border-radius:var(--r-pill);
+  background:rgba(0,0,0,.14);
+  font-size:var(--fs-xs);
+  text-align:center;
+}
+
+.map-canvas{
+  position:relative;
+  flex:1 1 auto;
+  min-height:0;
+}
+.map-back,
+.map-lines{
+  position:absolute; inset:0;
+  width:100%; height:100%;
+  overflow:visible;
+}
+/* 底图形状：地面、建筑块、道路、树、操场 —— 一律圆角 */
+.mb-ground{ fill:rgba(120,140,110,.16); stroke:rgba(120,140,110,.34); stroke-width:.6; }
+.mb-block{ fill:rgba(255,255,255,.62); stroke:rgba(30,34,40,.10); stroke-width:.4; }
+.mb-road{ fill:none; stroke:rgba(30,34,40,.10); stroke-width:1.2; stroke-linecap:round; }
+.mb-tree{ fill:rgba(96,150,110,.34); }
+.mb-field{ fill:rgba(120,170,130,.24); stroke:rgba(120,170,130,.5); stroke-width:.5; }
+body.night .mb-ground{ fill:rgba(255,255,255,.05); stroke:rgba(255,255,255,.12); }
+body.night .mb-block{ fill:rgba(255,255,255,.08); stroke:rgba(255,255,255,.10); }
+body.night .mb-road{ stroke:rgba(255,255,255,.08); }
+body.night .mb-tree{ fill:rgba(120,180,140,.20); }
+body.night .mb-field{ fill:rgba(120,180,140,.14); stroke:rgba(120,180,140,.30); }
+.map-lines line{
+  stroke:rgba(255,255,255,.30);
+  stroke-width:1.5;
+  vector-effect:non-scaling-stroke;
+}
+
+/* 图钉：图标在上、名字在下，右上角挂一枚「今天这里有安排」的角标 */
+.map-pin{
+  position:absolute;
+  translate:-50% -50%;
+  display:flex; flex-direction:column; align-items:center;
+  gap:2px;
+  padding:.36rem .6rem .3rem;
+  border-radius:var(--r-md);
+  cursor:pointer;
+  transition:transform var(--dur-1) var(--ease-spring);
+}
+.map-pin:hover:not(:disabled){ transform:scale(1.06); }
+.map-pin:active:not(:disabled){ transform:scale(.96); }
+.map-pin:focus-visible{ outline:2px solid var(--accent); outline-offset:3px; }
+.map-pin-ico{ width:1.25rem; height:1.25rem; display:inline-flex; color:var(--pw-ink-3); }
+.map-pin-ico svg{ width:100%; height:100%; }
+.map-pin-t{
+  color:var(--pw-ink-3);
+  font-size:var(--fs-xs);
+  letter-spacing:.04em;
+  white-space:nowrap;
+}
+/* 今天有安排：整枚提亮、图标转深、名字转深 */
+.map-pin.is-live{ --lg-glass:var(--pw-frost-hi); }
+.map-pin.is-live .map-pin-ico,
+.map-pin.is-live .map-pin-t{ color:var(--pw-ink); }
+.map-pin.is-done{ opacity:.6; }
+.map-pin:disabled{ cursor:default; }
+.map-pin-badge{
+  position:absolute; right:-.3rem; top:-.4rem;
+  padding:.02rem .4rem;
+  border-radius:var(--r-pill);
+  background:var(--lg-fill);
+  color:var(--lg-on);
+  font-size:9px;
+  font-weight:700;
+  letter-spacing:.02em;
+  white-space:nowrap;
+}
+
+.hub-rest{
+  flex:0 0 auto;
+  display:flex; flex-direction:column;
+  gap:6px;
+  max-height:36%;
+  overflow-y:auto;
+  scrollbar-width:thin;
+}
+.map-empty{
+  margin:var(--sp-4) 0 0;
+  color:var(--pw-ink-2);
+  text-align:center;
+}
+
+.hub-foot{
+  flex:0 0 auto;
+  display:flex; align-items:center; justify-content:space-between;
+  gap:var(--sp-3);
+  margin-top:var(--sp-2);
+}
+.hub-sub{
+  --lg-glass-clear:var(--pw-chip);
+  --lg-sheen:none;
+  --lg-rim:.55;
+  --lg-bright:1;
+  margin:0;
+  padding:.3rem .9rem;
+  border-radius:999px;
+  color:#fff;
+  font-size:var(--fs-xs);
+  text-shadow:0 1px 3px rgba(6,10,18,.5);
+}
+.hub-leave{
+  flex:0 0 auto;
+  padding:.4rem 1.1rem;
+  border-radius:var(--r-pill);
+  --lg-glass:var(--pw-frost-hi);
+  color:var(--pw-ink-2);
+  cursor:pointer;
+}
+
+/* 行动项（没写 place 的那些）：还是压成一行 */
+.hub-card{
+  position:relative;
+  display:flex;
+  align-items:center;
+  gap:var(--sp-2);
+  min-height:0;
+  padding:.42rem .9rem .42rem 1.05rem;
+  border-radius:var(--r-md);
+  text-align:left;
+  cursor:pointer;
+}
+.hub-card::before{
+  content:'';
+  position:absolute; left:.34rem; top:.5rem; bottom:.5rem;
+  width:3px; border-radius:var(--r-pill);
+  background:linear-gradient(180deg, var(--pw-blue) 0%, var(--pw-blue-2) 100%);
+}
+button.hub-card:hover:not(:disabled){
+  --lg-glass:var(--pw-frost-hi);
+  transform:translateX(4px);
+}
+.hub-card .hk{
+  flex:0 0 auto;
+  display:inline-block;
+  padding:.06rem .5rem;
+  border-radius:var(--r-pill);
+  background:var(--pw-blue-soft);
+  color:var(--pw-ink);
+  font-size:var(--fs-xs);
+  white-space:nowrap;
+}
+.hub-card .hn{ flex:0 0 auto; color:var(--pw-ink); font-size:var(--fs-sm); }
+.hub-card .hd{
+  flex:1 1 auto;
+  min-width:0;
+  color:var(--pw-ink-3);
+  font-size:var(--fs-xs);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.hub-card.done{ opacity:.62; }
+
+/* =========================================================
+   八、标题页：白胶囊主行动 + 细线圆钮
+   ========================================================= */
+.tact{
+  background:rgba(255,255,255,.94);
+  border:1px solid var(--pw-line);
+  box-shadow:var(--pw-shadow-sm);
+  color:var(--pw-ink);
+  border-radius:var(--r-lg);
+}
+.tact.is-key{
+  background:linear-gradient(180deg, #fff 0%, var(--pw-paper-2) 100%);
+  color:var(--pw-ink);
+  box-shadow:var(--pw-shadow);
+}
+.tact .tact-t{ color:var(--pw-ink); }
+.tact .tact-d{ color:var(--pw-ink-3); }
+.tact .tact-ico{ color:var(--pw-ink); }
+.tact:hover:not(:disabled){ transform:translateX(3px); }
+body.night .tact{ background:rgba(26,31,40,.92); }
+
+.rail-item .rail-ico{
+  --lg-glass-clear:rgba(18 26 40 / max(.24, calc(var(--lg-alpha, 1) * .34)));
+  --lg-sheen:none;
+  --lg-rim:.9;
+  --lg-sat:1.4;
+  --lg-bright:1;
+  color:#fff;
+}
+.rail-item .rail-t{ color:#fff; text-shadow:0 1px 6px rgba(0,0,0,.7); }
+
+/* =========================================================
+   九、主界面 Home：白胶囊行动 + 图标入口
+   ========================================================= */
+.home-btn{
+  background:rgba(255,255,255,.95);
+  border:1px solid var(--pw-line);
+  box-shadow:var(--pw-shadow-sm);
+  color:var(--pw-ink);
+  border-radius:var(--r-lg);
+}
+.home-btn.is-key{
+  background:linear-gradient(180deg, #fff 0%, var(--pw-paper-2) 100%);
+  color:var(--pw-ink);
+  box-shadow:var(--pw-shadow);
+}
+.home-btn b{ color:var(--pw-ink); }
+.home-btn i{ color:var(--pw-ink-3); }
+.home-btn .home-btn-ico{ color:var(--pw-ink); }
+.home-btn .home-btn-go{ color:var(--pw-ink-2); }
+body.night .home-btn{ background:rgba(26,31,40,.92); }
+
+.home-item .home-ico{
+  --lg-glass-clear:rgba(18 26 40 / max(.24, calc(var(--lg-alpha, 1) * .34)));
+  --lg-sheen:none;
+  --lg-rim:.9;
+  --lg-sat:1.4;
+  --lg-bright:1;
+  color:#fff;
+}
+.home-item .home-t{ color:#fff; text-shadow:0 1px 6px rgba(0,0,0,.7); }
+.home-item .home-n{
+  background:rgba(255,255,255,.92);
+  color:var(--pw-ink-2);
+}
+
+/* =========================================================
+   十、Toast 与确认框
+   ========================================================= */
+.toast{
+  background:rgba(255,255,255,.96);
+  border:1px solid var(--pw-line);
+  box-shadow:var(--pw-shadow-sm);
+  color:var(--pw-ink);
+}
+body.night .toast{ background:rgba(26,31,40,.96); }
+.dialog-card{
+  background:linear-gradient(180deg, var(--pw-paper) 0%, var(--pw-paper-2) 100%);
+  border:1px solid var(--pw-line);
+  box-shadow:var(--pw-shadow);
+}
+
+/* —— 覆盖旧文件里更高特异性的规则（标题页 / 主界面） —— */
+.tact.is-key{ color:var(--pw-ink); }
+.tact.is-key .tact-t{ color:var(--pw-ink); }
+.tact.is-key .tact-d{ color:var(--pw-ink-3); }
+.tact.is-key .tact-ico{ color:var(--pw-ink); }
+.tact:hover:not(:disabled){ background:#fff; }
+.tact.is-key:hover:not(:disabled){ background:#fff; }
+
+.home-btn.is-key{ color:var(--pw-ink); }
+.home-btn.is-key .home-btn-ico,
+.home-btn.is-key .home-btn-go{ color:var(--pw-ink-2); }
+.home-btn.is-key .home-btn-txt b{ color:var(--pw-ink); }
+.home-btn.is-key .home-btn-txt i{ color:var(--pw-ink-3); }
+.home-btn.is-key:hover{ filter:none; background:#fff; }
+.home-btn:hover{ background:#fff; }
+.home-item:hover .home-ico{ background:rgba(255,255,255,.24); }
+body.night .tact:hover:not(:disabled),
+body.night .tact.is-key:hover:not(:disabled),
+body.night .home-btn:hover,
+body.night .home-btn.is-key:hover{ background:rgba(34,40,52,.96); }
+
+/* 开场卡固定黑底白字，任何主题、任何透明度下都不许变 */
+.curtain{ background:#05070a !important; }
+.curtain-text{ color:rgba(246,243,234,.96) !important; }
+
+/* =========================================================
+   十一、段落间场景界面
+   ---------------------------------------------------------
+   场景照旧在，左边数值条、右上目标卡照旧在；
+   顶部一句「已自动存档」，右下角一枚白底圆钮「继续」。
+   ========================================================= */
+.rest-layer{
+  position:absolute; inset:0; z-index:17;
+  pointer-events:none;
+}
+.rest-layer[hidden]{ display:none; }
+.rest-layer > *{ pointer-events:auto; }
+
+.rest-chip{
+  position:absolute;
+  top:calc(var(--sp-4) + var(--pad-top));
+  left:50%;
+  transform:translateX(-50%);
+  padding:.36rem 1.1rem;
+  border-radius:999px;
+  font-size:var(--fs-xs);
+  letter-spacing:.06em;
+  white-space:nowrap;
+}
+/* 右下角：鸣潮那颗圆形播放钮 —— 主行动，材质是 glass.css 的 .g-filled
+   （实底强调色，全屏唯一的一枚），字在下面。 */
+.rest-go{
+  position:absolute;
+  right:calc(var(--sp-5) + var(--pad-right));
+  bottom:calc(var(--sp-5) + var(--pad-bottom) + .9rem);
+  width:3.1rem; height:3.1rem;
+  display:flex; align-items:center; justify-content:center;
+  padding:0;
+  border-radius:50%;
+  cursor:pointer;
+  transition:transform var(--dur-1) var(--ease-spring);
+}
+.rest-go:hover{ transform:scale(1.06); }
+.rest-go:active{ transform:scale(.96); }
+.rest-go:focus-visible{ outline:2px solid var(--accent); outline-offset:4px; }
+.rest-go-ico{ display:flex; }
+.rest-go-ico svg{ width:1.35rem; height:1.35rem; }
+.rest-go-t{
+  position:absolute; top:100%; left:50%;
+  translate:-50% .32rem;
+  color:#fff;
+  font-size:var(--fs-xs);
+  letter-spacing:.1em;
+  text-shadow:0 1px 4px rgba(6,10,18,.75);
+  white-space:nowrap;
+}
+
+/* 场景界面在场时，右下角的「行动」让位给「继续」 */
+.game:has(.rest-layer:not([hidden])) .act-fab{ display:none; }
+
+/* 调查中枢在场时同理：行动钮让位。
+   行动点条不再收起来 —— 主人要的是「行动点也在这个界面上」。 */
+.game:has(.hub-layer:not([hidden])) .act-fab{ display:none; }
+
+/* =========================================================
+   十一b、场景界面的手机入口
+   ---------------------------------------------------------
+   只在段落间界面与调查中枢在场时出现；顶栏收起时也能直接进手机。
+   材质与数值界面同一套浅色磨砂玻璃，圆形，图标在上字在下。
+   ========================================================= */
+.scene-phone{
+  z-index:19;
+  right:calc(var(--sp-5) + var(--pad-right));
+  bottom:calc(var(--sp-5) + var(--pad-bottom) + .9rem);
+  display:none;
+  cursor:pointer;
+  transition:transform var(--dur-1) var(--ease-spring);
+}
+.scene-phone:hover{ transform:scale(1.06); }
+.scene-phone:active{ transform:scale(.96); }
+.scene-phone:focus-visible{ outline:2px solid var(--accent); outline-offset:3px; }
+
+/* 段落间界面在场时，「继续」占着右下角，手机入口往左让一档 */
+.game:has(.rest-layer:not([hidden])) .scene-phone{
+  display:flex;
+  right:calc(var(--sp-5) + var(--pad-right) + 4.4rem);
+}
+/* 地图页只有地图：手机钮也不留（这条必须写在上面那条之后，否则会被它盖回来） */
+.game:has(.hub-layer:not([hidden])) .scene-phone{ display:none; }
+.game.is-clean .scene-phone{ display:none !important; }
+
+/* =========================================================
+   十二、数值条与行动钮只在场景界面出现
+   ---------------------------------------------------------
+   对话与选项在场时整块收起：那是剧情，不是场景界面。
+   ========================================================= */
+.game:has(.dialogue:not([hidden])) .stats-ui,
+.game:has(.choice-layer:not([hidden])) .stats-ui{ display:none; }
+
+/* =========================================================
+   十三、隐藏界面（顶栏那只眼睛 / Tab）
+   ---------------------------------------------------------
+   把剧情界面整块收起来只看场景。右上角只留眼睛本身，
+   点画面任意处或再按一次即恢复。
+   ========================================================= */
+.game.is-clean :is(.dialogue, .choice-layer, .stats-ui, .ap-bar,
+                   .place-tag, .hub-layer, .rest-layer, .hud-island,
+                   .curtain, .dlg-tools){
+  display:none !important;
+}
+.game.is-clean .hud-right{ display:flex !important; margin-left:auto; }
+.game.is-clean .hud-right .hud-grp > :not(#btnHide){ display:none; }
+.game.is-clean #btnHide{ --lg-glass-clear:var(--pw-chip-hi); }
+
+/* =========================================================
+   十四、透明度调高时的可读性
+   ---------------------------------------------------------
+   压在场景上的这一套恒定是深底白字，所以光晕也恒定用深色 ——
+   glass.css 里给明亮主题准备的浅色光晕在这里会把白字吃掉。
+   ========================================================= */
+body.glass-loose :is(.hud-island, .place-tag, .ap-bar, .rest-chip,
+                     .hbtn, .dlg-body, .dlg-name){
+  text-shadow:0 0 6px rgba(8,11,16,.72), 0 1px 2px rgba(8,11,16,.72);
+}
+body.glass-loose .dlg-name{ text-shadow:none; }
+body.glass-loose .choice-item{ text-shadow:none; }
+
+/* =========================================================
+   十五、场景界面：画面固定成一张场景图
+   ---------------------------------------------------------
+   段落间界面与调查中枢在场时，立绘整块收起 ——
+   面板不再压在人身上，场景也不再跟着人走动。
+   鸣潮的活动页就是这个路数：一张固定的图，上面叠界面。
+   ========================================================= */
+.game:has(.hub-layer:not([hidden])) .sprite-layer,
+.game:has(.rest-layer:not([hidden])) .sprite-layer{ display:none; }
+
+/* =========================================================
+   十六、立绘站位：围着中线肩并肩，别贴屏幕两边
+   ---------------------------------------------------------
+   原来左中右是「贴左边 / 居中 / 贴右边」，三个人散在屏幕三头。
+   改成以画面中线为基准、按视口高度量间距：
+   立绘宽度跟着高度走（约 34–55vh），间距也用 vh 量，
+   桌面与手机横屏就是同一个疏密。
+   ========================================================= */
+.sprite-layer[data-count="2"] .sprite.pos-left,
+.sprite-layer[data-count="2"] .sprite.pos-right,
+.sprite-layer[data-count="3"] .sprite.pos-left,
+.sprite-layer[data-count="3"] .sprite.pos-right{
+  right:auto;
+  translate:-50% 0;
+}
+.sprite-layer[data-count="2"] .sprite.pos-left{ left:calc(50% - 32vh); }
+.sprite-layer[data-count="2"] .sprite.pos-right{ left:calc(50% + 32vh); }
+.sprite-layer[data-count="3"] .sprite.pos-left{ left:calc(50% - 48vh); }
+.sprite-layer[data-count="3"] .sprite.pos-right{ left:calc(50% + 48vh); }
+
+/* =========================================================
+   十七、公告页（骨架照鸣潮启动器的公告页）
+   ---------------------------------------------------------
+   顶部一排页签 → 左列公告卡 → 右侧正文。
+   材质只有 glass.css 那一份：卡片挂 .g（生成器里已挂类），
+   这里只换 --lg-* tint、圆角与排版，不写 background / backdrop-filter。
+   ========================================================= */
+.clog-page{
+  display:flex; flex-direction:column;
+  gap:var(--sp-3);
+  min-height:0;
+  height:100%;
+}
+.clog-top{
+  display:flex; align-items:center;
+  gap:var(--sp-3);
+  flex-wrap:wrap;
+  flex:0 0 auto;
+}
+.clog-tabs{ display:flex; gap:6px; flex-wrap:wrap; }
+/* 分类页签：材质是 glass.css 的 .flat（生成器里已挂类），
+   这里只写圆角、字色与排版，不写 background / border。 */
+.clog-tab{
+  padding:.34rem 1.1rem;
+  border-radius:var(--r-md);
+  color:var(--pw-ink-2);
+  font-size:var(--fs-sm);
+  cursor:pointer;
+  transition:transform var(--dur-1) var(--ease-spring);
+}
+.clog-tab:active:not(:disabled){ transform:scale(.975); }
+.clog-tab:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+.clog-tab.is-on{ color:var(--pw-ink); font-weight:var(--w-strong); }
+
+/* 两个栏目：材质是 glass.css 的 .g-filled（生成器里给当前栏目挂类），
+   这里只写排版。 */
+.clog-sections{ display:flex; gap:6px; flex:0 0 auto; }
+.clog-section{
+  padding:.34rem 1.15rem;
+  border-radius:var(--r-md);
+  color:var(--pw-ink-2);
+  font-size:var(--fs-sm);
+  font-weight:var(--w-strong);
+  cursor:pointer;
+  transition:transform var(--dur-1) var(--ease-spring);
+}
+/* 未选中的栏目由生成器挂 .flat，这里不写背景 */
+.clog-section:active:not(:disabled){ transform:scale(.975); }
+.clog-section:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+
+.clog-body{
+  flex:1 1 auto;
+  min-height:0;
+  display:grid;
+  grid-template-columns:minmax(11rem, 27%) minmax(0, 1fr);
+  gap:var(--sp-3);
+}
+.clog-list{
+  display:flex; flex-direction:column;
+  gap:6px;
+  min-height:0;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:thin;
+}
+.clog-card{
+  display:flex; align-items:center;
+  gap:var(--sp-2);
+  padding:.5rem .8rem;
+  border-radius:var(--r-md);
+  text-align:left;
+  cursor:pointer;
+  transition:transform var(--dur-1) var(--ease-spring);
+}
+.clog-card:active:not(:disabled){ transform:scale(.985); }
+.clog-card:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+/* 选中的那张：更实一档 + 暖米白描边 */
+.clog-card.is-on{
+  --lg-glass:var(--pw-frost-hi);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.62),
+             inset 0 0 0 1.5px var(--pw-blue-2);
+}
+.clog-card.is-off{ opacity:.45; }
+.clog-card-ico{
+  flex:0 0 auto;
+  width:1.5rem; height:1.5rem;
+  display:inline-flex; align-items:center; justify-content:center;
+  color:var(--pw-ink-3);
+}
+.clog-card.is-on .clog-card-ico{ color:var(--pw-ink); }
+.clog-card-ico svg{ width:100%; height:100%; }
+.clog-card-txt{ display:flex; flex-direction:column; min-width:0; }
+.clog-card-txt b{ color:var(--pw-ink); font-size:var(--fs-sm); font-weight:var(--w-mid); }
+.clog-card-txt i{ color:var(--pw-ink-3); font-size:var(--fs-xs); font-style:normal; }
+
+.clog-detail{
+  min-height:0;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:thin;
+  padding:0 var(--sp-2);
+}
+.clog-d-title{
+  margin:0;
+  color:var(--pw-ink);
+  font-size:var(--fs-lg);
+  font-weight:var(--w-strong);
+  letter-spacing:.06em;
+  text-align:center;
+}
+.clog-d-date{
+  margin:var(--sp-1) 0 var(--sp-3);
+  color:var(--pw-ink-3);
+  font-size:var(--fs-xs);
+  letter-spacing:.08em;
+  text-align:center;
+}
+.clog-detail .clog-intro{
+  margin:0 0 var(--sp-3);
+  color:var(--pw-ink-2);
+  line-height:1.85;
+}
+/* 通知的署名与日期：最后两段靠右，和公告正文分开 */
+.clog-intro:last-child,
+.clog-intro:nth-last-child(2){ text-align:right; }
+.clog-detail .clog-sec{ margin-top:var(--sp-3); }
+.clog-detail .clog-sec-t{
+  margin:0 0 var(--sp-1);
+  color:var(--pw-ink);
+  font-size:var(--fs-sm);
+  font-weight:var(--w-strong);
+}
+.clog-detail .clog-item{ align-items:baseline; }
+.clog-detail .clog-item .k{ color:var(--pw-ink-3); }
+.clog-detail .clog-item .k.fix{ color:#c25548; }
+.clog-detail .clog-item .k.new{ color:#8a6a2f; }
+.clog-detail .clog-item .k.opt{ color:#4c6b52; }
+.clog-detail .clog-text{ color:var(--pw-ink-2); }
+.clog-detail .clog-note{
+  margin:var(--sp-4) 0 0;
+  color:var(--pw-ink-3);
+  font-size:var(--fs-xs);
+  letter-spacing:.06em;
+  text-align:center;
+}
+.clog-empty{
+  margin:var(--sp-5) 0;
+  color:var(--pw-ink-3);
+  text-align:center;
+}
+/* 公告页要两栏各自滚，面板体自己不能再滚 */
+.panel-body:has(.clog-page){ overflow:hidden; display:flex; flex-direction:column; }
+
+/* =========================================================
+   十八、剧情回顾（骨架照鸣潮）
+   ---------------------------------------------------------
+   压在场景上的深色玻璃浮层，不是通用面板：
+     · 左上标题 + 图标；右上一排圆形图标钮（材质是 .g-clear）
+     · 每行左侧一枚 ▶ 标记；说话人名暖米白；旁白灰一档
+     · 玩家选中的那条整行描边
+   ========================================================= */
+.log-layer{
+  position:fixed; inset:0; z-index:80;
+  display:flex; flex-direction:column;
+  padding:calc(var(--sp-4) + var(--pad-top))
+          calc(var(--sp-5) + var(--pad-right))
+          calc(var(--sp-4) + var(--pad-bottom))
+          calc(var(--sp-5) + var(--pad-left));
+  /* 材质是 glass.css 的 .g-clear（标记里已挂类），这里只换 --lg-* tint。
+     整屏浮层不需要边框 —— .g-clear 自带的那圈描边在这一层会变成一条白线。 */
+  --lg-glass-clear:rgb(18 22 34 / max(.62, calc(var(--lg-alpha, 1) * .82)));
+  --lg-sheen:none;
+  --lg-rim:.34;
+  --lg-sat:1.3;
+  --lg-bright:.92;
+  border:none;
+  box-shadow:none;
+  color:#fff;
+}
+.log-layer[hidden]{ display:none; }
+
+.log-head{
+  flex:0 0 auto;
+  display:flex; align-items:center; justify-content:space-between;
+  gap:var(--sp-3);
+  margin-bottom:var(--sp-3);
+}
+.log-title{
+  margin:0;
+  display:inline-flex; align-items:center;
+  gap:var(--sp-2);
+  color:#fff;
+  font-size:var(--fs-lg);
+  font-weight:var(--w-strong);
+  letter-spacing:.1em;
+  text-shadow:0 1px 6px rgba(6,10,18,.6);
+}
+.log-title-ico{ width:1.4rem; height:1.4rem; display:inline-flex; }
+.log-title-ico svg{ width:100%; height:100%; color:#f3ead6; }
+.log-tools{ display:inline-flex; align-items:center; gap:.4rem; }
+.log-btn{
+  width:2.05rem; height:2.05rem;
+  padding:0;
+  display:inline-flex; align-items:center; justify-content:center;
+  border-radius:999px;
+  cursor:pointer;
+  --lg-glass-clear:rgb(34 40 60 / max(.50, calc(var(--lg-alpha, 1) * .70)));
+  color:#fff;
+}
+.log-btn svg{ width:1.05rem; height:1.05rem; }
+
+.log-body{
+  flex:1 1 auto;
+  min-height:0;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:thin;
+  scrollbar-color:rgba(255,255,255,.18) transparent;
+  padding-right:var(--sp-2);
+}
+.log-line{
+  display:grid;
+  grid-template-columns:1.7rem minmax(0, 1fr);
+  align-items:start;
+  column-gap:var(--sp-2);
+  padding:.42rem .7rem;
+  border-radius:var(--r-md);
+}
+.log-mark{
+  width:1.7rem; height:1.7rem;
+  margin-top:.1rem;
+  display:inline-flex; align-items:center; justify-content:center;
+  border-radius:50%;
+  background:rgba(255,255,255,.10);
+  color:rgba(255,255,255,.62);
+}
+.log-mark svg{ width:.95rem; height:.95rem; }
+.log-main{ min-width:0; }
+.log-who{
+  color:#f3ead6;
+  font-size:var(--fs-xs);
+  font-weight:var(--w-strong);
+  letter-spacing:.1em;
+}
+.log-text{
+  color:rgba(248,246,240,.94);
+  font-size:var(--fs-sm);
+  line-height:1.75;
+}
+.log-line.is-nar .log-text{ color:rgba(242,239,232,.60); font-style:italic; }
+.log-line.is-nar .log-mark{ background:rgba(255,255,255,.05); color:rgba(255,255,255,.34); }
+/* 玩家选中的那条：整行描边 + 提亮 */
+.log-line.is-choice{
+  background:rgba(255,255,255,.08);
+  box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.78);
+}
+.log-line.is-choice .log-mark{ background:#f3ead6; color:#1c2330; }
+.log-line.is-choice .log-who{ color:#fff; }
+.log-empty{ margin:var(--sp-5) 0; color:rgba(242,239,232,.5); text-align:center; }
+
+/* =========================================================
+   十九、公告正文的 Markdown 排版
+   ---------------------------------------------------------
+   md.js 输出的都是内容层元素，纯平、不叠玻璃。
+   ========================================================= */
+.md-p{
+  margin:0 0 var(--sp-2);
+  color:var(--pw-ink-2);
+  font-size:var(--fs-sm);
+  line-height:1.85;
+}
+/* 通知末尾的署名与日期靠右 */
+.notice-md > .md-p:nth-last-child(-n+2){
+  color:var(--pw-ink-3);
+  text-align:right;
+}
+.md-h{
+  margin:var(--sp-3) 0 var(--sp-2);
+  color:var(--pw-ink);
+  font-size:var(--fs-sm);
+  font-weight:var(--w-strong);
+}
+.md-ul{
+  margin:0 0 var(--sp-2);
+  padding-left:1.2rem;
+  color:var(--pw-ink-2);
+  font-size:var(--fs-sm);
+  line-height:1.85;
+}
+.md-q{
+  margin:0 0 var(--sp-2);
+  padding-left:var(--sp-2);
+  border-left:2px solid var(--pw-blue-2);
+  color:var(--pw-ink-3);
+}
+.clog-text .md-p{ margin:0; }
