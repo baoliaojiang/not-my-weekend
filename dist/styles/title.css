@@ -1,0 +1,311 @@
+/* =========================================================
+   标题页 · 主视觉版
+   ---------------------------------------------------------
+   骨架参考主机手游的登录页：场景铺满，文字压在画面上，
+   次级入口靠右竖排，底部一条横条收尾，版本号压角。
+   主界面不放角色 —— 角色留给游戏内。
+
+   结构：
+     · 底   场景图 + 左侧压暗渐变（文字区读得清）
+     · 左   Logo + 两个主行动按钮
+     · 右   竖排图标菜单：圆角方底 + 自绘线性图标 + 文字
+     · 底   一条横条：辅助入口在左，版本号在右
+     · 角   16+ 适龄图标原样放左上角（往里收一圈），不加任何修饰
+
+   分级只靠三件事：材质、字号、明度。
+     主行动  实底暖米 + 大字 + 最亮
+     次行动  玻璃 + 中字
+     竖排项  无底 + 小字 + 纯白
+   ========================================================= */
+
+.title-screen{
+  position:fixed; inset:0;
+  display:grid;
+  grid-template-rows:minmax(0,1fr) auto auto;
+  overflow:hidden;
+  padding:var(--pad-top) var(--pad-right) var(--pad-bottom) var(--pad-left);
+}
+
+/* ---------------------------------------------------------
+   底：场景图 + 压暗渐变 + 立绘
+   --------------------------------------------------------- */
+.title-bg{
+  position:absolute; inset:0; z-index:0;
+  background-image:url(../assets/backgrounds/bg_classroom_dusk.webp);
+  background-size:cover;
+  background-position:center;
+}
+.title-glow{
+  position:absolute; inset:0; z-index:1;
+  background:
+    linear-gradient(90deg,
+      rgba(8,10,16,.90) 0%,
+      rgba(8,10,16,.72) 28%,
+      rgba(8,10,16,.20) 54%,
+      rgba(8,10,16,0) 70%),
+    linear-gradient(180deg,
+      rgba(8,10,16,.40) 0%,
+      rgba(8,10,16,0) 24%,
+      rgba(8,10,16,0) 62%,
+      rgba(8,10,16,.70) 100%);
+  pointer-events:none;
+}
+/* ---------------------------------------------------------
+   左：Logo + 主行动
+   --------------------------------------------------------- */
+.title-inner{
+  position:relative; z-index:3;
+  grid-row:1;
+  display:flex; flex-direction:column;
+  justify-content:center;
+  gap:var(--sp-5);
+  width:min(25rem, 46vw);
+  min-height:0;
+  margin-left:clamp(var(--sp-5), 5vw, 4rem);
+  padding:var(--sp-4) 0;
+}
+
+.title-head{ min-width:0; }
+
+.title-eyebrow{
+  margin:0 0 var(--sp-2);
+  color:var(--on-3);
+  font-size:var(--fs-xs);
+  letter-spacing:.3em;
+}
+
+.title-main{
+  margin:0;
+  color:#fbf9f4;
+  font-size:clamp(1.9rem, 6.4vh, 3rem);
+  font-weight:var(--w-strong);
+  line-height:1.15;
+  letter-spacing:.06em;
+  text-shadow:0 2px 18px rgba(0,0,0,.45);
+}
+
+.title-sub{
+  margin:var(--sp-3) 0 0;
+  padding-top:var(--sp-3);
+  width:fit-content;
+  max-width:100%;
+  color:var(--on-2);
+  font-size:var(--fs-sm);
+  letter-spacing:.12em;
+  border-top:1px solid rgba(255,255,255,.14);
+}
+
+/* —— 主行动：两个按钮，一实一虚 —— */
+.title-acts{
+  display:flex; flex-direction:column;
+  gap:var(--sp-2);
+  width:min(19rem, 100%);
+}
+
+.tact{
+  display:flex; align-items:center;
+  gap:var(--sp-3);
+  width:100%;
+  padding:var(--sp-3) var(--sp-4);
+  border-radius:var(--r-lg);
+  color:var(--on-1);
+  text-align:left;
+  cursor:pointer;
+}
+.tact-ico{
+  width:2rem; height:2rem;
+  flex:0 0 auto;
+  display:inline-flex; align-items:center; justify-content:center;
+}
+.tact-ico svg{ width:1.35rem; height:1.35rem; }
+.tact-txt{ flex:1 1 auto; min-width:0; }
+.tact-t{
+  display:block;
+  font-size:var(--fs-base);
+  font-weight:var(--w-mid);
+  letter-spacing:.06em;
+}
+.tact-d{
+  display:block;
+  margin-top:1px;
+  color:var(--on-3);
+  font-size:var(--fs-xs);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+
+/* 主行动：实底暖米 + 深字 + 大一号 */
+.tact.is-key{ color:var(--lg-on); }
+.tact.is-key .tact-t{
+  font-size:var(--fs-lg);
+  font-weight:var(--w-strong);
+}
+.tact.is-key .tact-d{ color:color-mix(in srgb, var(--lg-on) 60%, transparent); }
+.tact.is-key .tact-ico{ width:2.2rem; height:2.2rem; }
+
+.title-note{
+  margin:0;
+  color:var(--on-3);
+  font-size:var(--fs-xs);
+}
+.title-note:empty{ display:none; }
+
+/* ---------------------------------------------------------
+   右：竖排图标菜单
+   ---------------------------------------------------------
+   崩铁那一路：圆角方底 + 线性图标在上，文字在下。
+   底是玻璃，图标是自绘的同一套线宽与圆头 —— 一排看过去是一组。
+   --------------------------------------------------------- */
+.title-rail{
+  position:absolute; z-index:3;
+  right:calc(var(--pad-right) + var(--sp-4));
+  top:var(--pad-top);
+  bottom:calc(var(--pad-bottom) + 8rem);     /* 让开底部横条与页脚 */
+  display:flex; flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+}
+.rail-item{
+  display:flex; flex-direction:column;
+  align-items:center;
+  gap:2px;
+  padding:0;
+  border:none;
+  background:transparent;
+  color:#fbf9f4;
+  cursor:pointer;
+  transition:transform var(--dur-2) var(--ease-out),
+             opacity var(--dur-2) var(--ease-out);
+}
+.rail-ico{
+  width:1.95rem; height:1.95rem;
+  display:inline-flex; align-items:center; justify-content:center;
+  border-radius:var(--r-md);
+  background:var(--lg-sheen), var(--lg-glass);
+  border:1px solid var(--lg-line);
+  -webkit-backdrop-filter:blur(calc(var(--lg-blur) * var(--lg-blur-k, 1))) saturate(var(--lg-sat)) brightness(var(--lg-bright));
+  backdrop-filter:blur(calc(var(--lg-blur) * var(--lg-blur-k, 1))) saturate(var(--lg-sat)) brightness(var(--lg-bright));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,calc(var(--lg-rim) * .42)),
+             inset 0 0 0 .5px rgba(255,255,255,.07);
+  transition:background var(--dur-2) var(--ease-out),
+             border-color var(--dur-2) var(--ease-out);
+}
+.rail-ico svg{ width:1.2rem; height:1.2rem; }
+.rail-t{
+  font-size:var(--fs-xs);
+  line-height:1.25;
+  letter-spacing:.06em;
+  white-space:nowrap;
+  text-shadow:0 1px 8px rgba(0,0,0,.75);
+}
+.rail-item:hover:not(:disabled){
+  transform:scale(1.06);
+}
+.rail-item:hover:not(:disabled) .rail-ico{
+  background:var(--lg-glass-clear);
+  border-color:rgba(255,255,255,.22);
+}
+.rail-item:active:not(:disabled){ transform:scale(.96); }
+.rail-item:focus-visible{ outline:2px solid var(--accent); outline-offset:4px; }
+.rail-item:disabled{ opacity:.38; cursor:default; }
+/* 通透关闭：方底换成实底，图标与文字不变 */
+body:not(.glass) .rail-ico{
+  background:var(--plate);
+  border-color:var(--plate-line);
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+  box-shadow:none;
+}
+body:not(.glass) .rail-item:hover:not(:disabled) .rail-ico{ background:var(--plate-3); }
+/* 退出游戏：和上面几项拉开一点距离 */
+.rail-quit{ margin-top:var(--sp-2); }
+
+/* ---------------------------------------------------------
+   底：横条 —— 低频入口的纯文字链接在左，版本号在右
+   ---------------------------------------------------------
+   这三项不是按钮，是链接：没有底、没有边框，排在最后一行，
+   谁都不会误点。右侧竖排与左侧主行动都比它们重。 */
+.title-bar{
+  position:relative; z-index:3;
+  grid-row:2;
+  display:flex; align-items:center; justify-content:space-between;
+  gap:var(--sp-3);
+  padding:var(--sp-2) var(--sp-4);
+  background:linear-gradient(180deg, rgba(8,10,16,0) 0%, rgba(8,10,16,.46) 100%);
+}
+.title-links{
+  display:flex; align-items:center;
+  gap:var(--sp-4);
+}
+.tlink{
+  padding:var(--sp-1) 0;
+  border:none;
+  background:none;
+  /* 标题页压在暗的场景图上：这里不能用主题墨色（明亮主题的墨色是深色，会直接消失），
+     一律用亮色 + 投影。 */
+  color:rgba(255,255,255,.8);
+  text-shadow:0 1px 6px rgba(0,0,0,.7);
+  font-size:var(--fs-xs);
+  letter-spacing:.08em;
+  white-space:nowrap;
+  cursor:pointer;
+  transition:color var(--dur-2) var(--ease-out);
+}
+.tlink:hover:not(:disabled){ color:#fff; }
+.tlink:active:not(:disabled){ color:rgba(255,255,255,.7); }
+.tlink:focus-visible{ outline:2px solid var(--accent); outline-offset:3px; border-radius:4px; }
+.tlink:disabled{ opacity:.38; cursor:default; }
+.tlink[hidden]{ display:none; }
+
+.title-ver{
+  color:rgba(255,255,255,.66);
+  text-shadow:0 1px 6px rgba(0,0,0,.7);
+  font-size:var(--fs-xs);
+  letter-spacing:.06em;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+
+/* ---------------------------------------------------------
+   角标与退出
+   --------------------------------------------------------- */
+/* 16+ 适龄图标：图片本身已经调好形状，这里一个像素都不动 ——
+   不裁切、不圆角、不加底、不加玻璃。
+   放左上角，但往里收一圈，不贴屏幕边。 */
+.age-badge{
+  position:absolute; z-index:4;
+  left:calc(var(--pad-left) + var(--sp-5));
+  top:calc(var(--pad-top) + var(--sp-4));
+  padding:0;
+  border:none;
+  background:none;
+  border-radius:var(--r-sm);
+  cursor:pointer;
+}
+.age-badge img{
+  display:block;
+  width:2.5rem;
+  height:auto;
+}
+.age-badge:focus-visible{ outline:2px solid var(--accent); outline-offset:4px; }
+
+/* 退出游戏项：hidden 时必须真的不占位（.rail-item 是 display:flex） */
+.rail-item[hidden]{ display:none; }
+
+/* ---------------------------------------------------------
+   页脚
+   --------------------------------------------------------- */
+.title-footer{
+  position:relative; z-index:3;
+  grid-row:3;
+  display:flex; flex-wrap:wrap;
+  gap:var(--sp-1) var(--sp-4);
+  padding:var(--sp-2) var(--sp-4) var(--sp-3);
+  color:rgba(255,255,255,.58);
+  font-size:var(--fs-xs);
+  border-top:1px solid rgba(255,255,255,.1);
+  background:rgba(8,10,16,.58);
+}
+.title-footer .foot-age{ line-height:1.5; }

@@ -3,11 +3,18 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<title>不属于我的周末 · 关于我的学校周末要上课这件事</title>
+<title>不属于我的周末　关于我的学校周末要上课这件事</title>
 <link rel="icon" type="image/png" href="assets/ui/app-icon.png" />
 <link rel="apple-touch-icon" href="assets/ui/app-icon.png" />
 <meta name="description" content="一款校园调查视觉小说原型：当所有人都说一件事是自愿的，一个人是否真的拥有说不的自由？" />
 <link rel="stylesheet" href="styles/main.css" />
+<link rel="stylesheet" href="styles/tokens.css" />
+<link rel="stylesheet" href="styles/glass.css" />
+<link rel="stylesheet" href="styles/boot.css" />
+<link rel="stylesheet" href="styles/title.css" />
+<link rel="stylesheet" href="styles/home.css" />
+<link rel="stylesheet" href="styles/ui.css" />
+<link rel="stylesheet" href="styles/paper.css" />
 </head>
 <body class="is-title">
 
@@ -26,93 +33,221 @@
 <div id="titleScreen" class="title-screen">
   <div class="title-bg" aria-hidden="true"></div>
   <div class="title-glow" aria-hidden="true"></div>
-  <button id="ageBadge" class="age-badge" type="button" aria-label="适龄提示 12+（CADPA），点击查看说明">
-    <img src="assets/ui/age-12.webp" alt="12+ 适龄提示" />
+  <button id="ageBadge" class="age-badge" type="button" aria-label="适龄提示 16+（CADPA），点击查看说明">
+    <img src="assets/ui/age-16.webp" alt="16+ 适龄提示" />
   </button>
-  <button id="titleQuit" class="title-quit" type="button" hidden>退出游戏</button>
   <div class="title-inner">
     <header class="title-head">
-      <p class="title-eyebrow">校园调查视觉小说 · 代号 遥遥领先</p>
+      <p class="title-eyebrow">校园调查视觉小说</p>
       <h1 class="title-main">不属于我的周末</h1>
       <p class="title-sub">关于我的学校周末要上课这件事</p>
     </header>
 
-    <div class="title-menu">
-      <button class="tcard tcard-key" data-act="new">
-        <span class="tcard-ico"><img src="assets/icons/hyperos/play.webp" alt="" loading="lazy" /></span>
-        <span class="tcard-txt">
-          <b class="tcard-t">开始游戏</b>
-          <i class="tcard-d">从序章开始 · 9 月 1 日</i>
+    <!-- 主行动：只有这两个是按钮，其余在右侧竖排 -->
+    <div class="title-acts">
+      <button class="tact is-key g g-filled" data-act="new">
+        <span class="tact-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8.4 5.3a1.4 1.4 0 0 1 2.1-1.2l8.2 6.7a1.4 1.4 0 0 1 0 2.4l-8.2 6.7a1.4 1.4 0 0 1-2.1-1.2z"/></svg>
         </span>
-        <span class="tcard-go" aria-hidden="true">›</span>
-      </button>
-
-      <button class="tcard" data-act="continue">
-        <span class="tcard-ico"><img src="assets/icons/hyperos/continue.webp" alt="" loading="lazy" /></span>
-        <span class="tcard-txt">
-          <b class="tcard-t">继续游戏</b>
-          <i class="tcard-d">回到上次的进度 · 可查看时间轴</i>
+        <span class="tact-txt">
+          <b class="tact-t">开始游戏</b>
+          <i class="tact-d tcard-d">从序章开始，9 月 1 日</i>
         </span>
-        <span class="tcard-go" aria-hidden="true">›</span>
       </button>
-
-      <button class="tcard" data-act="side">
-        <span class="tcard-ico"><img src="assets/icons/hyperos/side.webp" alt="" loading="lazy" /></span>
-        <span class="tcard-txt">
-          <b class="tcard-t">支线</b>
-          <i class="tcard-d">放学之后发生的事</i>
+      <button class="tact g" data-act="continue">
+        <span class="tact-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4.2 12a7.8 7.8 0 1 0 2.4-5.6"/><path d="M4 4.4v4.2h4.2"/>
+          </svg>
         </span>
-        <span class="tcard-go" aria-hidden="true">›</span>
-      </button>
-
-      <button class="tcard" data-act="load">
-        <span class="tcard-ico"><img src="assets/icons/hyperos/save.webp" alt="" loading="lazy" /></span>
-        <span class="tcard-txt">
-          <b class="tcard-t">读取存档</b>
-          <i class="tcard-d">手动存档与自动存档</i>
+        <span class="tact-txt">
+          <b class="tact-t">继续游戏</b>
+          <i class="tact-d tcard-d">回到上次的进度，可查看时间轴</i>
         </span>
-        <span class="tcard-go" aria-hidden="true">›</span>
       </button>
-
-      <div class="tcard-row">
-        <button class="tcard tcard-sm" data-act="settings">
-          <span class="tcard-ico"><img src="assets/icons/hyperos/settings.webp" alt="" loading="lazy" /></span>
-          <span class="tcard-txt"><b class="tcard-t">设置</b></span>
-        </button>
-        <button class="tcard tcard-sm" data-act="changelog">
-          <span class="tcard-ico"><img src="assets/icons/hyperos/changelog.webp" alt="" loading="lazy" /></span>
-          <span class="tcard-txt"><b class="tcard-t">更新日志</b></span>
-        </button>
-        <button class="tcard tcard-sm" data-act="about">
-          <span class="tcard-ico"><img src="assets/icons/hyperos/about.webp" alt="" loading="lazy" /></span>
-          <span class="tcard-txt"><b class="tcard-t">关于本作</b></span>
-        </button>
-      </div>
     </div>
     <p class="title-note" id="titleSaveNote"></p>
-    <div class="title-tools">
-      <button id="phoneFab" class="phone-fab" type="button" aria-label="手机">
-        <span class="pf-ico" aria-hidden="true"><img src="assets/icons/hyperos/phone.webp" alt="" /></span>
-        <span class="phone-fab-t">手机</span>
-      </button>
-      <button id="aiFab" class="ai-fab" type="button" aria-label="AI 助手 薄荷">
-        <span class="ai-avatar"></span>
-        <span class="ai-fab-t">问薄荷</span>
-      </button>
-      <button id="feedbackFab" class="feedback-fab" type="button" aria-label="反馈问题">
-        <span class="fb-ico" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="15" height="15"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H5.2L4 17.2V4h16v12zM7 9h2v2H7zm4 0h2v2h-2zm4 0h2v2h-2z" fill="currentColor"/></svg>
-        </span>
-        <span class="feedback-fab-t">反馈问题</span>
-      </button>
+  </div>
+
+  <!-- 右侧竖排：次级入口，图标在上文字在下 -->
+  <nav class="title-rail" aria-label="其他入口">
+    <button class="rail-item" data-act="side">
+      <span class="rail-ico g-clear" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="6.5" cy="5.5" r="2.4"/><circle cx="6.5" cy="18.5" r="2.4"/><circle cx="17.5" cy="12" r="2.4"/>
+          <path d="M6.5 7.9v8.2M8.9 5.9c4.2 0 6.2 1.8 6.2 4.4M8.9 18.1c4.2 0 6.2-1.8 6.2-4.4"/>
+        </svg>
+      </span>
+      <span class="rail-t">支线</span>
+    </button>
+    <button class="rail-item" data-act="load">
+      <span class="rail-ico g-clear" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3.5 7.2V6a1.8 1.8 0 0 1 1.8-1.8h4l2 2.4h7.4A1.8 1.8 0 0 1 20.5 8.4V18a1.8 1.8 0 0 1-1.8 1.8H5.3A1.8 1.8 0 0 1 3.5 18z"/>
+          <path d="M9 13.2h6M9 16.4h3.6"/>
+        </svg>
+      </span>
+      <span class="rail-t">读取存档</span>
+    </button>
+    <button id="phoneFab" class="rail-item" type="button">
+      <span class="rail-ico g-clear" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="6.8" y="2.8" width="10.4" height="18.4" rx="2.6"/><path d="M10.6 18.4h2.8"/>
+        </svg>
+      </span>
+      <span class="rail-t">手机</span>
+    </button>
+    <button id="aiFab" class="rail-item" type="button">
+      <span class="rail-ico g-clear" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4.2 5.4a2.2 2.2 0 0 1 2.2-2.2h11.2a2.2 2.2 0 0 1 2.2 2.2v8.8a2.2 2.2 0 0 1-2.2 2.2H10l-4.4 3.4v-3.4h-.4a1 1 0 0 1-1-1z"/>
+          <path d="M12 6.8l.9 1.9 1.9.9-1.9.9-.9 1.9-.9-1.9-1.9-.9 1.9-.9z"/>
+        </svg>
+      </span>
+      <span class="rail-t">问薄荷</span>
+    </button>
+    <button class="rail-item" data-act="settings">
+      <span class="rail-ico g-clear" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3.1"/>
+          <path d="M12 3.2v2.3M12 18.5v2.3M3.2 12h2.3M18.5 12h2.3M5.8 5.8l1.6 1.6M16.6 16.6l1.6 1.6M5.8 18.2l1.6-1.6M16.6 7.4l1.6-1.6"/>
+        </svg>
+      </span>
+      <span class="rail-t">设置</span>
+    </button>
+    <button class="rail-item" data-act="about">
+      <span class="rail-ico g-clear" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="8.5"/>
+          <path d="M12 11v5.6"/><circle cx="12" cy="7.8" r=".9" fill="currentColor" stroke="none"/>
+        </svg>
+      </span>
+      <span class="rail-t">关于本作</span>
+    </button>
+  </nav>
+
+  <!-- 底部横条：低频入口的纯文字链接 + 版本号 -->
+  <div class="title-bar">
+    <div class="title-links">
+      <button class="tlink" data-act="changelog">更新日志</button>
+      <button id="feedbackFab" class="tlink" type="button">反馈问题</button>
+      <button id="titleQuit" class="tlink" type="button" hidden>退出游戏</button>
     </div>
+    <span class="title-ver" id="titleVer"></span>
   </div>
   <footer class="title-footer">
     <span>本作学校、人物、组织、地名与事件均为虚构，与现实无关。</span>
     <span>游戏流程不构成法律意见。</span>
-    <span class="foot-age">左上角 12+ 图标为 CADPA 适龄提示，仅表示本作建议的适龄范围；本作未申请、也未取得版号、ISBN 或任何出版审批，该图标不代表任何资质认定。</span>
+    <span class="foot-age">左上角 16+ 图标为 CADPA 适龄提示，仅表示本作建议的适龄范围；本作未申请、也未取得版号、ISBN 或任何出版审批，该图标不代表任何资质认定。</span>
   </footer>
 </div>
+
+<!-- ============ 主界面（章节之间的落脚点） ============
+     立绘铺满 + 左侧竖排入口 + 右侧两个大按钮。
+     剧情脚本接入后，这里是「进入剧情之前」的那一站。 -->
+<section id="homeHub" class="home" hidden>
+  <div class="home-bg" aria-hidden="true"></div>
+  <div class="home-glow" aria-hidden="true"></div>
+  <div class="home-art" aria-hidden="true">
+    <img id="homeArt" src="assets/characters/lin_zhixu.webp" alt="" />
+  </div>
+
+  <header class="home-head">
+    <p class="home-eyebrow">校园调查视觉小说</p>
+    <h2 class="home-title">不属于我的周末</h2>
+    <p class="home-sub" id="homeSub">9 月 1 日　周一</p>
+  </header>
+
+  <!-- 左侧竖排入口：图标在上，文字在下，底下是进度 -->
+  <nav class="home-rail" aria-label="主界面入口">
+    <button class="home-item" data-home="materials">
+      <span class="home-ico g-clear" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4.4 6.2A1.8 1.8 0 0 1 6.2 4.4h3.4l1.8 2h6.4a1.8 1.8 0 0 1 1.8 1.8v9.6a1.8 1.8 0 0 1-1.8 1.8H6.2a1.8 1.8 0 0 1-1.8-1.8z"/><path d="M8.6 12.6h6.8M8.6 15.6h4.2"/>
+        </svg>
+      </span>
+      <span class="home-t">材料</span>
+      <span class="home-n" id="homeMat">0</span>
+    </button>
+    <button class="home-item" data-home="characters">
+      <span class="home-ico g-clear" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="8.4" r="3.6"/><path d="M4.8 19.6a7.2 7.2 0 0 1 14.4 0"/>
+        </svg>
+      </span>
+      <span class="home-t">人物</span>
+      <span class="home-n" id="homeChar">0</span>
+    </button>
+    <button class="home-item" data-home="timeline">
+      <span class="home-ico g-clear" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 12h16"/><circle cx="7" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="17" cy="12" r="2"/>
+        </svg>
+      </span>
+      <span class="home-t">时间轴</span>
+      <span class="home-n" id="homeTl">0</span>
+    </button>
+    <button class="home-item" data-home="mint">
+      <span class="home-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+             stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.4c3.6 0 6.4 2.5 6.4 5.9 0 3.4-2.8 5.9-6.4 5.9-.7 0-1.4-.1-2-.3L6 16.6l1-3.2C5.9 12.3 5.6 11.3 5.6 9.3c0-3.4 2.8-5.9 6.4-5.9z"/><path d="M9.4 9.4h.01M12 9.4h.01M14.6 9.4h.01"/></svg>
+      </span>
+      <span class="home-t">问薄荷</span>
+      <span class="home-n" id="homeMint">AI</span>
+    </button>
+    <button class="home-item" data-home="saves">
+      <span class="home-ico g-clear" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 3.6h9.2L19 7.4V18a2.4 2.4 0 0 1-2.4 2.4H7.4A2.4 2.4 0 0 1 5 18V6a2.4 2.4 0 0 1 1-2.4z"/><path d="M8.4 3.8v4.4h6.4V3.8M8.6 20.2v-5.2h6.8v5.2"/>
+        </svg>
+      </span>
+      <span class="home-t">存档</span>
+      <span class="home-n" id="homeSave">0</span>
+    </button>
+  </nav>
+
+  <!-- 右侧两个大按钮 -->
+  <div class="home-acts">
+    <button class="home-btn is-key" data-home="new">
+      <span class="home-btn-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4.6 6.4A2 2 0 0 1 6.6 4.4h10.8a2 2 0 0 1 2 2v11.2a2 2 0 0 1-2 2H6.6a2 2 0 0 1-2-2z"/><path d="M9 4.6v4.2h6V4.6M8.8 14.2h6.4"/>
+        </svg>
+      </span>
+      <span class="home-btn-txt">
+        <b>开始新学期</b>
+        <i>从序章开始，9 月 1 日</i>
+      </span>
+      <span class="home-btn-go" aria-hidden="true">›</span>
+    </button>
+    <button class="home-btn" data-home="continue">
+      <span class="home-btn-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4.2 12a7.8 7.8 0 1 0 2.4-5.6"/><path d="M4 4.4v4.2h4.2"/>
+        </svg>
+      </span>
+      <span class="home-btn-txt">
+        <b>继续旅程</b>
+        <i id="homeContDesc">回到上次的进度</i>
+      </span>
+      <span class="home-btn-go" aria-hidden="true">›</span>
+    </button>
+  </div>
+
+  <!-- 右上角：关于 / 返回标题 -->
+  <div class="home-tools">
+    <button class="home-tool" data-home="about" aria-label="关于本作">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.6"/><circle cx="12" cy="7.8" r=".9" fill="currentColor" stroke="none"/>
+      </svg>
+    </button>
+    <button class="home-tool" data-home="title" aria-label="返回标题">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6.4 6.4l11.2 11.2M17.6 6.4 6.4 17.6"/>
+      </svg>
+    </button>
+  </div>
+</section>
 
 <!-- ============ 游戏主界面 ============ -->
 <main id="game" class="game" hidden>
@@ -121,7 +256,7 @@
     <div id="bgB" class="bg-layer"></div>
     <div class="bg-shade" aria-hidden="true"></div>
     <div id="spriteLayer" class="sprite-layer" aria-hidden="true"></div>
-    <div id="placeTag" class="place-tag" hidden></div>
+    <div id="placeTag" class="place-tag g-clear" hidden></div>
   </div>
 
   <!-- 开场卡板：整屏黑底，白字居中，淡入淡出。点一下才往下走 -->
@@ -130,33 +265,82 @@
   </div>
 
   <header id="hud" class="hud is-min">
-    <button class="hud-island" id="hudToggle" type="button" aria-expanded="false" aria-controls="hudNav" aria-label="展开顶部菜单">
+    <button class="hud-island g-clear" id="hudToggle" type="button" aria-expanded="false" aria-controls="hudNav" aria-label="展开顶部菜单">
       <span class="hud-chapter" id="hudChapter">序章</span>
-      <span class="hud-day" id="hudDay">九月一日 · 周一</span>
+      <span class="hud-day" id="hudDay">九月一日　周一</span>
       <span class="hud-dots" aria-hidden="true"><i></i><i></i><i></i></span>
     </button>
-    <nav class="hud-right" id="hudNav">
-      <button class="hbtn" id="btnPhone" title="手机">手机</button>
-      <button class="hbtn" id="btnGov" title="政务服务平台">政务</button>
-      <button class="hbtn" id="btnMaterials" title="材料">材料</button>
-      <button class="hbtn" id="btnCharacters" title="人物">人物</button>
-      <button class="hbtn" id="btnLog" title="对话历史">历史</button>
-      <button class="hbtn" id="btnAuto" title="自动播放">自动</button>
-      <button class="hbtn" id="btnSkip" title="跳到本节的选择处">跳过</button>
-      <button class="hbtn" id="btnMenu" title="菜单">菜单</button>
-      <button class="hud-close" id="hudCollapse" type="button" aria-label="收起顶部菜单">×</button>
+    <nav class="hud-right" id="hudNav" aria-label="顶部菜单">
+      <!-- 游戏入口：只放图标 -->
+      <span class="hud-grp">
+        <button class="hbtn g-clear" id="btnPhone" type="button" title="手机">手机</button>
+        <button class="hbtn g-clear" id="btnGov" type="button" title="政务服务平台">政务</button>
+        <button class="hbtn g-clear" id="btnMaterials" type="button" title="材料">材料</button>
+        <button class="hbtn g-clear" id="btnCharacters" type="button" title="人物">人物</button>
+      </span>
+      <!-- 系统入口：图标 + 键位角标，键位在 core/vn.js 里真的能按 -->
+      <span class="hud-grp">
+        <button class="hbtn g-clear" id="btnAuto" type="button" title="自动播放">自动</button>
+        <button class="hbtn g-clear" id="btnHide" type="button" title="隐藏界面" aria-pressed="false">隐藏</button>
+        <button class="hbtn g-clear" id="btnLog" type="button" title="对话历史">历史</button>
+        <button class="hbtn g-clear" id="btnSettings" type="button" title="设置">设置</button>
+        <button class="hbtn g-clear" id="btnSkip" type="button" title="跳过">跳过</button>
+        <button class="hbtn g-clear" id="btnMenu" type="button" title="菜单">菜单</button>
+      </span>
     </nav>
   </header>
 
-  <div id="apBar" class="ap-bar" hidden>
+  <div id="apBar" class="ap-bar g-clear" hidden>
     <span class="ap-label">今日行动</span>
     <span class="ap-dots" id="apDots"></span>
     <span class="ap-text" id="apText"></span>
   </div>
 
+  <!-- 剧情回顾：压在场景上的深色玻璃浮层（不走通用面板）。
+       左上标题、右上一排圆形图标钮、每行左侧一枚 ▶ 标记。
+       样式在 paper.css，逻辑在 scripts/ui/screens.js 的 openLog / closeLog。 -->
+  <div id="logLayer" class="log-layer g-clear" hidden>
+    <header class="log-head">
+      <h2 class="log-title">
+        <span class="log-title-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+               stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 12a7.8 7.8 0 1 0 2.4-5.6"/><path d="M4 4.4v4.2h4.2"/><path d="M12 8.2V12l2.6 1.6"/></svg>
+        </span>
+        剧情回顾
+      </h2>
+      <span class="log-tools">
+        <button class="log-btn g-clear" id="logTop" type="button" aria-label="回到最上面" title="回到最上面">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+               stroke-linecap="round" stroke-linejoin="round"><path d="M5 15.4 12 8.6l7 6.8"/></svg>
+        </button>
+        <button class="log-btn g-clear" id="logClose" type="button" aria-label="关闭" title="关闭">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+               stroke-linecap="round" stroke-linejoin="round"><path d="M6.4 6.4 17.6 17.6M17.6 6.4 6.4 17.6"/></svg>
+        </button>
+      </span>
+    </header>
+    <div class="log-body" id="logBody"></div>
+  </div>
+
+  <!-- 数值界面：左下主角六维 / 右上阶段目标与关系 / 右下行动 / 左下材料。
+       内容由 scripts/ui/statsui.js 渲染，数据来自 scripts/core/stats.js -->
+  <div id="statsUI" class="stats-ui" hidden></div>
+
+  <!-- 场景界面（段落间 / 调查中枢）在场时才出现的手机入口。
+       顶栏平时是收起的，间歇时想看手机不该先展开顶栏。
+       显示规则在 paper.css 里用 :has() 控制。 -->
+  <button class="scene-phone g" id="scenePhone" type="button" aria-label="手机" title="手机">
+    <span class="scene-phone-ico" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+           stroke-linecap="round" stroke-linejoin="round"><rect x="6.8" y="2.8" width="10.4" height="18.4" rx="2.6"/><path d="M10.6 18.4h2.8"/></svg>
+    </span>
+    <span class="scene-phone-t">手机</span>
+    <span class="hk" aria-hidden="true">P</span>
+  </button>
+
   <section id="dialogue" class="dialogue" hidden>
-    <div class="dlg-name" id="dlgName"></div>
-    <div class="dlg-body">
+    <div class="dlg-name g-filled" id="dlgName"></div>
+    <div class="dlg-body g-clear">
       <p class="dlg-text" id="dlgText"></p>
       <span class="dlg-next" id="dlgNext" aria-hidden="true"></span>
     </div>
@@ -165,23 +349,37 @@
   <div id="choiceLayer" class="choice-layer" hidden>
     <div class="choice-box" id="choiceBox"></div>
     <div class="choice-tools">
-      <button id="choiceSave" title="随时存档">存档</button>
-      <button id="choiceMenu" title="打开菜单">菜单</button>
+      <button class="g" id="choiceSave" title="随时存档">存档</button>
+      <button class="g" id="choiceMenu" title="打开菜单">菜单</button>
     </div>
   </div>
 
-  <div id="hubLayer" class="hub-layer" hidden>
-    <div class="hub-panel">
-      <h2 class="hub-title">今天还能做什么</h2>
-      <p class="hub-sub" id="hubSub"></p>
-      <div class="hub-grid" id="hubGrid"></div>
-      <button class="hub-leave" id="hubLeave">结束今天的调查</button>
+  <!-- 调查中枢 = 校园地图：看地图 → 点地点 → 花 1 点行动点 → 换场景。
+       分区页签与图钉由 scripts/ui/screens.js 的 openHub() 按 scripts/data/places.js 画。 -->
+  <div id="hubLayer" class="hub-layer" data-glisse-backdrop hidden>
+    <div class="hub-map" id="hubMap"></div>
+    <div class="hub-foot">
+      <p class="hub-sub g-clear" id="hubSub"></p>
+      <button class="hub-leave g" id="hubLeave">结束今天的调查</button>
     </div>
+  </div>
+
+  <!-- 段落间场景界面：一段剧情（或一章）做完就回到这里。
+       场景照旧在，左边数值条、右上目标卡照旧在；这里只多一句「已自动存档」
+       和右下角一枚「继续」。不点就不会往下播。 -->
+  <div id="restLayer" class="rest-layer" hidden>
+    <div class="rest-chip g-clear" id="restChip">这一段结束了 · 已自动存档</div>
+    <button class="rest-go g-filled" id="restGo" type="button">
+      <span class="rest-go-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8.4 5.3a1.4 1.4 0 0 1 2.1-1.2l8.2 6.7a1.4 1.4 0 0 1 0 2.4l-8.2 6.7a1.4 1.4 0 0 1-2.1-1.2z"/></svg>
+      </span>
+      <span class="rest-go-t" id="restGoT">继续</span>
+    </button>
   </div>
 
   <div id="skipPrompt" class="dialog-mask is-skip" hidden>
     <div class="dialog-card skip-card">
-      <p class="skip-eyebrow" id="skipChapter">序章 · 九月一日</p>
+      <p class="skip-eyebrow" id="skipChapter">序章　九月一日</p>
       <h3 id="skipTitle">跳过这一节</h3>
       <p class="skip-sub" id="skipSub"></p>
       <ul class="skip-points" id="skipPoints"></ul>
