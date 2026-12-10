@@ -2184,8 +2184,8 @@ export class UI {
       </div>
 
       <div class="setting">
-        <div><div class="setting-label">通透模式<span class="beta-tag">Beta</span></div>
-        <div class="setting-hint">全局界面改成半透明模糊的玻璃质感，能看见背后的画面。默认关闭：这是测试功能，低端机和部分 WebView 会掉帧，文字对比度也会比实色底低一档，看不清就关掉它。</div></div>
+        <div><div class="setting-label">液态玻璃</div>
+        <div class="setting-hint">面板、对话框与卡片换成有折射质感的玻璃：边缘透光、背板虚化、按压跟手。默认关闭；低端机上玻璃渲染会掉帧，卡就关掉它。</div></div>
         <button class="toggle ${s.glassMode ? 'on' : ''}" id="glassToggle"></button>
       </div>
 
@@ -2233,13 +2233,12 @@ export class UI {
       <details class="ai-help">
         <summary>界面效果怎么选（通透、动画、画面方向）</summary>
         <div class="ai-help-body">
-          <h4>通透模式（Beta）</h4>
-          <p>把弹窗、设置这些面板改成半透明模糊的玻璃质感，能透出背后的游戏画面。好看，但有两个代价：</p>
+          <h4>液态玻璃</h4>
+          <p>把弹窗、设置这些面板改成有折射质感的玻璃：边缘透光、背板虚化、按压跟手。好看，但有一个代价：</p>
           <ul>
-            <li><b>性能</b>：模糊效果靠 GPU 算，低端机和部分 WebView 上会掉帧。卡就关。</li>
-            <li><b>可读性</b>：文字浮在模糊底上，对比度比实色底低一档。看不清就关，别硬撑。</li>
+            <li><b>性能</b>：玻璃折射靠 GPU 算，低端机和部分 WebView 上会掉帧。卡就关。</li>
           </ul>
-          <p>不影响手机模拟器和政务平台——那两处走的是拟真界面，通透模式管不到它们。</p>
+          <p>不影响手机模拟器和政务平台——那两处走的是拟真界面，液态玻璃管不到它们。</p>
           <h4>界面动画</h4>
           <p>控制弹窗淡入上浮、菜单逐项浮起、立绘说话时轻抬等细节动效。关掉只留最基础的淡入淡出。</p>
           <p>两种情况建议关：一是晕动症（快速位移引起不适），二是机器很旧（动画掉帧比没动画更难受）。其余情况开着体验更好。</p>
@@ -2660,14 +2659,14 @@ export class UI {
       if (!turningOn) this.toast('界面动画已关闭', 1600);
     });
 
-    // 通透模式（Beta）：只切 class，具体玻璃效果全在样式里
+    // 液态玻璃：只切 class，材料与折射全在样式里
     const glassBtn = $('#glassToggle', this.el.panelBody);
     if (glassBtn) glassBtn.addEventListener('click', (e) => {
       this.settings.glassMode = !this.settings.glassMode;
       e.currentTarget.classList.toggle('on', this.settings.glassMode);
       this.saveAPI.saveSettings();
       this.audio.sfx('click');
-      if (this.settings.glassMode) this.toast('通透模式已开启 · Beta，卡顿就关掉它', 2600);
+      if (this.settings.glassMode) this.toast('液态玻璃已开启 · 卡顿就关掉它', 2600);
     });
 
     const screenSeg = $('#screenSeg', this.el.panelBody);

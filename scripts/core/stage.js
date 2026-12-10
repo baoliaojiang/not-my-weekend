@@ -33,6 +33,10 @@ export class Stage {
     this.root = root;
     this.settings = settings;
     this.bgEls = [root.querySelector('#bgA'), root.querySelector('#bgB')];
+    /* 液态玻璃的背板：玻璃面板要能读到场景图 / 渐变底的像素，
+       才谈得上折射与雾化。两张背景轮播，两张都标，切换时玻璃不闪。
+       纯 CSS 渐变也算背板——玻璃下面始终有东西，不是空玻璃。 */
+    this.bgEls.forEach(el => el && el.setAttribute('data-glisse-backdrop', ''));
     this.activeBg = 0;
     this.currentBg = null;
     this.spriteLayer = root.querySelector('#spriteLayer');
