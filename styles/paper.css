@@ -623,19 +623,16 @@ body.night .hub-layer{
                                        .ap-bar, .place-tag, .rest-layer,
                                        .dialogue, .choice-layer){ display:none; }
 .map-tabs{ display:flex; gap:6px; flex:0 0 auto; }
+/* 材质由生成器挂类：未选中 .flat，当前区 .g-filled；这里只写排版。 */
 .map-tab{
   display:inline-flex; align-items:center; gap:.3rem;
   padding:.3rem 1rem;
   border-radius:var(--r-md);
-  background:var(--flat);
-  border:1px solid var(--flat-line);
   color:var(--pw-ink-2);
   font-size:var(--fs-sm);
   cursor:pointer;
-  transition:transform var(--dur-1) var(--ease-spring),
-             background var(--dur-1) var(--ease-out);
+  transition:transform var(--dur-1) var(--ease-spring);
 }
-.map-tab:hover{ background:var(--flat-hover); }
 .map-tab:active{ transform:scale(.975); }
 .map-tab:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
 /* 当前区 = 主行动，材质是 glass.css 的 .g-filled（生成器里已挂类） */
@@ -1075,25 +1072,42 @@ body.glass-loose .choice-item{ text-shadow:none; }
   min-height:0;
   height:100%;
 }
-.clog-top{ display:flex; align-items:center; flex:0 0 auto; }
+.clog-top{
+  display:flex; align-items:center;
+  gap:var(--sp-3);
+  flex-wrap:wrap;
+  flex:0 0 auto;
+}
 .clog-tabs{ display:flex; gap:6px; flex-wrap:wrap; }
+/* 分类页签：材质是 glass.css 的 .flat（生成器里已挂类），
+   这里只写圆角、字色与排版，不写 background / border。 */
 .clog-tab{
   padding:.34rem 1.1rem;
   border-radius:var(--r-md);
-  background:var(--flat);
-  border:1px solid var(--flat-line);
   color:var(--pw-ink-2);
   font-size:var(--fs-sm);
   cursor:pointer;
-  transition:transform var(--dur-1) var(--ease-spring),
-             background var(--dur-1) var(--ease-out);
+  transition:transform var(--dur-1) var(--ease-spring);
 }
-.clog-tab:hover:not(:disabled){ background:var(--flat-hover); }
 .clog-tab:active:not(:disabled){ transform:scale(.975); }
 .clog-tab:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
-/* 当前页签 = 主行动，材质是 glass.css 的 .g-filled（生成器里已挂类），
-   这里只给字重，不写 background。 */
-.clog-tab.is-on{ font-weight:var(--w-strong); }
+.clog-tab.is-on{ color:var(--pw-ink); font-weight:var(--w-strong); }
+
+/* 两个栏目：材质是 glass.css 的 .g-filled（生成器里给当前栏目挂类），
+   这里只写排版。 */
+.clog-sections{ display:flex; gap:6px; flex:0 0 auto; }
+.clog-section{
+  padding:.34rem 1.15rem;
+  border-radius:var(--r-md);
+  color:var(--pw-ink-2);
+  font-size:var(--fs-sm);
+  font-weight:var(--w-strong);
+  cursor:pointer;
+  transition:transform var(--dur-1) var(--ease-spring);
+}
+/* 未选中的栏目由生成器挂 .flat，这里不写背景 */
+.clog-section:active:not(:disabled){ transform:scale(.975); }
+.clog-section:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
 
 .clog-body{
   flex:1 1 auto;
@@ -1167,6 +1181,9 @@ body.glass-loose .choice-item{ text-shadow:none; }
   color:var(--pw-ink-2);
   line-height:1.85;
 }
+/* 通知的署名与日期：最后两段靠右，和公告正文分开 */
+.clog-intro:last-child,
+.clog-intro:nth-last-child(2){ text-align:right; }
 .clog-detail .clog-sec{ margin-top:var(--sp-3); }
 .clog-detail .clog-sec-t{
   margin:0 0 var(--sp-1);
@@ -1301,3 +1318,40 @@ body.glass-loose .choice-item{ text-shadow:none; }
 .log-line.is-choice .log-mark{ background:#f3ead6; color:#1c2330; }
 .log-line.is-choice .log-who{ color:#fff; }
 .log-empty{ margin:var(--sp-5) 0; color:rgba(242,239,232,.5); text-align:center; }
+
+/* =========================================================
+   十九、公告正文的 Markdown 排版
+   ---------------------------------------------------------
+   md.js 输出的都是内容层元素，纯平、不叠玻璃。
+   ========================================================= */
+.md-p{
+  margin:0 0 var(--sp-2);
+  color:var(--pw-ink-2);
+  font-size:var(--fs-sm);
+  line-height:1.85;
+}
+/* 通知末尾的署名与日期靠右 */
+.notice-md > .md-p:nth-last-child(-n+2){
+  color:var(--pw-ink-3);
+  text-align:right;
+}
+.md-h{
+  margin:var(--sp-3) 0 var(--sp-2);
+  color:var(--pw-ink);
+  font-size:var(--fs-sm);
+  font-weight:var(--w-strong);
+}
+.md-ul{
+  margin:0 0 var(--sp-2);
+  padding-left:1.2rem;
+  color:var(--pw-ink-2);
+  font-size:var(--fs-sm);
+  line-height:1.85;
+}
+.md-q{
+  margin:0 0 var(--sp-2);
+  padding-left:var(--sp-2);
+  border-left:2px solid var(--pw-blue-2);
+  color:var(--pw-ink-3);
+}
+.clog-text .md-p{ margin:0; }

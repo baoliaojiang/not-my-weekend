@@ -7,13 +7,9 @@
      · 分组标题是大方向，条目是大方向下的小改动
    结构：版本 → 分节 → 条目（type: fix/new/opt/note）
 
-   配图：图**混在正文条目中间**，说到哪一步贴哪张，
-   而不是单独开一块放图。
-   所以条目有两种：
-     · { type, text }      一条文字说明
-     · { type:'shot', src, cap, gif }  一张图（可选说明文字）
-   图放在 assets/ui/changelog/ 下，抓屏脚本是
-   tools/make-changelog-shots.mjs（抓的是游戏真实画面）。
+   正文支持 Markdown（scripts/ui/md.js）：空行分段、**加粗**、
+   ## 标题、- 列表、> 引用。intro 与 text 都会过一遍 md()。
+   不再放截图 —— 旧版截图不好，已全部下线。
    ========================================================= */
 
 export const CHANGELOG = [
@@ -153,10 +149,8 @@ export const CHANGELOG = [
         title: '版本管理',
         items: [
           { type: 'new', text: '全新版本管理：想更新就更新，想回旧版就回旧版' },
-          { type: 'shot', src: 'assets/ui/changelog/versions.png', cap: '版本列表：当前版本、更新、回滚一目了然' },
           { type: 'new', text: '新增版本列表：所有发布过的版本都在这儿' },
           { type: 'new', text: '一键回滚：退回去之前会先问你一句' },
-          { type: 'shot', src: 'assets/ui/changelog/settings.png', cap: '设置页里的入口，和检查更新放在一起' },
           { type: 'opt', text: '网页版没有外壳，不能直接切版本，会明确告诉你去哪下载' }
         ]
       },
@@ -164,17 +158,14 @@ export const CHANGELOG = [
         title: '更新日志有图了',
         items: [
           { type: 'new', text: '更新日志开始配图：说到哪儿，贴到哪儿' },
-          { type: 'shot', src: 'assets/ui/changelog/update-notice.png', cap: '游戏里的更新页面，图文混排' },
           { type: 'opt', text: '游戏内面板和首页入口，两边看到的是同一份' },
           { type: 'new', text: '动效也能放：深浅配色切换的那一下就在日志里' },
-          { type: 'shot', src: 'assets/ui/changelog/contrast.gif', cap: '深浅两套配色来回切换', gif: true }
         ]
       },
       {
         title: '立绘与性能',
         items: [
           { type: 'fix', text: '修掉立绘白边：头发缝隙里那几缕白发没了' },
-          { type: 'shot', src: 'assets/ui/changelog/dialog.png', cap: '处理后的实际画面：头发边缘不再有白块' },
           { type: 'opt', text: '场景切换及时释放旧背景，不白占内存' },
           { type: 'opt', text: '音效播完就断，不再一直挂着' },
           { type: 'opt', text: '网页版脚本包压缩四百多 KB，首屏更快' }
@@ -191,12 +182,9 @@ export const CHANGELOG = [
         title: '看得清',
         items: [
           { type: 'fix', text: '顶栏不再一片白：亮背景上也读得清每个字' },
-          { type: 'shot', src: 'assets/ui/changelog/hud-light.png', cap: '顶栏展开后的实际样子' },
           { type: 'fix', text: '顶栏收起时只剩一颗小圆点，不留横条' },
           { type: 'fix', text: '全站排查对比度：太淡的灰字统一加深' },
-          { type: 'shot', src: 'assets/ui/changelog/hud-dark.png', cap: '深色模式下同样读得清' },
           { type: 'fix', text: '手机时间、日期、图标名在浅色下改成深色' },
-          { type: 'shot', src: 'assets/ui/changelog/phone-home.png', cap: '手机桌面：时间、日期与图标名都清楚' },
           { type: 'fix', text: '试读预览框和试读按钮在浅色下也看得清' },
           { type: 'fix', text: '游戏中心图标底色加深，图标里的字不再糊' }
         ]
@@ -205,12 +193,9 @@ export const CHANGELOG = [
         title: '校园通',
         items: [
           { type: 'new', text: '全新成绩查询：每次月考期中都有总分和排名' },
-          { type: 'shot', src: 'assets/ui/changelog/campus-score.png', cap: '成绩单：总分、各科得分与班级排名' },
           { type: 'new', text: '成绩单可申请复核，提交后有回执' },
           { type: 'new', text: '全新请假：填假别时间事由，勾了家长同意才能提交' },
-          { type: 'shot', src: 'assets/ui/changelog/campus-leave.png', cap: '请假申请与提交回执' },
           { type: 'new', text: '全新我的课表：完整一周，周六课后服务单独标出' },
-          { type: 'shot', src: 'assets/ui/changelog/campus-timetable.png', cap: '一周课表，课后服务单独标出' },
           { type: 'new', text: '全新我的课后服务：报名状态和每次签到签退时间都能看' }
         ]
       },

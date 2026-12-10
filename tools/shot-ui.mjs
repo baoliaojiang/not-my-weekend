@@ -227,6 +227,12 @@ try {
     if (cards[1]) cards[1].click();
   });
   await shot('09b-announce-tab.png');
+  /* —— 公告 → 通知栏（兼容版下线公告，作者原文）—— */
+  await page.evaluate(() => {
+    const secs = document.querySelectorAll('.clog-section');
+    if (secs[1]) secs[1].click();
+  });
+  await shot('09c-notice.png');
   await page.evaluate(() => window.__ZBNX.ui.closePanel());
 
   /* —— 暗夜主题下的对话框 —— */

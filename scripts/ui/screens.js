@@ -38,8 +38,10 @@ import { dialAppHTML, bindDial, dialPersonas } from './mintdial.js';
 import { emojiHTML, EMOJI_ALL, stripEmojiForAPI } from './emoji.js';
 import { describeTrust, describePressure, STANCE_TEXT } from '../core/state.js';
 import { DEV_FLAGS, isDevUnlocked, isDevFlag, setDevFlag, lockDev, onDevChange, bindVersionTap } from '../core/devmode.js';
-import { shotsHTML, sectionItemsHTML, shotHTML } from './chlogshots.js';
+
 import { PLACES, ZONES, placeIcon, placeOf, mapLinks, placesOfZone, zoneOf, mapBackdrop, svg as placeSvg } from '../data/places.js';
+import { NOTICES } from '../data/notices.js';
+import { md } from './md.js';
 import { setClean } from './cleanmode.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -304,7 +306,7 @@ export class UI {
       const tabs = ZONES.map(z => {
         const n = [...byPlace.keys()].filter(id => zoneOf(id) === z.id).length;
         return `
-          <button class="map-tab${z.id === zone ? ' is-on g-filled' : ''}" type="button" data-zone="${z.id}"
+          <button class="map-tab flat${z.id === zone ? ' is-on g-filled' : ''}" type="button" data-zone="${z.id}"
                   aria-label="${z.label}${n ? `（今天有 ${n} 处安排）` : ''}">
             ${z.label}${n ? `<i>${n}</i>` : ''}
           </button>`;
@@ -3671,8 +3673,27 @@ export class UI {
       </button>`).join('');
 
     const tabsHTML = TABS.map((tb, i) => `
-      <button class="clog-tab${i === 0 ? ' is-on g-filled' : ''}" type="button" data-tab="${tb.id}"
+      <button class="clog-tab flat${i === 0 ? ' is-on' : ''}" type="button" data-tab="${tb.id}"
               aria-label="${tb.label}">${tb.label}</button>`).join('');
+
+    /* 两个栏目：更新日志 / 通知。当前栏目是主行动，挂 .g-filled。 */
+    const sectionHTML = [
+      { id: 'log', label: '更新日志' },
+      { id: 'notice', label: '通知' }
+    ].map((s, i) => `
+      <button class="clog-section flat${i === 0 ? ' is-on g-filled' : ''}" type="button"
+              data-section="${s.id}" aria-label="${s.label}">${s.label}</button>`).join('');
+
+    /* 通知栏左列：一条通知一张卡 */
+    const noticeHTML = NOTICES.map((n, i) => `
+      <button class="clog-card g${i === 0 ? ' is-on' : ''}" type="button" data-notice="${i}"
+              aria-label="${n.title}">
+        <span class="clog-card-ico">${DOC_ICO}</span>
+        <span class="clog-card-txt">
+          <b>${n.title}</b>
+          <i>${n.date}</i>
+        </span>
+      </button>`).join('');
 
     this.openPanel({
       title: '公告',
@@ -3680,50 +3701,77 @@ export class UI {
       body: `
         <div class="clog-page">
           <header class="clog-top">
-            <nav class="clog-tabs" aria-label="公告分类">${tabsHTML}</nav>
+            <nav class="clog-sections" aria-label="公告栏目">${sectionHTML}</nav>
+            <nav class="clog-tabs" aria-label="更新日志分类">${tabsHTML}</nav>
           </header>
           <div class="clog-body">
             <aside class="clog-list" id="clogList">${listHTML}</aside>
+            <aside class="clog-list" id="noticeList" hidden>${noticeHTML}</aside>
             <section class="clog-detail" id="clogDetail"></section>
           </div>
         </div>`
     });
 
     const list = document.querySelector('#clogList');
+    const noticeList = document.querySelector('#noticeList');
     const detail = document.querySelector('#clogDetail');
     const tabs = document.querySelector('.clog-tabs');
-    if (!list || !detail || !tabs) return;
+    const sections = document.querySelector('.clog-sections');
+    if (!list || !noticeList || !detail || !tabs || !sections) return;
 
     let ver = 0;
     let tab = 'all';
+    let section = 'log';
+    let notice = 0;
 
     const paint = () => {
+      /* ---- 通知栏：短句逐行，不做分类过滤 ---- */
+      if (section === 'notice') {
+        list.hidden = true;
+        noticeList.hidden = false;
+        tabs.hidden = true;
+        const n = NOTICES[notice];
+        detail.innerHTML = n ? `
+          <h3 class="clog-d-title">${n.title}</h3>
+          <p class="clog-d-date">${n.date} · ${n.kind || ''}</p>
+          <div class="notice-md">${md(n.md || '')}</div>` : '';
+        detail.scrollTop = 0;
+        noticeList.querySelectorAll('.clog-card').forEach(c => {
+          c.classList.toggle('is-on', Number(c.dataset.notice) === notice);
+        });
+        sections.querySelectorAll('.clog-section').forEach(b => {
+          const on = b.dataset.section === section;
+          b.classList.toggle('is-on', on);
+          b.classList.toggle('g-filled', on);
+          b.classList.toggle('flat', !on);
+        });
+        return;
+      }
+
+      list.hidden = false;
+      noticeList.hidden = true;
+      tabs.hidden = false;
       const v = CHANGELOG[ver];
       if (!v) { detail.innerHTML = ''; return; }
       const secs = (v.sections || []).map(sec => {
-        const items = (sec.items || []).filter(it => {
-          if (!it || it.type === 'shot') return true;
-          return tab === 'all' || it.type === tab;
-        });
+        const items = (sec.items || []).filter(it =>
+          !!it && (tab === 'all' || it.type === tab));
         if (!items.length) return '';
         return `
           <div class="clog-sec">
             <h4 class="clog-sec-t">${sec.title || ''}</h4>
-            ${items.map(it => {
-              if (it.type === 'shot') return shotHTML(it);
-              return `
-                <div class="clog-item">
-                  <span class="k ${it.type}">${TAG[it.type] || ''}</span>
-                  <span class="clog-text">${it.text}</span>
-                </div>`;
-            }).join('')}
+            ${items.map(it => `
+              <div class="clog-item">
+                <span class="k ${it.type}">${TAG[it.type] || ''}</span>
+                <span class="clog-text">${md(it.text)}</span>
+              </div>`).join('')}
           </div>`;
       }).join('');
 
       detail.innerHTML = `
         <h3 class="clog-d-title">${v.version}</h3>
         <p class="clog-d-date">${v.date || ''}</p>
-        ${v.intro ? `<p class="clog-intro">${v.intro}</p>` : ''}
+        ${v.intro ? md(v.intro) : ''}
         ${secs || '<p class="clog-empty">这一版没有这个分类的条目。</p>'}
         ${v.note ? `<p class="clog-note">&gt;&gt;&gt; ${v.note} &lt;&lt;&lt;</p>` : ''}`;
       detail.scrollTop = 0;
@@ -3735,11 +3783,30 @@ export class UI {
         card.classList.toggle('is-off', tab !== 'all' && !hasType(CHANGELOG[i], tab));
       });
       tabs.querySelectorAll('.clog-tab').forEach(b => {
-        const on = b.dataset.tab === tab;
+        b.classList.toggle('is-on', b.dataset.tab === tab);
+      });
+      sections.querySelectorAll('.clog-section').forEach(b => {
+        const on = b.dataset.section === section;
         b.classList.toggle('is-on', on);
         b.classList.toggle('g-filled', on);
+        b.classList.toggle('flat', !on);
       });
     };
+
+    sections.addEventListener('click', (e) => {
+      const b = e.target.closest('.clog-section');
+      if (!b) return;
+      this.audio.sfx('click');
+      section = b.dataset.section;
+      paint();
+    });
+    noticeList.addEventListener('click', (e) => {
+      const card = e.target.closest('.clog-card');
+      if (!card) return;
+      this.audio.sfx('click');
+      notice = Number(card.dataset.notice);
+      paint();
+    });
 
     list.addEventListener('click', (e) => {
       const card = e.target.closest('.clog-card');

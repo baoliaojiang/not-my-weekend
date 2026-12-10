@@ -6,8 +6,8 @@
 
 - 作者：爆料酱 · [B 站主页](https://space.bilibili.com/525298385)
 - 类型：文字冒险 / 校园日常 / 剧情解谜
-- 适龄：建议 12 周岁以上
-- 当前版本：**v0.6.7.0**（最后更新：2026-11-01）
+- 适龄：建议 16 周岁以上
+- 当前版本：**v0.7.1**（最后更新：2026-12-10）
 
 ---
 
@@ -31,22 +31,22 @@
 
 | 平台 | 产物 |
 | --- | --- |
-| 网页版 | 见仓库 GitHub Pages 地址（免安装） |
 | Windows | Release 里的便携版压缩包，解压后运行 `不属于我的周末.exe` |
-| Android | Release 里的 `不属于我的周末-标准版.apk` / `-兼容版.apk`（minSdk 21 / targetSdk 34，横屏全屏） |
+| Android | Release 里的 `NotMyWeekend-0.7.1-standard.apk`（minSdk 21 / targetSdk 34，横屏全屏） |
 
-存档保存在本地（网页版在浏览器 localStorage，客户端在应用数据目录），覆盖安装不会丢。
+存档保存在本地应用数据中，覆盖安装不会丢。
 
-## 两个 Android 安装包怎么选
+> 自 beta 0.7.1 起停止提供兼容版 APK 与网页版，详见游戏内「公告 → 通知」。原网页版后续会调整为项目官网。
 
-| 包 | 适用 | 差异 |
-|---|---|---|
-| `不属于我的周末-标准版.apk` | 绝大多数设备 | 用系统 WebView，体积小、启动快 |
-| `不属于我的周末-兼容版.apk` | 系统 WebView 内核较旧（Chrome 60–80 区间）的设备 | 内置 polyfill 与降级样式：补上 `closest`/`replaceAll`/`Element.animate` 等缺失 API，关掉毛玻璃与背景推镜，布局不依赖 `:has()` |
+## 关于兼容版与网页版
 
-先装标准版；如果出现版式错乱、动画不动、面板点不开，再换兼容版。两者存档互通。
+自 beta 0.7.1 起，因项目制作与运营调整，停止提供兼容版 APK 和网页版，以聚焦核心版本开发、统一项目入口。
 
-**关于"兼容版"要先说清楚**：它**没有内嵌任何浏览器内核**。Android 的 WebView 是系统组件，无法随安装包分发（强行塞进去也不会被加载）。兼容版只解决"布局错乱 / API 缺失"这一层问题。如果设备内核真的老到跑不动（启动时会自动检测到），游戏会弹出提示，并提供「用系统浏览器打开网页版」的入口——网页版由你已安装的 Chrome/Edge 渲染，往往比系统 WebView 还新，能救回一批老机器。真救不了的，提示里会建议你去更新「Android System WebView」或「Chrome」。
+- 兼容版旧版本不受影响，已安装的用户可继续使用；但出于体验、兼容性与安全性考虑，不建议长期使用旧版本。
+- 原网页版后续会调整为项目官网。本公告发布后，网页版可能仍可继续使用一段时间，具体以实际调整为准。
+- Android 只提供标准版，使用系统 WebView。若设备内核过旧，请更新 Android System WebView / Chrome。
+
+详见游戏内「公告 → 通知」。
 
 ## 资源是加密的
 
@@ -55,7 +55,7 @@ APK 与 EXE 里**没有明文的网页资源**。网页内容（剧情、立绘�
 - `assets/www.pkg` —— 加密包本身；
 - `assets/boot/index.html` —— 一张几 KB 的过渡页。
 
-首次启动时，客户端在「正在编译着色器」这一步把它解密并解到应用私有目录，之后每启动直接用解好的资源；装新版本（versionCode 变化）才会重新解一次。网页版（GitHub Pages）无法离线解密，仍是明文——它本来就是公开演示。
+首次启动时，客户端在「正在编译着色器」这一步把它解密并解到应用私有目录，之后每启动直接用解好的资源；装新版本（versionCode 变化）才会重新解一次。
 
 加密只用于避免"解压安装包就能拿走全部剧情与素材"，不是防逆向。真要逆向的人拦不住，这一点不装作能拦。
 
@@ -115,11 +115,13 @@ tools/              素材生成、核验、剧本转换等工具
 需要 Node.js 22+；Android 端另外需要 JDK 与 Android SDK（build-tools 36）。
 
 ```bash
-node build/make-www.mjs                 # 网页产物 → build/www
-node tools/make-dist.mjs --notes "改动" # 发布包 → dist/（含 version.json 与热更 zip）
-bash build/build-apk.sh                 # APK → build/out/不属于我的周末.apk
-bash build/build-exe.sh                 # EXE → build/out/exe/不属于我的周末/
-node tools/audit-assets-v060.mjs        # 素材核验：引用完整性、音量、旧素材残留
+node build/make-www.mjs                  # 网页产物 → build/www
+node tools/make-dist.mjs --notes "改动"  # 发布包 → dist/（含 version.json 与热更 zip）
+bash build/build-apk-local.sh standard   # APK → build/out/不属于我的周末-标准版.apk
+bash build/build-exe.sh                  # EXE → build/out/exe/不属于我的周末/
+node tools/audit-assets-v060.mjs         # 素材核验：引用完整性、音量、旧素材残留
+
+> 兼容版已下线，`build-apk-local.sh` 的 `compat` 变体、release 流程里的兼容版附件均已移除。
 ```
 
 重新生成素材：
@@ -148,8 +150,6 @@ python tools/bg_tone.py 底图.jpg 输出.jpg dusk                   # 场景调
 发布页：[Releases](https://github.com/baoliaojiang/not-my-weekend/releases/latest)
 
 发版：推一个 `v*` 标签 → GitHub Actions 构建网页产物 → 部署 Pages → 上传热更包与 `version.json` 到 Release。
-
-> 首次使用前，把 `scripts/config/game.js` 里 `update.baseUrl` 的 `OWNER/REPO` 换成自己的仓库。
 
 
 ## 反馈问题
