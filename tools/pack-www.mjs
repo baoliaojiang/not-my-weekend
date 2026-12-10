@@ -18,10 +18,11 @@
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, relative, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { rmSync, existsSync } from 'node:fs';
 
-const ROOT = 'D:/workbuddy/2026-10-23-16-33-10';
+const ROOT = process.env.WB_ROOT || fileURLToPath(new URL('..', import.meta.url));
 const WWW = process.argv[2] ? join(ROOT, process.argv[2]) : join(ROOT, 'build/www');
 const OUT_PKG = process.argv[3] ? join(ROOT, process.argv[3]) : join(ROOT, 'build/pkg/www.pkg');
 const OUT_DIR = dirname(OUT_PKG);
@@ -56,7 +57,8 @@ function crypt(data) {
    ustar（-a 被忽略），于是 Java 侧解出来不是 zip —— 干脆统一成 tar，
    三条语言同解一个格式，不留"看着像 zip 其实是 tar"这种坑。 */
 if (existsSync(TMP_ZIP)) rmSync(TMP_ZIP, { force: true });
-execFileSync('tar', ['-c', '-f', '.tmp-pkg-www.tar', '-C', relative(ROOT, WWW), '.'],
+const TAR = process.env.WB_TAR || 'tools/tar.exe';
+execFileSync(TAR, ['-c', '-f', '.tmp-pkg-www.tar', '-C', relative(ROOT, WWW), '.'],
   { cwd: ROOT, windowsHide: true });
 
 const plain = readFileSync(TMP_ZIP);
