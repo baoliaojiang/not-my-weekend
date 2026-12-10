@@ -3,7 +3,7 @@
    ========================================================= */
 
 import { CONFIG } from './config/game.js';
-import { setProtagonist } from './config/assets.js';
+import { setProtagonist, playerSceneBgId } from './config/assets.js';
 import { createState, hydrate, serialize, resetAP } from './core/state.js';
 import * as store from './core/store.js';
 import { AudioManager } from './core/audio.js';
@@ -17,6 +17,11 @@ import { log, dumpLog } from './core/log.js';
 import { runBootSequence } from './ui/boot.js';
 import { UI } from './ui/screens.js';
 import { Engine } from './core/vn.js';
+import { stats } from './core/stats.js';
+import { mountStatsUI } from './ui/statsui.js';
+import { injectHudIcons } from './ui/hudicons.js';
+import { toggleClean, bindCleanExit } from './ui/cleanmode.js';
+import { isDevFlag, onDevChange, bindVersionTap } from './core/devmode.js';
 
 import ch0 from './data/ch0.js';
 import ch1 from './data/ch1.js';
@@ -31,6 +36,7 @@ import side3 from './data/side3.js';
 import side4 from './data/side4.js';
 import side5 from './data/side5.js';
 import { SIDES, getSide, sideHubUnlocked } from './data/sides.js';
+import { CHARACTERS } from './data/characters.js';
 
 const CHAPTERS = { ch0, ch1, ch2, ch3, ch4, ch5, ch6, side1, side2, side3, side4, side5 };
 const SIDE_IDS = new Set(SIDES.map(s => s.id));
@@ -67,23 +73,18 @@ const SIDE_ENDING_INFO = {
 const root = document.querySelector('#game');
 const titleScreen = document.querySelector('#titleScreen');
 const disclaimer = document.querySelector('#disclaimer');
+const homeHub = document.querySelector('#homeHub');
+/* 章节间主界面里「继续旅程」要进的那一章；null 表示回最近存档 */
+let homeNextId = null;
 
 let state = createState();
 const settings = store.loadSettings();
 
-/* 安卓端默认锁横屏。
-   之前 manifest 写的是 sensor（跟随设备），加上网页侧只切 CSS 排版，
-   结果就是手机上拿着竖着就永远竖屏——玩家在设置里选了「横屏」也不管用。
-   现在：安卓外壳下若玩家从未手动设过方向，默认就用横屏；
-   一旦自己选过（存进存档），就一直尊重玩家的选择。 */
+/* 本作只有横屏一种排版，没有竖屏。
+   不再读设置里的 screenMode：不管存档里存的是什么，一律按横屏排。
+   设备方向由 AndroidManifest 的 screenOrientation="landscape" 锁住。 */
 const NATIVE_ANDROID = !!(window.ZBApp && typeof window.ZBApp.setOrientation === 'function');
-if (NATIVE_ANDROID) {
-  const raw = store.rawSettings();
-  if (!Object.prototype.hasOwnProperty.call(raw, 'screenMode')) {
-    // 跟随设备：手机竖着拿就走竖屏排版，不再强制横屏导致画面被裁。
-    settings.screenMode = 'auto';
-  }
-}
+settings.screenMode = 'landscape';
 
 // 主角性别要先落到资源表里，后面所有立绘请求都按它分流
 setProtagonist(settings.protagonist);
@@ -184,6 +185,12 @@ const saveAPI = {
   /** 从支线路口直接进一条支线（新的一局） */
   enterSide(id) {
     if (!getSide(id)) return;
+    /* 支线没写完：除了标题页入口，时间轴、存档面板这些旁路也一律拦掉。
+       只有开发者选项里打开「支线剧情」才放行。 */
+    if (!isDevFlag('sideStories')) {
+      ui.toast('敬请期待', 1800);
+      return;
+    }
     startChapter(id, { autoSave: false });
   },
 
@@ -235,9 +242,37 @@ const saveAPI = {
 /* ---------------- 装配 ---------------- */
 ui = new UI({ root, state, settings, audio, saveAPI });
 ui.stage = stage;   // 设置里换主角立绘、关掉主角显示都要直接动舞台
+
+/* 场景界面（段落间 / 调查中枢）进场时把背景换成主角 CG，离场再换回去。
+   鸣潮的活动页就是这个路数：一张固定的主角图，上面叠数值与目标。
+   记下进场前的背景 id，离开时原样铺回去 —— 剧情里的场景不能被顶掉。 */
+let scenePrevBg = null;
+let scenePrevSprites = null;
+ui.onSceneMode = (on, mode = 'rest') => {
+  if (on) {
+    if (scenePrevBg === null) {
+      scenePrevBg = stage.currentBg || null;
+      scenePrevSprites = stage.snapshotScene().sprites || [];
+    }
+    /* 立绘必须真的下场：光靠 CSS 藏起来，DOM 里还挂着一堆 <img>，
+       离开场景界面时它们会原样冒出来。 */
+    stage.hideAllSprites();
+    /* 地图是独立的二级界面，自己有一整页底图，不铺主角 CG */
+    if (mode !== 'map') stage.setBackground(playerSceneBgId(), { force: true, sync: true });
+  } else if (scenePrevBg !== null) {
+    stage.setBackground(scenePrevBg, { force: true, sync: true });
+    (scenePrevSprites || []).forEach(id => stage.showSprite(id));
+    scenePrevBg = null;
+    scenePrevSprites = null;
+  }
+};
 engine = new Engine({
   state, stage, audio, ui, settings,
   onChapterEnd: handleChapterEnd,
+  /* 段落间场景界面：进来之前先写一份自动存档 */
+  onRest: () => { if (!SIDE_IDS.has(state.chapterId)) saveAPI.save(0); },
+  /* 人物隐藏状态变了：重画关系卡 */
+  onStatsChanged: () => { if (statsUI) statsUI.refreshRelations(); },
   /* 剧情里遇到 { t:'ask' } 时回调到这里。
      序章开场几段旁白之后才问「你是哪一位」，比一进游戏就弹面板自然。 */
   onAsk: (what, done) => {
@@ -251,16 +286,12 @@ ui.chapters = ['ch0','ch1','ch2','ch3','ch4','ch5','ch6'].map(k => CHAPTERS[k]).
 ui.applySettings = () => { applyReading(); applyNightMode(); applyGlassMode(); };
 
 /* ---------------- 画面方向 ----------------
-   screenMode: auto 跟随设备 / portrait 强制排版 / landscape 强制排版。
-   只切排版（立绘尺寸与位置、对话框形态），不改设备的物理方向锁。
+   本作只有横屏一种排版。竖屏那套（立绘压矮、左右外推、对话框抬高）
+   已从样式表整段移除，设置项里也不再出现「画面方向」。
+   物理方向由 AndroidManifest 的 screenOrientation="landscape" 锁死，
+   网页这边只需要保证 body 上永远带着 is-landscape。 */
 
-   判断优先用 screen.orientation：它由系统给出，旋转瞬间就是对的。
-   安卓 WebView 在 Activity 自行处理 configChanges 时，窗内宽高会晚一拍
-   （甚至停在旧值），只按 innerWidth/innerHeight 判断会切错排版，
-   表现成横屏却套着竖屏规则——立绘被放大、只露下半身。 */
-/* 读当前布局视口尺寸。
-   只用来兜底与统计，不拿去写死高度——部分 WebView（微信 X5、旧版安卓）
-   旋转后读到的 innerHeight 停在旋转前的值，用它排版会把页面撑坏。 */
+/* 读当前布局视口尺寸。只用来写 --vh 兜底，不拿去写死高度。 */
 function viewportNow() {
   const de = document.documentElement || {};
   return {
@@ -269,57 +300,30 @@ function viewportNow() {
   };
 }
 
-/* 方向和样式共用同一个真源：CSS 的 (orientation:portrait) 怎么判，这里就怎么判。
-   之前用 innerWidth/innerHeight 判断，在微信 X5 / 部分安卓 WebView 里旋转后会
-   停在旧值，于是横屏画面套上了竖屏规则——立绘被按宽度放大、底边抬到对话框上沿，
-   看上去人整个被顶到画外；对话框也涨到半屏高。媒体查询跟的是实际布局，
-   不会再和画面分叉。 */
-function isPortraitNow() {
-  if (window.matchMedia) {
-    return window.matchMedia('(orientation: portrait)').matches;
-  }
-  const { w, h } = viewportNow();
-  return h >= w;
-}
-
 function isTouchDevice() {
   return (navigator.maxTouchPoints > 0)
     || !!(window.matchMedia && window.matchMedia('(pointer:coarse)').matches);
 }
 
 function applyScreenMode() {
-  const mode = settings.screenMode || 'auto';
   const { w, h } = viewportNow();
   if (h > 0 && w > 0) {
     document.documentElement.style.setProperty('--vh', `${h * 0.01}px`);
   }
-  // 竖屏排版只对触屏设备开放：电脑上窗口拉得再窄也不切成竖屏，
-  // 设置里也不提供这一项，避免"选了没反应"。
-  const portrait = isTouchDevice()
-    && (mode === 'portrait' || (mode === 'auto' && isPortraitNow()));
-  document.body.classList.toggle('is-portrait', portrait);
-  document.body.classList.toggle('is-landscape', !portrait);
-  syncNativeOrientation(mode);
+  document.body.classList.remove('is-portrait');
+  document.body.classList.add('is-landscape');
+  syncNativeOrientation();
 }
 
-/* 安卓端：把「画面方向」设置真正下发到系统，锁住物理屏幕方向。
-   之前网页侧只切 CSS 排版，物理方向完全由 manifest 的 sensor 决定，
-   于是选了「横屏」但设备竖着拿就还是竖屏——设置等于没生效。
-   这里通过 MainActivity 注入的 ZBApp.setOrientation 下发指令：
-     portrait  → 锁竖屏
-     landscape → 锁横屏
-     auto      → 跟随设备
+/* 安卓端：把「永远横屏」下发到系统，锁住物理屏幕方向。
    网页与桌面端没有这个桥，函数会自然空转。 */
 let _lastNativeOrient = null;
-function syncNativeOrientation(mode) {
+function syncNativeOrientation() {
   const bridge = window.ZBApp;
   if (!bridge || typeof bridge.setOrientation !== 'function') return;
-  const want = mode === 'portrait' ? 'portrait'
-    : mode === 'landscape' ? 'landscape'
-      : 'auto';
-  if (want === _lastNativeOrient) return;
-  _lastNativeOrient = want;
-  try { bridge.setOrientation(want); } catch (e) { /* 忽略 */ }
+  if (_lastNativeOrient === 'landscape') return;
+  _lastNativeOrient = 'landscape';
+  try { bridge.setOrientation('landscape'); } catch (e) { /* 忽略 */ }
 }
 
 /* 旋转后视口尺寸往往不是一帧就稳定：安卓上要等布局重排、WebView 重新量一次。
@@ -357,19 +361,44 @@ applyReading();
 function applyNightMode() {
   const on = settings.nightMode !== false;
   document.body.classList.toggle('night', on);
+  /* glisse：项目用 class 切暗色时，同步镜像成 data-theme，
+     材质那边按 data-theme 读，两套说法保持一致。 */
+  document.documentElement.dataset.theme = on ? 'dark' : 'light';
   document.documentElement.style.colorScheme = on ? 'dark' : 'light';
+  /* 玻璃的明暗补偿跟主题走，切主题要重算一次 */
+  if (typeof applyGlassMode === 'function') applyGlassMode();
 }
 applyNightMode();
 
-/* ---------------- 通透模式（Beta） ----------------
-   全局液态玻璃。开关单独一层 class，和黑暗模式互不冲突：
-   深色底上是暗玻璃，浅色底上是亮玻璃。默认关闭。 */
+/* ---------------- 液态玻璃：恒开 ----------------
+   玻璃不再是开关 —— 整套界面就是按玻璃设计的，关掉等于没有第二套设计。
+   材质只分两档：明亮（白玻璃）/ 暗夜（深玻璃），由 body.night 决定。
+   立绘层的合成提示保持打开：玻璃面吃重绘，这样能少掉帧。 */
 function applyGlassMode() {
-  const on = settings.glassMode === true;
-  document.body.classList.toggle('glass', on);
-  // 玻璃面很吃重绘，开的时候顺手把立绘的合成层提示打开，减少掉帧
+  document.body.classList.add('glass');
+  /* 液态玻璃透明度：0% = 原样，100% = 最透。
+     硬规矩：不管调多高，字都必须读得清。所以不是单纯把底色调薄——
+       · 底色有下限（最薄也留 .35），玻璃不会消失
+       · 背板明暗反向补偿：暗夜压暗（白字更稳）、明亮提亮（深字更稳）
+       · 模糊加重，背景细节被抹平
+       · 玻璃上的字再套一圈同向光晕（glass.css 的 .glass-loose） */
+  const pct = Math.min(100, Math.max(0, Number(settings.glassAlpha) || 0));
+  const t = pct / 100;
+  const night = settings.nightMode !== false;
+  const alpha = 1 - t * 0.65;
+  const bright = night ? 1.12 - t * 0.5 : 1.08 + t * 1.0;
+  const blurK = 1 + t * 0.6;
+  const de = document.documentElement;
+  const body = document.body;
+  /* --lg-alpha 要同时写在 html 和 body 上：令牌在 :root 与 body.glass 两处都有声明，
+     自定义属性在声明处就地解析，只写一处另一处会拿到无效值。 */
+  de.style.setProperty('--lg-alpha', alpha.toFixed(3));
+  body.style.setProperty('--lg-alpha', alpha.toFixed(3));
+  body.style.setProperty('--lg-bright', bright.toFixed(3));
+  body.style.setProperty('--lg-blur-k', blurK.toFixed(3));
+  body.classList.toggle('glass-loose', t > 0);
   const stageEl = document.querySelector('.sprite-layer');
-  if (stageEl) stageEl.style.willChange = on ? 'transform' : '';
+  if (stageEl) stageEl.style.willChange = 'transform';
 }
 applyGlassMode();
 
@@ -386,6 +415,47 @@ function applyKeyboardInset(h) {
   document.body.classList.toggle('kb-open', kb > 90);
 }
 window.__ZB_ime = (h) => { applyKeyboardInset(h); };
+
+/* ---------------- 刘海 / 挖孔 / 水滴 安全区 ----------------
+   安卓 WebView 的 env(safe-area-inset-*) 恒为 0，网页自己量不出来。
+   外壳（MainActivity）读 DisplayCutout 后通过 window.__ZB_safe(上,右,下,左)
+   报上来，单位已经是 CSS 像素。这里写进 --safe-* 变量，样式据此避让。
+
+   再叠一层玩家自定义边距（设置里调），两者相加后写入 --pad-*，
+   样式统一引用 --pad-*。这样系统安全区与手动微调走同一条路。 */
+let _safe = { t: 0, r: 0, b: 0, l: 0 };
+let _customPad = Number(settings.safePad);
+if (!Number.isFinite(_customPad)) _customPad = 0;
+
+function applySafeArea() {
+  const root = document.documentElement.style;
+  root.setProperty('--safe-top', `${_safe.t}px`);
+  root.setProperty('--safe-right', `${_safe.r}px`);
+  root.setProperty('--safe-bottom', `${_safe.b}px`);
+  root.setProperty('--safe-left', `${_safe.l}px`);
+  /* 自定义边距四边同加；系统安全区各自叠上去 */
+  const p = Math.max(0, Math.round(_customPad));
+  root.setProperty('--pad-top', `${_safe.t + p}px`);
+  root.setProperty('--pad-right', `${_safe.r + p}px`);
+  root.setProperty('--pad-bottom', `${_safe.b + p}px`);
+  root.setProperty('--pad-left', `${_safe.l + p}px`);
+}
+window.__ZB_safe = (t, r, b, l) => {
+  _safe = {
+    t: Math.max(0, Math.round(t || 0)),
+    r: Math.max(0, Math.round(r || 0)),
+    b: Math.max(0, Math.round(b || 0)),
+    l: Math.max(0, Math.round(l || 0))
+  };
+  applySafeArea();
+};
+/* 设置里改了边距：存盘并立刻生效 */
+ui.setSafePad = (px) => {
+  _customPad = Math.max(0, Math.min(48, Number(px) || 0));
+  settings.safePad = _customPad;
+  applySafeArea();
+};
+applySafeArea();
 
 function keyboardHeightFromViewport() {
   const vv = window.visualViewport;
@@ -435,6 +505,7 @@ function applyState(next) {
   Object.keys(state).forEach(k => { delete state[k]; });
   Object.assign(state, next);
   ui.state = state;
+  syncStatsUI();
 }
 
 /* 启动序列是否还在跑（标题页据此决定要不要播音乐与入场） */
@@ -445,6 +516,8 @@ function showTitle() {
   document.body.classList.add('is-title');
   titleScreen.hidden = false;
   root.hidden = true;
+  if (homeHub) homeHub.hidden = true;
+  if (statsUI) statsUI.root.hidden = true;
   refreshTitleNote();
   // 启动序列还在跑的时候，标题页只是先铺在底下：
   // 不播音乐、不播入场，免得在黑屏下面先演一遍。
@@ -464,7 +537,163 @@ function playTitleIntro() {
 function showGame() {
   document.body.classList.remove('is-title');
   titleScreen.hidden = true;
+  if (homeHub) homeHub.hidden = true;
   root.hidden = false;
+  if (statsUI) statsUI.root.hidden = false;
+}
+
+/* ---------------- 数值界面 ----------------
+   剧情脚本只管改 stats（主角自身数值，存在 state.self），
+   界面自己会跟着刷新。注意 state.stats 是人物的隐藏状态，别写错地方。 */
+
+/* 阶段目标占位：剧情数据还没往 state.goal 里写东西，
+   先放一条占位把目标卡撑起来看界面。剧情脚本一旦写入 state.goal，
+   这条自动让位 —— 不用回来删。 */
+const GOAL_PLACEHOLDER = {
+  title: '占位目标：弄清周末上课是怎么定下来的',
+  progress: 0.4,
+  note: '占位 · 等剧情数据写入 state.goal'
+};
+
+let statsUI = null;
+statsUI = (() => {
+  const el = document.querySelector('#statsUI');
+  if (!el) return null;
+  stats.init(state.self || {});
+  stats.sync(state);
+  const api = mountStatsUI(el, {
+    goal: state.goal || GOAL_PLACEHOLDER,
+    actLabel: '行动',
+    state: () => state
+  });
+  api.root = el;
+  stats.on(() => { state.self = stats.serialize(); });
+  /* 行动按钮：打开调查中枢；材料：打开材料夹 */
+  const act = el.querySelector('#actFab');
+  if (act) act.addEventListener('click', () => {
+    audio.unlock(); audio.sfx('click');
+    if (typeof openHubNow === 'function') openHubNow();
+    else ui.toast('现在没有可以行动的地方', 1800);
+  });
+  const pack = el.querySelector('#packFab');
+  if (pack) pack.addEventListener('click', () => {
+    audio.unlock(); audio.sfx('click');
+    ui.openMaterials();
+  });
+  /* 关系卡会被重画，所以点击走委托 */
+  el.addEventListener('click', (ev) => {
+    const card = ev.target.closest && ev.target.closest('#relCard');
+    if (!card) return;
+    audio.unlock(); audio.sfx('click');
+    ui.openCharacters();
+  });
+  return api;
+})();
+/* 读档 / 重置之后要重算派生量并重画关系 */
+function syncStatsUI() {
+  if (!statsUI) return;
+  stats.restore(state.self || {});
+  stats.sync(state);
+  statsUI.refresh();
+  statsUI.refreshRelations();
+  statsUI.setGoal(state.goal || GOAL_PLACEHOLDER);
+}
+/* 给剧情脚本与调试用 */
+window.__ZB_stats = stats;
+window.__ZB_showHome = showHome;
+window.__ZB_statsUI = statsUI;
+
+/* ---------------- 章节间主界面（Home Hub） ----------------
+   每章总结之后先回到这里：左边看材料 / 人物 / 时间轴 / 存档，
+   右边决定是接着走下一章，还是从序章重开。
+   界面本身在 index.html 的 #homeHub，这里只负责填数与接线。 */
+function refreshHome() {
+  if (!homeHub) return;
+  const set = (id, v) => {
+    const el = homeHub.querySelector('#' + id);
+    if (el) el.textContent = String(v);
+  };
+  set('homeSub', state.dayLabel || '');
+  set('homeMat', (state.materials || []).length);
+  set('homeChar', Object.values(CHARACTERS)
+    .filter(c => !c.metFlag || state.flags[c.metFlag]).length);
+  set('homeTl', ((store.loadProgress() || {}).chapters || []).length);
+  set('homeSave', store.listSlots().filter(s => s.data).length);
+
+  const cont = homeHub.querySelector('#homeContDesc');
+  if (cont) {
+    const nextCh = homeNextId ? CHAPTERS[homeNextId] : null;
+    if (nextCh) {
+      cont.textContent = `进入${nextCh.title || ''}${nextCh.name ? ' · ' + nextCh.name : ''}`;
+    } else {
+      const l = store.latestSlot();
+      cont.textContent = l && l.data
+        ? `${l.data.chapterTitle || '上次进度'} · ${l.data.dayLabel || ''}`
+        : '还没有进度';
+    }
+  }
+}
+
+function showHome(nextId = null) {
+  if (!homeHub) return false;
+  homeNextId = nextId;
+  document.body.classList.remove('is-title');
+  titleScreen.hidden = true;
+  root.hidden = true;
+  if (statsUI) statsUI.root.hidden = true;
+  homeHub.hidden = false;
+  refreshHome();
+  return true;
+}
+
+/* 从主界面进下一章：和章节总结里原来那段逻辑一致，只是挪到这儿 */
+function enterNextChapter(id) {
+  const ch = CHAPTERS[id];
+  if (!ch) { showTitle(); return; }
+  state.chapterId = id;
+  state.index = 0;
+  state.hubActive = !!ch.hubActions;
+  state.dayLabel = ch.dayLabel;
+  resetAP(state, ch.apMax || CONFIG.actionPoints);
+  showGame();
+  engine.loadChapter(ch, 0);
+  saveAPI.save(0);
+}
+
+if (homeHub) homeHub.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-home]');
+  if (btn && btn.dataset.home === 'mint') {
+    audio.unlock(); audio.sfx('click');
+    ui.openAssistant();
+    return;
+  }
+  if (!btn) return;
+  audio.unlock();
+  audio.sfx('click');
+  const act = btn.dataset.home;
+
+  if (act === 'materials') { ui.openMaterials(); return; }
+  if (act === 'characters') { ui.openCharacters(); return; }
+  if (act === 'timeline') { openContinuePage(); return; }
+  if (act === 'saves') { ui.openSaves('load', { scope: 'main' }); return; }
+  if (act === 'about') { ui.openAbout(); return; }
+  if (act === 'title') { showTitle(); return; }
+  if (act === 'new') { showTitle(); requestNewGame(); return; }
+  if (act === 'continue') {
+    const id = homeNextId;
+    homeNextId = null;
+    if (id && CHAPTERS[id]) { enterNextChapter(id); return; }
+    const l = store.latestSlot();
+    if (l) saveAPI.load(l.slot, 'main');
+    else showTitle();
+  }
+});
+
+/* 标题页左下角的版本号：以前这个节点是空的（界面上有、没人填） */
+const titleVerEl = document.querySelector('#titleVer');
+if (titleVerEl) {
+  titleVerEl.textContent = `v${CONFIG.version}`;
+  bindVersionTap(titleVerEl);
 }
 
 function refreshTitleNote() {
@@ -491,6 +720,15 @@ function refreshTitleNote() {
 function refreshTitleSide() {
   const btn = titleScreen.querySelector('[data-act="side"]');
   if (!btn) return;
+  /* 支线还没写完：默认关着。入口外观保持原样（图标 + 「支线」），
+     只是点开给一句「敬请期待」。开发者选项里打开「支线剧情」才会恢复。 */
+  if (!isDevFlag('sideStories')) {
+    btn.classList.remove('is-locked');
+    btn.disabled = false;
+    btn.title = '支线';
+    btn.setAttribute('aria-label', '支线');
+    return;
+  }
   const unlocked = sideHubUnlocked(store.loadProgress());
   const open = SIDES.filter(s => s.available);
   btn.classList.toggle('is-locked', !unlocked);
@@ -502,9 +740,21 @@ function refreshTitleSide() {
   btn.setAttribute('aria-label', hint);
   btn.disabled = !unlocked;
 }
+onDevChange(() => { if (typeof refreshTitleSide === 'function') refreshTitleSide(); });
 
 /* 打开支线路口（首页入口） */
 function openSideHub() {
+  if (!isDevFlag('sideStories')) {
+    ui.openPanel({
+      title: '敬请期待',
+      narrow: true,
+      body: '<p>敬请期待。</p>',
+      foot: '<button class="btn btn-primary" id="sideSoonOk">知道了</button>'
+    });
+    const ok = document.querySelector('#sideSoonOk');
+    if (ok) ok.addEventListener('click', () => { audio.sfx('click'); ui.closePanel(); });
+    return;
+  }
   const progress = store.loadProgress();
   const unlocked = sideHubUnlocked(progress);
   // 没解锁就不要假装有内容：直接说清"为什么没有"和"怎么拿到"
@@ -631,15 +881,13 @@ function handleChapterEnd(chapter, st) {
   ui.openSummary(
     chapter.summary || { title: '章节结束' },
     () => {
+      /* 一章做完先回场景界面：自动存档已经写好，看一眼数值和目标再走。
+         不点「继续」就不会自己往下播。 */
+      const leave = () => {
       if (next) {
-        const nextCh = CHAPTERS[next];
-        state.chapterId = next;
-        state.index = 0;
-        state.hubActive = !!nextCh.hubActions;
-        state.dayLabel = nextCh.dayLabel;
-        resetAP(state, nextCh.apMax || CONFIG.actionPoints);
-        engine.loadChapter(nextCh, 0);
-        saveAPI.save(0);
+        // 章节之间先回主界面：材料 / 人物 / 时间轴 / 存档都在那儿，
+        // 玩家点「继续旅程」才真正进下一章。
+        if (!showHome(next)) enterNextChapter(next);
         // 主线里只做提示，不放入口：支线在首页
         if (firstCh0) {
           setTimeout(() => ui.toast('支线已开启。回首页，从「支线」进入。', 4600), 800);
@@ -652,8 +900,18 @@ function handleChapterEnd(chapter, st) {
         ui.toast('全篇到此结束。可以在「关于本作」里查看结局条件。', 4200);
         showTitle();
       }
+      };
+      if (state.chapterId && !isSide) {
+        ui.openRest({
+          chip: `${chapter.title || '这一章'}结束了 · 已自动存档`,
+          go: next ? '去主界面' : '回到标题',
+          onGo: leave
+        });
+      } else {
+        leave();
+      }
     },
-    next ? `进入${CHAPTERS[next].title}` : (isSide ? '返回首页' : '返回标题')
+    next ? '进入主界面' : (isSide ? '返回首页' : '返回标题')
   );
 }
 
@@ -754,6 +1012,8 @@ function buildChapterTimeline() {
 }
 
 function buildSideTimeline() {
+  /* 支线关着的时候，时间轴里也不列支线 */
+  if (!isDevFlag('sideStories')) return [];
   const progress = store.loadProgress();
   return SIDES
     .filter(s => progress.sides && progress.sides[s.id])
@@ -930,7 +1190,7 @@ if (ageBadge) ageBadge.addEventListener('click', () => {
     title: '🎮 游戏适龄提示',
     narrow: true,
     body: `
-      <p>【适龄级别】<b> 12+</b>（建议十二周岁及以上用户使用）</p>
+      <p>【适龄级别】<b> 16+</b>（建议十六周岁及以上用户使用）</p>
       <p>【游戏类型】 文字冒险 / 校园日常 / 剧情解谜</p>
       <p>【核心内容说明】<br>
       本作是一款以现代虚拟校园为背景的剧情向游戏。故事围绕学生面对学校制度安排时的日常生活、人际交往与个人选择展开。<br>
@@ -1161,14 +1421,19 @@ function showUpdateNotice(r) {
   const toggle = root.querySelector('#hudToggle');
   const collapse = root.querySelector('#hudCollapse');
   if (!hud || !toggle) return;
+  /* 图标与键位角标先注进去，文字收进 aria-label */
+  injectHudIcons(root);
+  bindCleanExit(root);
   const setMin = (min) => {
     hud.classList.toggle('is-min', min);
     toggle.setAttribute('aria-expanded', String(!min));
   };
   toggle.addEventListener('click', () => { setMin(!hud.classList.contains('is-min')); audio.sfx('click'); });
   if (collapse) collapse.addEventListener('click', () => { setMin(true); audio.sfx('click'); });
-  // 选完某个入口（点手机/人物…）之后自动收起，别挡着画面
+  // 选完某个入口（点手机/人物…）之后自动收起，别挡着画面。
+  // 「隐藏界面」例外：收起之后就没有东西能把它叫回来了。
   root.querySelectorAll('#hudNav .hbtn').forEach(b => {
+    if (b.id === 'btnHide') return;
     b.addEventListener('click', () => setMin(true));
   });
   if (window.innerWidth < 900) setMin(true);
@@ -1179,6 +1444,15 @@ root.querySelector('#btnPhone').addEventListener('click', () => {
   engine.pause();
   ui.openPhone('home', null);   // 顶栏进来先看桌面，剧情里的 phone 节点仍然直接进会话
 });
+/* 场景界面（段落间 / 调查中枢）右下角那枚手机入口，和顶栏那颗走同一条路 */
+{
+  const sp = root.querySelector('#scenePhone');
+  if (sp) sp.addEventListener('click', () => {
+    audio.unlock(); audio.sfx('click');
+    engine.pause();
+    ui.openPhone('home', null);
+  });
+}
 /* 薄荷的入口收进手机了（桌面上的「问薄荷」），顶栏不再单独放一个头像。
    这里保留兼容：老 HTML 里还有 #btnAI 就照旧绑。 */
 const btnAI = root.querySelector('#btnAI');
@@ -1190,6 +1464,12 @@ if (btnAI) btnAI.addEventListener('click', () => {
 root.querySelector('#btnMaterials').addEventListener('click', () => ui.openMaterials());
 root.querySelector('#btnCharacters').addEventListener('click', () => ui.openCharacters());
 root.querySelector('#btnMenu').addEventListener('click', () => ui.toggleMenu());
+
+/* 隐藏界面（只看场景）与设置：顶栏右上角那两只 */
+const btnHide = root.querySelector('#btnHide');
+if (btnHide) btnHide.addEventListener('click', () => { audio.sfx('click'); toggleClean(); });
+const btnSettings = root.querySelector('#btnSettings');
+if (btnSettings) btnSettings.addEventListener('click', () => { audio.sfx('click'); ui.openSettings(); });
 
 // 政务服务平台：查看自己提交过的反映与办理答复（不推进剧情）
 root.querySelector('#btnGov').addEventListener('click', () => {

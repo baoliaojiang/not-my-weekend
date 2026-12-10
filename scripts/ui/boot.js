@@ -39,7 +39,7 @@ export const BOOT_SCREENS = [
     html: `<div class="boot-author">
       <span class="boot-avatar"></span>
       <p class="boot-author-n">爆料酱</p>
-      <a class="boot-ids boot-link" id="bootBili" target="_blank" rel="noopener noreferrer">bilibili · 525298385</a>
+      <a class="boot-ids boot-link" id="bootBili" target="_blank" rel="noopener noreferrer">bilibili　525298385</a>
       <a class="boot-ids is-dim boot-link" id="bootGit" target="_blank" rel="noopener noreferrer"></a>
     </div>`
   },
@@ -100,7 +100,7 @@ export const BOOT_SCREENS = [
         <li>适度游戏益脑，沉迷游戏伤身。</li>
         <li>合理安排时间，享受健康生活。</li>
       </ul>
-      <p class="boot-foot">建议 12 周岁以上用户使用。请合理安排游戏时间。</p>
+      <p class="boot-foot">建议 16 周岁以上用户使用。请合理安排游戏时间。</p>
     </div>`
   },
   {
@@ -120,7 +120,7 @@ export const BOOT_SCREENS = [
         并且请您再次进行本游戏之前咨询您的医生。
       </p>
       <p class="boot-foot">
-        本作含闪烁与快速切换的画面（如闪回、故障效果），可在「设置 · 界面动画」中关闭动效。
+        本作含闪烁与快速切换的画面（如闪回、故障效果），可在「设置　界面动画」中关闭动效。
       </p>
     </div>`
   },
@@ -130,9 +130,9 @@ export const BOOT_SCREENS = [
     required: true,
     html: `<div class="boot-notice">
       <h2 class="boot-h2">适龄提示与说明</h2>
-      <p class="boot-age">12+</p>
+      <p class="boot-age">16+</p>
       <p class="boot-notice-t">
-        本作建议 <b>12 周岁以上</b>用户使用。内容为校园日常与轻度社会议题的剧情探讨，
+        本作建议 <b>16 周岁以上</b>用户使用。内容为校园日常与轻度社会议题的剧情探讨，
         不含血腥暴力、恐怖惊悚、色情低俗内容，也不含任何现实中的违法犯罪引导。
       </p>
       <p class="boot-notice-t">
@@ -145,7 +145,7 @@ export const BOOT_SCREENS = [
       </p>
       <p class="boot-foot">
         存档会自动保存（每 30 秒与每次章节结束），也可以在菜单里手动存进 1—8 号槽位。
-        觉得画面晃动或闪烁不适，请在「设置 · 界面动画」里关闭动效。
+        觉得画面晃动或闪烁不适，请在「设置　界面动画」里关闭动效。
       </p>
     </div>`
   },
@@ -328,7 +328,8 @@ export function runBootSequence({ root, version, checkUpdate, applyUpdate, githu
         ['bg_gate', 'bg_classroom', 'bg_corridor'].map((n) => new Promise((res) => {
           const img = new Image();
           img.onload = img.onerror = () => res();
-          img.src = `assets/backgrounds/${n}.jpg`;
+          /* 背景素材早就换成 webp 了，这里还写着 .jpg：每次启动都白打三个 404 */
+          img.src = `assets/backgrounds/${n}.webp`;
         }))
       )],
       [68, '正在检测渲染能力…', () => {
@@ -472,13 +473,13 @@ export function runBootSequence({ root, version, checkUpdate, applyUpdate, githu
       .split('\n').map((x) => x.trim()).filter(Boolean);
     if (list) {
       if (notes.length) {
-        list.innerHTML = notes.map((x) => `<p>· ${x}</p>`).join('');
+        list.innerHTML = notes.map((x) => `<p>${x}</p>`).join('');
       } else {
-        list.innerHTML = '<p>· 本次更新包含剧情与素材调整</p>';
+        list.innerHTML = '<p>本次更新包含剧情与素材调整</p>';
       }
       list.hidden = false;
     }
-    if (foot) foot.textContent = `下载约 ${remote.size ? Math.round(remote.size / 1048576) + ' MB' : '几 MB'} · 不会影响存档`;
+    if (foot) foot.textContent = `下载约 ${remote.size ? Math.round(remote.size / 1048576) + ' MB' : '几 MB'}　不会影响存档`;
 
     /* 做成浮层弹窗：盖在启动页之上，只有"更新/下次再说"两个出口。
        玩家点掉之前不会继续启动，也就不会在不知情的情况下被换掉资源。 */
@@ -493,7 +494,7 @@ export function runBootSequence({ root, version, checkUpdate, applyUpdate, githu
         <h3 class="boot-modal-h">有新版本 v${updateResult.content}</h3>
         <p class="boot-modal-p">当前 v${version}，这次改了什么：</p>
         <ul class="boot-modal-list">${noteHtml}</ul>
-        <p class="boot-modal-meta">${remote.size ? '下载约 ' + Math.round(remote.size / 1048576) + ' MB · ' : ''}不会影响存档</p>
+        <p class="boot-modal-meta">${remote.size ? '下载约 ' + Math.round(remote.size / 1048576) + ' MB　' : ''}不会影响存档</p>
         <div class="boot-upd-actions">
           <button class="boot-btn" id="updLater" type="button">下次再说</button>
           <button class="boot-btn is-primary" id="updNow" type="button">立即更新</button>
@@ -582,7 +583,7 @@ export function runBootSequence({ root, version, checkUpdate, applyUpdate, githu
           ? '这次连客户端程序一起换了，网页热更新覆盖不到。'
           : '这次的改动在客户端程序里，必须换安装包。'}</p>
         <ul class="boot-modal-list">${noteHtml}</ul>
-        <p class="boot-modal-meta">存档在本地，换安装包不会丢 · 也可以先继续玩旧版本</p>
+        <p class="boot-modal-meta">存档在本地，换安装包不会丢，也可以先继续玩旧版本</p>
         <div class="boot-upd-actions">
           <button class="boot-btn" id="shellLater" type="button">先继续玩</button>
           <button class="boot-btn is-primary" id="shellGo" type="button">去下载</button>

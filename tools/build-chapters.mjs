@@ -304,6 +304,21 @@ function build(ch) {
     push({ t: 'end' });
   }
 
+  /* 结局判定表：docx 里那张表的条件列没被解析出来，只剩一串「跳转到 e_xxx」。
+     连续两条以上指向 e_ 的 goto 一律折叠成一个 judge 节点，
+     真正的条件在 core/judge.js 里，避免重新生成剧情时又把判定丢掉。 */
+  for (let i = nodes.length - 1; i > 0; i--) {
+    const a = nodes[i - 1], b = nodes[i];
+    const isEndingGoto = (n) => n && n.t === 'goto' && /^e_/.test(n.label || '');
+    if (isEndingGoto(a) && isEndingGoto(b)) nodes.splice(i, 1);
+    else if (isEndingGoto(a) && b && b.t === 'judge') nodes.splice(i - 1, 1);
+  }
+  for (let i = 0; i < nodes.length; i++) {
+    const n = nodes[i], nx = nodes[i + 1];
+    const isEndingGoto = (x) => x && x.t === 'goto' && /^e_/.test(x.label || '');
+    if (isEndingGoto(n) && isEndingGoto(nx)) { nodes[i] = { t: 'judge' }; }
+  }
+
   if (!nodes.length || nodes[0].t !== 'bg') nodes.unshift({ t: 'bg', id: 'classroom', place: ch.name });
   const last = nodes[nodes.length - 1];
   if (last.t !== 'end' && last.t !== 'ending') nodes.push({ t: 'end' });

@@ -77,7 +77,7 @@ function env() {
     add('能力', can.join(' '));
     add('兼容层', window.__COMPAT ? '已启用（兼容版 APK）' : '未启用');
     add('动效', document.body.classList.contains('motion-off') ? '已关闭' : '开启');
-    add('屏幕方向', document.body.classList.contains('is-portrait') ? '竖屏' : '横屏');
+    add('屏幕方向', '横屏（固定）');
     try {
       const keys = [];
       for (let i = 0; i < localStorage.length; i++) {

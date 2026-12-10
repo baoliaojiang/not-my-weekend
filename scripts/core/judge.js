@@ -1,14 +1,20 @@
 /* =========================================================
-   结局判定
+   结局判定（v0.7.0 · 按重写后的剧情重做）
    ---------------------------------------------------------
-   八类结局全部由「实际做过什么」决定，而不是单一数值：
-   · 交了什么材料（report_mode / supplement）
-   · 拿到哪些关键材料（materials）
-   · 第四章怎么面对班级（ch4_stance）
-   · 关键人物关系（shen / chen / zhou / luo 的信任）
-   · 第五章是否查清了执行链的来源（sun_origin / knows_excel_detail）
+   第六章的「结局判定表」在 docx 转剧情时把条件整列丢了，
+   只剩八行没有条件的跳转 —— 结果无论玩家做过什么，都跳进第一行
+   （集体行动）。这里按剧情里真实存在的选择与标记把条件补回来。
 
-   判定顺序即优先级，隐藏结局在最前。
+   判定顺序即剧情里那张表的顺序：collective → isolated → compromise
+   → institutional → procedural → reconcile → hidden → silence，
+   从上往下第一条成立的进入对应结局，全部不成立落到 silence。
+
+   信号来源：
+     · flags  —— core/decisions.js 按「章节 + 选项原话」写入
+     · self   —— 主角六维（core/stats.js，state.self）
+     · materials / stats.shen —— 剧情里真实发放的材料与关系
+
+   红线：不要让某个结局在数值上不可达。改阈值后跑 node tools/test-endings.mjs。
    ========================================================= */
 
 export const ENDINGS = {
@@ -22,58 +28,80 @@ export const ENDINGS = {
   silence: { name: '第二个学期', kind: '沉默的结束' }
 };
 
-/** 关键材料：能支撑"执行环节"这一层判断的那几份 */
-const KEY_MATERIALS = ['M009', 'M010', 'M014', 'M015', 'M016', 'M019', 'M021', 'M022'];
+/** 剧情判定表的行顺序：决定谁先被检查 */
+export const ENDING_ORDER = [
+  'collective', 'isolated', 'compromise', 'institutional',
+  'procedural', 'reconcile', 'hidden', 'silence'
+];
+
+/** 主线材料：重写后的剧情实际发放的就这五份 */
+export const KEY_MATERIALS = ['M203', 'M305', 'M404', 'M502', 'M504'];
 
 export function keyMaterialCount(state) {
-  const mats = state.materials || [];
+  const mats = (state && state.materials) || [];
   return KEY_MATERIALS.filter(id => mats.includes(id)).length;
 }
 
+const num = (v, d) => (typeof v === 'number' && !Number.isNaN(v) ? v : d);
+
+/** 把判定要用的信号收成一份，调试与测试都看这个 */
 export function endingScore(state) {
-  const trust = (who) => (state.stats && state.stats[who] ? state.stats[who].trust : 0);
+  const f = (state && state.flags) || {};
+  const self = (state && state.self) || {};
+  const st = (state && state.stats) || {};
   return {
+    mats: ((state && state.materials) || []).length,
     keyMats: keyMaterialCount(state),
-    total: (state.materials || []).length,
-    shen: trust('shen'),
-    chen: trust('chen'),
-    zhou: trust('zhou'),
-    luo: trust('luo'),
-    mode: state.flags.report_mode || 'none',
-    supplement: state.flags.supplement || 'no',
-    stance: state.flags.ch4_stance || 'quiet'
+    shen: num(st.shen && st.shen.trust, 0),
+    mode: f.report_mode || 'none',
+    stance: f.ch4_stance || 'quiet',
+    supplement: f.supplement || 'no',
+    realName: f.real_name === true,
+    group: f.ch6_group || 'off',
+    night: f.ch6_night || 'sleep',
+    go: f.ch6_go || 'home',
+    hall: f.ch6_hall || 'still',
+    noPrivateData: !!f.ACH_NO_PRIVATE_DATA,
+    notAVerdict: !!f.ACH_NOT_A_VERDICT,
+    record: num(self.record, 0),
+    tact: num(self.tact, 50),
+    pressure: num(self.pressure, 35),
+    stancePts: num(self.stance, 15)
   };
 }
 
 export function decideEnding(state) {
-  const f = state.flags || {};
   const s = endingScore(state);
-  const reported = s.mode === 'formal';
 
-  // 1) 隐藏结局：正式反映 + 查清来源 + 只写已核实 + 保住了人 + 与沈予安的信任
-  if (
-    reported &&
-    f.sun_origin && f.knows_excel_detail &&
-    s.supplement === 'safe' &&
-    s.stance === 'quiet' &&
-    s.shen >= 60 && s.keyMats >= 7
-  ) return 'hidden';
+  /* 隐藏结局的前提要先算出来：程序性胜利那一行得给它让路 */
+  const hiddenOk =
+    s.mode === 'formal' && s.supplement === 'safe' && !s.realName &&
+    s.keyMats >= 4 && s.tact >= 60 && s.night === 'pack' &&
+    s.noPrivateData && s.notAVerdict;
 
-  // 2) 集体行动：第四章选择联合他人，并且确实组成了
-  if (s.stance === 'collective' && f.collective_formed) return 'collective';
+  // 1) 集体行动：第四章提议大家一起去找老师，第六章真的在群里开了口
+  if (s.stance === 'collective' && s.group === 'speak') return 'collective';
 
-  // 3) 制度性改变：材料充分 + 班主任或经手人愿意出面
-  if (reported && s.keyMats >= 7 && (s.chen >= 55 || f.luo_statement)) return 'institutional';
+  // 2) 孤立的胜利：正式反映 + 当众把话说完 + 实名 + 没有人一起
+  if (s.mode === 'formal' && s.stance === 'open' && s.realName && s.group !== 'speak') return 'isolated';
 
-  // 4) 程序性胜利 / 5) 孤立的胜利：看材料是否站得住
-  if (reported && s.keyMats >= 4) return 'procedural';
-  if (reported) return 'isolated';
+  // 3) 有限妥协：走了面谈，但没谈到人、或者那天没去
+  const talkOpened = s.mode === 'talk' && s.shen >= 50 && s.go === 'school';
+  if (s.mode === 'talk' && !talkOpened) return 'compromise';
 
-  // 6) 意外和解：走了面谈路线，并且和两个人都谈开了
-  if (s.mode === 'talk' && s.shen >= 55 && s.zhou >= 50) return 'reconcile';
+  // 4) 制度性改变：正式反映 + 真的交了材料 + 手里材料够 + 留下的记录够厚
+  if (s.mode === 'formal' && s.supplement === 'yes' && s.keyMats >= 4 && s.record >= 30) {
+    return 'institutional';
+  }
 
-  // 7) 有限妥协：面谈过，但只推动了一部分
-  if (s.mode === 'talk') return 'compromise';
+  // 5) 程序性胜利：反映了、也立案了，但材料或记录撑不住（隐藏结局除外）
+  if (s.mode === 'formal' && s.supplement !== 'no' && !hiddenOk) return 'procedural';
+
+  // 6) 意外和解：面谈 + 和沈予安说开了 + 那天去了学校
+  if (talkOpened) return 'reconcile';
+
+  // 7) 隐藏结局：正式反映 + 先查政策再决定 + 不留名 + 材料齐 + 分寸够 + 只写已核实
+  if (hiddenOk) return 'hidden';
 
   // 8) 沉默的结束
   return 'silence';
@@ -81,12 +109,12 @@ export function decideEnding(state) {
 
 /** 给玩家看的结局条件提示（不剧透具体数值，只在"关于本作"里列结构） */
 export const ENDING_HINTS = [
-  { id: 'institutional', text: '材料足够扎实，并且有成年人愿意为它背书。' },
-  { id: 'procedural', text: '反映被受理，但能否落地取决于别人。' },
-  { id: 'compromise', text: '通过面谈推动了一部分改变。' },
-  { id: 'collective', text: '不止一个人愿意站出来，代价由大家分。' },
-  { id: 'reconcile', text: '事情没有完全解决，但人和人之间说清楚了。' },
-  { id: 'isolated', text: '你确认了事实，也付出了一些关系上的代价。' },
-  { id: 'silence', text: '你选择了不再推进，日子照常过下去。' },
-  { id: 'hidden', text: '条件苛刻：材料、分寸、关系和时机都刚好。' }
+  { id: 'collective', text: '你提议过一起去找老师，最后也真的在群里开了口。' },
+  { id: 'isolated', text: '你正式反映了，也当众把话说完、署了真名，但没有人和你一起。' },
+  { id: 'compromise', text: '你选了当面谈，但那天没去，或者没把话谈到人。' },
+  { id: 'institutional', text: '你正式反映了、材料交上去了，手里的材料与留下的记录都够。' },
+  { id: 'procedural', text: '你的反映被受理了，但材料或记录撑不住它。' },
+  { id: 'reconcile', text: '你走了面谈这条路，和沈予安把话说开，那天也去了学校。' },
+  { id: 'hidden', text: '条件苛刻：正式反映、先查政策、不留名、材料齐、分寸够、只写已核实。' },
+  { id: 'silence', text: '你选择了不再推进，日子照常过下去。' }
 ];

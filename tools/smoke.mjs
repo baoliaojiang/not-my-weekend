@@ -1,8 +1,8 @@
 /* 冒烟测试：用 Edge 无头模式跑一遍原型流程，抓控制台错误并截图 */
-import puppeteer from 'file:///C:/Users/12821/.workbuddy/binaries/node/workspace/node_modules/puppeteer-core/lib/puppeteer/puppeteer-core.js';
+import puppeteer from 'puppeteer-core';
 import fs from 'node:fs';
 
-const OUT = 'D:/workbuddy/2026-10-23-16-33-10/tools/shots';
+const OUT = new URL('./shots/', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 fs.mkdirSync(OUT, { recursive: true });
 
 const errors = [];

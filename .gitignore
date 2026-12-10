@@ -48,3 +48,13 @@ releases/hotfix-*/www-*/
 
 # 各版本的热更包解压目录：可由 zip 重新解出来，不进仓库（省几十 MB）
 releases/hotfix-*/www-*/
+
+# 本机临时诊断产物，不入库
+tools/_*.png
+tools/_*.mjs
+tools/_*.txt
+tools/_*.py
+tools/shots-ui/
+generated-images/
+styles/*.bak
+node_modules/

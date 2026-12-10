@@ -29,9 +29,119 @@ export default {
   },
   music: 'daily',
 
+  /* 地图上的行动项：每项花 1 点行动点，place 决定它落在哪个地点。
+     剧情写到后面要加新的调查点，就往这里加一条。 */
+  hubActions: [
+    {
+      id: 'ch1_gate', place: 'gate', tag: '走访', ap: 1,
+      title: '去教务处门口，把通知再看一遍',
+      desc: '通知贴在公告栏最下面那一栏，纸角被风翻过。',
+            script: [
+        { t: 'bg', id: 'gate', place: '薄荷中学 · 校门' },
+        { t: 'narr', text: '传达室的窗开着一条缝，飘出茶叶和旧报纸的味道。' },
+        { t: 'narr', text: '公告栏在它旁边，玻璃门里三层纸。最外面那张是新的，纸角还硬。' },
+        { t: 'narr', text: '《关于开展周六课后服务的通知》。落款：教务处。八月二十八日。' },
+        { t: 'narr', text: '我从头读到脚，又从脚读到头。' },
+        { t: 'say', who: 'lin', name: '林知序', text: '（……没有。）' },
+        { t: 'narr', text: '「自愿」两个字不在上面。' },
+        { t: 'narr', text: '可是发到我们手里的那张表上，它在，黑体，还比旁边的字大一号。' },
+        { t: 'say', who: 'lin', name: '林知序', text: '（通知上没有，表上有。）' },
+        { t: 'narr', text: '风从铁门那边灌进来，玻璃门轻轻响了一下。' },
+        { t: 'narr', text: '我把校服袖子往下拽了拽，转身往回走。' },
+        { t: 'self', id: 'evidence', v: 1, hint: '证据 +1' },
+        { t: 'note', text: '公告栏的通知上没有「自愿」二字，发到手里的表上有。' },
+        { t: 'goal', title: '弄清周末上课是怎么定下来的', progress: 0.2, note: '通知上没有「自愿」，表上有' }
+      ]
+    },
+    {
+      id: 'ch1_classroom', place: 'classroom', tag: '核实', ap: 1,
+      title: '回教室，问问同桌收到没有',
+      desc: '42 行里只填了 11 行。剩下的三十一行去哪了。',
+            script: [
+        { t: 'bg', id: 'classroom', place: '薄荷中学 · 高一（2）班' },
+        { t: 'show', id: 'xu', pos: 'left' },
+        { t: 'narr', text: '教室里只剩几个人。风扇没开，粉笔灰在光里慢慢浮。' },
+        { t: 'narr', text: '许小满趴在桌上，把那张表折了又展开。' },
+        { t: 'say', who: 'xu', name: '许小满', text: '……我妈签了。', sprite: 'xu' },
+        { t: 'say', who: 'lin', name: '林知序', text: '她怎么说。' },
+        { t: 'say', who: 'xu', name: '许小满', text: '她说不签，班主任会打电话。', sprite: 'xu' },
+        { t: 'narr', text: '她说完，把表翻过去，又翻回来。' },
+        { t: 'say', who: 'xu', name: '许小满', text: '上一届就是这么干的。', sprite: 'xu' },
+        { t: 'say', who: 'lin', name: '林知序', text: '（上一届。）' },
+        { t: 'narr', text: '她没有再说话。窗外的广播响了一下，又断了。' },
+        { t: 'self', id: 'verify', v: 1, hint: '核实 +1' },
+        { t: 'stat', who: 'xu', trust: 1 },
+        { t: 'note', text: '「不签会打电话」是上一届传下来的，陈老师没说过。' },
+        { t: 'goal', title: '弄清周末上课是怎么定下来的', progress: 0.35, note: '压力是从上一届传下来的' }
+      ]
+    },
+    {
+      id: 'ch1_corridor', place: 'corridor', tag: '记录', ap: 1,
+      title: '去走廊尽头，看那张名册',
+      desc: '名册上有人名后面画着三角。',
+            script: [
+        { t: 'bg', id: 'corridor', place: '教学楼 · 三楼走廊' },
+        { t: 'narr', text: '走廊尽头有一扇窗，窗台上压着一本名册。' },
+        { t: 'narr', text: '班主任那本。封皮被手汗磨得发亮。' },
+        { t: 'narr', text: '我把它翻到最后一页。' },
+        { t: 'narr', text: '四十一行。每一行后面一个记号，勾、圈，或者什么都没有。' },
+        { t: 'narr', text: '我数到第三行的时候停住了。' },
+        { t: 'say', who: 'lin', name: '林知序', text: '（……三角。）' },
+        { t: 'narr', text: '我往上找，找到三个名字。' },
+        { t: 'narr', text: '其中一个，我今天早上在公告栏前面见过。' },
+        { t: 'say', who: 'lin', name: '林知序', text: '（他把名字写在最上面那一行，字很小。）' },
+        { t: 'narr', text: '楼道里有人下来，脚步声很轻。我把名册合上，放回原处。' },
+        { t: 'self', id: 'record', v: 1, hint: '记录 +1' },
+        { t: 'note', text: '名册上有三种记号：勾、圈、三角。三角三个人。' },
+        { t: 'goal', title: '弄清周末上课是怎么定下来的', progress: 0.5, note: '名册上有三种记号，三角只有三人' }
+      ]
+    },
+    {
+      id: 'ch1_shop', place: 'shop', tag: '走访', ap: 1,
+      title: '去小卖部，听听别人怎么议论',
+      desc: '课间的小卖部是消息最快的地方。',
+            script: [
+        { t: 'bg', id: 'shop', place: '小卖部' },
+        { t: 'narr', text: '小卖部门口排了五个人。冰柜嗡嗡响，塑料门帘被风掀开一条缝。' },
+        { t: 'narr', text: '前面两个在说话，声音压得很低。' },
+        { t: 'narr', text: '「听说周六要补课。」' },
+        { t: 'narr', text: '「不是自愿的吗。」' },
+        { t: 'narr', text: '「自愿你也得签啊。」' },
+        { t: 'narr', text: '两个人一起笑了。笑得不太高兴。' },
+        { t: 'narr', text: '轮到我了。我拿了一瓶水，付完钱就走了。' },
+        { t: 'narr', text: '身后那两个人还在说，说的是别的事。' },
+        { t: 'self', id: 'tact', v: 1, hint: '分寸 +1' },
+        { t: 'note', text: '同学说「自愿」，意思是必须签。' }
+      ]
+    },
+    {
+      id: 'ch1_infirmary', place: 'infirmary', tag: '核实', ap: 1, once: true,
+      title: '去保健室，问问那天谁被叫走',
+      desc: '开学典礼那天，有两个人中途被叫出去。',
+            script: [
+        { t: 'bg', id: 'infirmary', place: '保健室' },
+        { t: 'show', id: 'fu', pos: 'center' },
+        { t: 'narr', text: '保健室里一股酒精棉的味道。窗帘拉着，光是青的。' },
+        { t: 'say', who: 'fu', name: '校医', text: '哪儿不舒服？', sprite: 'fu' },
+        { t: 'say', who: 'lin', name: '林知序', text: '我不舒服。开学典礼那天，有两个人中途被叫出去。' },
+        { t: 'narr', text: '校医愣了一下，把笔放下。' },
+        { t: 'say', who: 'fu', name: '校医', text: '……我这儿只登记了两个。一个说头晕，一个说肚子疼。', sprite: 'fu' },
+        { t: 'say', who: 'fu', name: '校医', text: '都不是我让走的。', sprite: 'fu' },
+        { t: 'say', who: 'lin', name: '林知序', text: '那是谁。' },
+        { t: 'say', who: 'fu', name: '校医', text: '年级组的人。来了就带走了，没说去哪儿。', sprite: 'fu' },
+        { t: 'narr', text: '她把登记簿合上，压在台历底下。' },
+        { t: 'say', who: 'fu', name: '校医', text: '我只管登记。', sprite: 'fu' },
+        { t: 'self', id: 'verify', v: 1, hint: '核实 +1' },
+        { t: 'stat', who: 'fu', trust: 1 },
+        { t: 'note', text: '典礼那天被叫走的两个人，是年级组来叫的。' }
+      ]
+    }
+  ],
+
   nodes: [
     { t: 'bg', id: 'classroom', place: '薄荷中学 · 高一（2）班' },
     { t: 'music', id: 'daily' },
+    { t: 'goal', title: '弄清周末上课是怎么定下来的', progress: 0.05, note: '表已经发下来了，先看清楚它写了什么' },
     { t: 'show', id: 'xu', pos: 'left' },
     { t: 'show', id: 'zheng', pos: 'right' },
     { t: 'show', id: 'chen', pos: 'center' },
@@ -223,6 +333,8 @@ export default {
     { t: 'narr', text: '照片有点歪。玻璃反光，把走廊的窗和半个人影也拍了进去。' },
     { t: 'narr', text: '我没重拍。' },
     { t: 'say', who: 'lin', name: '林知序', text: '（歪的照片也是照片。歪的地方，正好是玻璃。）' },
+    { t: 'rest', chip: '这一段结束了 · 已自动存档', go: '继续' },
+    { t: 'goal', title: '弄清周末上课是怎么定下来的', progress: 0.15, note: '表已经发下来了' },
     { t: 'bg', id: 'classroomDusk', place: '高一（2）班 · 放学前' },
     { t: 'music', id: 'daily' },
     { t: 'narr', text: '下午最后一节自习，陈老师来了一趟。' },
@@ -417,6 +529,8 @@ export default {
     { t: 'say', who: 'lin', name: '林知序', text: '（我什么也没做。）' },
     { t: 'goto', label: 'c1_day1_night' },
     { t: 'label', name: 'c1_day1_night' },
+    { t: 'rest', chip: '今天到此为止 · 已自动存档', go: '继续' },
+    { t: 'goal', title: '弄清周末上课是怎么定下来的', progress: 0.25, note: '公告栏上的通知少了「自愿」二字' },
     { t: 'bg', id: 'bedroom', place: '家 · 我的房间' },
     { t: 'music', id: 'night_street' },
     { t: 'narr', text: '家里有一股炒过菜又开窗通风的味道。' },
@@ -518,6 +632,8 @@ export default {
     { t: 'narr', text: '林知序：' },
     { t: 'goto', label: 'c1_act2' },
     { t: 'label', name: 'c1_act2' },
+    { t: 'rest', chip: '新的一天 · 已自动存档', go: '继续' },
+    { t: 'goal', title: '弄清周末上课是怎么定下来的', progress: 0.4, note: '名单要交上去了' },
     { t: 'bg', id: 'classroom', place: '薄荷中学 · 高一（2）班' },
     { t: 'music', id: 'daily' },
     { t: 'narr', text: '九月二日，星期二。' },
@@ -962,6 +1078,8 @@ export default {
     { t: 'say', who: 'lin', name: '林知序', text: '（念完，老师还说「Very natural」。）' },
     { t: 'goto', label: 'c1_day2_end' },
     { t: 'label', name: 'c1_day2_end' },
+    { t: 'rest', chip: '这一段结束了 · 已自动存档', go: '继续' },
+    { t: 'goal', title: '弄清周末上课是怎么定下来的', progress: 0.7, note: '名册上多了一个三角' },
     { t: 'bg', id: 'classroomDusk', place: '高一（2）班 · 放学前' },
     { t: 'music', id: 'calm2' },
     { t: 'narr', text: '放学铃响之前，陈老师又来了。' },
@@ -1826,6 +1944,14 @@ export default {
     { t: 'say', who: 'lin', name: '林知序', text: '（我想知道，四十一张表交上去以后，会变成什么。）' },
     { t: 'narr', text: '走廊的灯一盏一盏亮起来，从这头亮到那头。' },
     { t: 'narr', text: '我走出去，顺手把教室的灯关了。' },
+    { t: 'rest', chip: '这一段结束了 · 已自动存档', go: '继续' },
+    { t: 'narr', text: '第二天放学，我没有直接走。' },
+    { t: 'narr', text: '名册上的三角、公告栏上少了两个字的「自愿」、保健室那本登记簿——它们各自指向不同的地方。' },
+    { t: 'say', who: 'lin', name: '林知序', text: '（今天还剩一点时间。去看看哪一处。）' },
+    { t: 'hub' },
+    { t: 'rest', chip: '今天的调查到这里 · 已自动存档', go: '继续' },
+    { t: 'narr', text: '走出校门的时候，天已经暗了一半。' },
+    { t: 'narr', text: '路灯一盏一盏亮起来，从校门口亮到街口。' },
     { t: 'end',  }
   ]
 };

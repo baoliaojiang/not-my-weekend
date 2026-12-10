@@ -16,6 +16,9 @@ export function createState() {
     ap: CONFIG.actionPoints,
     apMax: CONFIG.actionPoints,
     flags: {},
+    /* 主角自身数值（core/stats.js）：记录 / 分寸 / 压力 / 立场，证据与核实由材料派生。
+       注意：state.stats 是人物的隐藏状态，两者不要混。 */
+    self: {},
     stats: {
       shen: { trust: 40, pressure: 55, stance: 'unclear' },
       zhou: { trust: 35, pressure: 30, stance: 'support' },
@@ -120,6 +123,7 @@ export function hydrate(data) {
     ...base,
     ...data,
     stats: { ...base.stats, ...(data.stats || {}) },
+    self: { ...(data.self || {}) },
     flags: { ...(data.flags || {}) },
     materials: Array.isArray(data.materials) ? data.materials.slice() : [],
     chats: Array.isArray(data.chats) ? data.chats.slice() : [],

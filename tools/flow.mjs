@@ -1,10 +1,11 @@
 /* 全流程测试：序章 → 第一章 → 第二章（含聊天逐条发送、AI 助手、三处分支） */
-import puppeteer from 'file:///C:/Users/12821/.workbuddy/binaries/node/workspace/node_modules/puppeteer-core/lib/puppeteer/puppeteer-core.js';
+import puppeteer from 'puppeteer-core';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 
-const ROOT = 'D:/workbuddy/2026-10-23-16-33-10';
+import { fileURLToPath } from 'node:url';
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const OUT = ROOT + '/tools/shots-flow';
 fs.mkdirSync(OUT, { recursive: true });
 

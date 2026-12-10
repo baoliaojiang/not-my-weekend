@@ -151,6 +151,15 @@ export class Stage {
       el.alt = assetLabel('sprite', id);
       el.dataset.id = id;
       el.src = url;
+      /* 立绘按真实宽高比排版：CSS 里那个 .45 只是兜底，
+         素材从 0.40 到 0.64 都有，硬套一个比例会把人压扁。 */
+      const applyRatio = () => {
+        if (el.naturalWidth && el.naturalHeight) {
+          el.style.setProperty('--sp-ratio', (el.naturalWidth / el.naturalHeight).toFixed(4));
+        }
+      };
+      el.addEventListener('load', applyRatio);
+      if (el.complete) applyRatio();
       el.onerror = () => {
         // 素材文件真的读不出来：换成没有文字的占位，别再糊一行字在画面上
         const box = this._placeholder(id);

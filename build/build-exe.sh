@@ -2,12 +2,14 @@
 # 打包 Windows 便携版：Electron 运行时 + app（main.js / package.json / www）
 set -euo pipefail
 
-ROOT="D:/workbuddy/2026-10-23-16-33-10"
-ELECTRON="C:/Users/12821/.workbuddy/binaries/node/workspace/node_modules/electron/dist"
+# 项目根按脚本位置推导，换机器不用改脚本
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && (pwd -W 2>/dev/null || pwd))"   # pwd -W：给 node / rcedit 用的 Windows 盘符路径
+# Electron 运行时：优先用项目自己的 node_modules，其次允许用环境变量指到别处
+ELECTRON="${ELECTRON_DIST:-$ROOT/node_modules/electron/dist}"
 OUT="$ROOT/build/out/exe"
 NAME="不属于我的周末"
 # 版本号从配置读，避免和游戏内版本对不上
-VER="$(grep -oE "version: *'[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+'" "$ROOT/scripts/config/game.js" | head -1 | grep -oE "[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+")"
+VER="$(grep -oE "version: *'[0-9]+(\.[0-9]+){2,3}'" "$ROOT/scripts/config/game.js" | head -1 | grep -oE "[0-9]+(\.[0-9]+){2,3}")"
 [ -n "${VER:-}" ] || VER="0.0.0.0"
 APP="$OUT/$NAME"
 

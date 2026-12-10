@@ -229,6 +229,7 @@ export function bindComplaint(root, state, onSubmit) {
       desc: d,
       claims,
       phone: (($('#gvPhone') || {}).value || '').trim(),
+      name: (($('#gvName') || {}).value || '').trim(),
       evidence: !!(root.dataset && root.dataset.evidence),
       len: d.length
     });
@@ -251,6 +252,7 @@ export function receiptHTML(res) {
       <dt>提交时间</dt><dd>${esc(res.time)}</dd>
       <dt>办理单位</dt><dd>${esc(res.unit || '市教育局')}</dd>
       <dt>问题类型</dt><dd>${esc(res.typeText)}</dd>
+      ${res.name ? `<dt>反映人</dt><dd>${esc(res.name)}</dd>` : ''}
       <dt>答复方式</dt><dd>办理完成后通过本页面或短信告知</dd>
     </dl>
     <p class="gov-note">${esc(res.note || '')}</p>

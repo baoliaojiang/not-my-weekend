@@ -132,7 +132,6 @@ export function settingsAppHTML(s, opts = {}) {
                value="${Math.round((s.dlgScale || 1) * 100)}" data-range="dlgScale" aria-label="对话字号" />
         <span class="mapp-rv" id="mappScaleVal">${Math.round((s.dlgScale || 1) * 100)}%</span>
       </div>
-      ${row({ label: '屏幕方向', value: screenText(s.screenMode), arrow: true, cls: 'mapp-row-nav' })}
     </div>
 
     <p class="mapp-gt">声音与振动</p>
@@ -191,10 +190,6 @@ export function settingsAppHTML(s, opts = {}) {
 
     <p class="mapp-foot">${DEVICE.model} · ${DEVICE.os} · 版本 ${esc(ver)}<br>这台手机是游戏里的道具，设置会同步到游戏本体。</p>
   </div>`;
-}
-
-function screenText(mode) {
-  return mode === 'portrait' ? '竖屏' : mode === 'landscape' ? '横屏' : '跟随设备';
 }
 
 /* 绑定：返回一个"重渲染自己"的函数，改完值就地刷新，不用退出重进 */

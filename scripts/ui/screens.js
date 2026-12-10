@@ -37,7 +37,10 @@ import { gameCenterHTML, g2048HTML, bind2048, mineHTML, bindMine } from './mintg
 import { dialAppHTML, bindDial, dialPersonas } from './mintdial.js';
 import { emojiHTML, EMOJI_ALL, stripEmojiForAPI } from './emoji.js';
 import { describeTrust, describePressure, STANCE_TEXT } from '../core/state.js';
-import { shotsHTML, sectionItemsHTML } from './chlogshots.js';
+import { DEV_FLAGS, isDevUnlocked, isDevFlag, setDevFlag, lockDev, onDevChange, bindVersionTap } from '../core/devmode.js';
+import { shotsHTML, sectionItemsHTML, shotHTML } from './chlogshots.js';
+import { PLACES, ZONES, placeIcon, placeOf, mapLinks, placesOfZone, zoneOf, mapBackdrop, svg as placeSvg } from '../data/places.js';
+import { setClean } from './cleanmode.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 
@@ -47,8 +50,7 @@ const AI_STAR_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true">
     fill="#fff"/>
 </svg>`;
 
-/* 是否触屏设备：决定设置里给不给「竖屏」这一项。
-   电脑端窗口再窄也不该切成竖屏排版，那是给手机用的。 */
+/* 是否触屏设备：触屏上按钮要留出指尖尺寸，鼠标上不必。 */
 const TOUCH = (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0)
   || (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(pointer:coarse)').matches);
 
@@ -60,6 +62,9 @@ export class UI {
     this.audio = audio;
     this.saveAPI = saveAPI;
     this.engine = null;
+    /* 场景界面（段落间 / 调查中枢）进出的钩子。
+       main.js 用它把背景换成主角 CG、离开时再换回去。 */
+    this.onSceneMode = null;
 
     this.el = {
       chapter: $('#hudChapter'),
@@ -170,7 +175,7 @@ export class UI {
       d.className = 'ap-dot' + (i < state.ap ? ' full' : '');
       this.el.apDots.appendChild(d);
     }
-    this.el.apText.textContent = `剩余 ${state.ap} / ${max}`;
+    this.el.apText.textContent = `${state.ap} / ${max}`;
   }
 
   toast(msg, ms = 2200) {
@@ -190,18 +195,29 @@ export class UI {
   showChoices(prompt, options, cb) {
     const layer = this.el.choiceLayer;
     const box = this.el.choiceBox;
+    setClean(false);   // 隐藏界面期间弹出选项：先把界面叫回来
     box.innerHTML = '';
     if (prompt) {
       const p = document.createElement('div');
-      p.className = 'choice-prompt';
+      p.className = 'choice-prompt g-clear';
       p.textContent = prompt;
       box.appendChild(p);
     }
+    /* 角标上的数字 = 屏幕上第几条 = 键盘上按几（core/vn.js 的数字键）。
+       cond 过滤掉的选项不占号，所以单独数一遍。 */
+    let shown = 0;
     options.forEach((opt, i) => {
       if (typeof opt.cond === 'function' && !opt.cond(this.state)) return;
       const b = document.createElement('button');
-      b.className = 'choice-item';
-      b.innerHTML = `<span class="idx">${String(i + 1).padStart(2, '0')}</span>${opt.text}`;
+      b.className = 'choice-item g';
+      shown += 1;
+      /* 图标与文字各占一个真元素：flex 居中才会真的在同一条中线上，
+         绝对定位的 ::before 只按盒子居中，和汉字的视觉中线差几像素。 */
+      b.innerHTML =
+        `<span class="idx" aria-hidden="true">${shown}</span>` +
+        `<span class="ico" aria-hidden="true"></span>` +
+        `<span class="txt"></span>`;
+      b.querySelector('.txt').textContent = opt.text;
       b.addEventListener('click', () => {
         this.audio.sfx('select');
         // 若此刻存/读档面板正开着，先收起来再推进
@@ -220,33 +236,148 @@ export class UI {
   /* ================= 调查中枢 ================= */
   openHub({ actions, state, onPick, onLeave }) {
     this.state = state;
-    const grid = this.el.hubGrid;
-    grid.innerHTML = '';
-    this.el.hubSub.textContent = `剩余行动点 ${state.ap}。每进行一项调查消耗 1 点。`;
-    this.el.hubLayer.hidden = false;
+    setClean(false);
+    if (this.onSceneMode) this.onSceneMode(true, 'map');
+    const layer = this.el.hubLayer;
+    const map = layer.querySelector('#hubMap');
+    const sub = layer.querySelector('#hubSub');
+    const leave = layer.querySelector('#hubLeave');
+    if (!map) return;
 
-    actions.forEach(a => {
-      const done = (state.visits[a.id] || 0) > 0;
-      const disabled = done && a.once;
-      const b = document.createElement('button');
-      b.className = 'hub-card' + (done ? ' done' : '');
-      b.disabled = disabled;
-      b.innerHTML = `
-        <span class="hk">${a.tag || '调查'}</span>
-        <span class="hn">${a.title}</span>
-        <span class="hd">${a.desc || ''}</span>`;
-      b.addEventListener('click', () => { this.audio.sfx('select'); onPick(a); });
-      grid.appendChild(b);
-    });
+    if (sub) sub.textContent = `剩余行动点 ${state.ap}。点一个地点就去那里，每项调查消耗 1 点。`;
+    layer.hidden = false;
 
-    if (!actions.length) {
-      grid.innerHTML = '<div class="hub-card" style="grid-column:1/-1"><span class="hd">今天想做的事都做完了。</span></div>';
+    /* —— 行动项按地点归堆；没写 place 的排进「其它」 —— */
+    const byPlace = new Map();
+    const others = [];
+    for (const a of actions) {
+      const pid = placeOf(a);
+      if (pid) {
+        if (!byPlace.has(pid)) byPlace.set(pid, []);
+        byPlace.get(pid).push(a);
+      } else others.push(a);
     }
 
-    $('#hubLeave').onclick = () => { this.audio.sfx('click'); onLeave(); };
+    /* 打开时先落在「今天有安排的那个区」，没有安排就落在学校 */
+    let zone = 'campus';
+    for (const pid of byPlace.keys()) { zone = zoneOf(pid); break; }
+
+    const paint = () => {
+      const lines = mapLinks(zone).map(([a, b]) => {
+        const A = PLACES[a], B = PLACES[b];
+        return `<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" />`;
+      }).join('');
+
+      const pins = placesOfZone(zone).map(id => {
+        const p = PLACES[id];
+        const list = byPlace.get(id) || [];
+        const a = list[0];
+        const done = a ? (state.visits[a.id] || 0) > 0 : false;
+        const disabled = !a || (done && a.once);
+        const cls = ['map-pin', 'g'];
+        if (a) cls.push('is-live');
+        if (done) cls.push('is-done');
+        return `
+          <button class="${cls.join(' ')}" type="button" data-place="${id}"
+                  style="left:${p.x}%; top:${p.y}%;"
+                  ${disabled ? 'disabled' : ''}
+                  aria-label="${p.name}${a ? '：' + a.title : '（今天没有安排）'}"
+                  title="${p.name}${a ? '：' + a.title : ''}">
+            <span class="map-pin-ico">${placeSvg(placeIcon(id))}</span>
+            <span class="map-pin-t">${p.name}</span>
+            ${a ? `<span class="map-pin-badge">${a.tag || '调查'}</span>` : ''}
+          </button>`;
+      }).join('');
+
+      const rest = others.map(a => {
+        const done = (state.visits[a.id] || 0) > 0;
+        const disabled = done && a.once;
+        return `
+          <button class="hub-card g${done ? ' done' : ''}" type="button"
+                  data-act="${a.id}" ${disabled ? 'disabled' : ''}>
+            <span class="hk">${a.tag || '调查'}</span>
+            <span class="hn">${a.title}</span>
+            <span class="hd">${a.desc || ''}</span>
+          </button>`;
+      }).join('');
+
+      const tabs = ZONES.map(z => {
+        const n = [...byPlace.keys()].filter(id => zoneOf(id) === z.id).length;
+        return `
+          <button class="map-tab${z.id === zone ? ' is-on g-filled' : ''}" type="button" data-zone="${z.id}"
+                  aria-label="${z.label}${n ? `（今天有 ${n} 处安排）` : ''}">
+            ${z.label}${n ? `<i>${n}</i>` : ''}
+          </button>`;
+      }).join('');
+
+      map.innerHTML = `
+        <nav class="map-tabs" aria-label="地点分区">${tabs}</nav>
+        <div class="map-canvas">
+          <svg class="map-back" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${mapBackdrop(zone)}</svg>
+          <svg class="map-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>
+          ${pins}
+        </div>
+        ${rest ? `<div class="hub-rest">${rest}</div>` : ''}
+        ${!actions.length ? '<p class="map-empty">今天想做的事都做完了。</p>' : ''}`;
+    };
+
+    paint();
+
+    map.onclick = (e) => {
+      const tab = e.target.closest('.map-tab');
+      if (tab) { this.audio.sfx('click'); zone = tab.dataset.zone; paint(); return; }
+      const pin = e.target.closest('.map-pin');
+      if (pin && !pin.disabled) {
+        const a = (byPlace.get(pin.dataset.place) || [])[0];
+        if (a) { this.audio.sfx('select'); onPick(a); }
+        return;
+      }
+      const card = e.target.closest('.hub-card');
+      if (card && !card.disabled) {
+        const a = others.find(x => String(x.id) === card.dataset.act);
+        if (a) { this.audio.sfx('select'); onPick(a); }
+      }
+    };
+
+    if (leave) leave.onclick = () => { this.audio.sfx('click'); onLeave(); };
   }
 
-  closeHub() { this.el.hubLayer.hidden = true; }
+  closeHub() {
+    this.el.hubLayer.hidden = true;
+    if (this.onSceneMode) this.onSceneMode(false);
+  }
+
+  /* ================= 段落间场景界面 =================
+     一段剧情（或一章）做完回到场景里：自动存档已经写好，
+     数值条、目标卡都在，右下角一枚「继续」。不点就不往下播。 */
+  openRest({ chip = '这一段结束了 · 已自动存档', go = '继续', onGo } = {}) {
+    const layer = document.querySelector('#restLayer');
+    if (!layer) { if (onGo) onGo(); return; }
+    setClean(false);
+    if (this.onSceneMode) this.onSceneMode(true);
+    const chipEl = layer.querySelector('#restChip');
+    const goT = layer.querySelector('#restGoT');
+    const goEl = layer.querySelector('#restGo');
+    if (chipEl) chipEl.textContent = chip;
+    if (goT) goT.textContent = go;
+    layer.hidden = false;
+    if (goEl) {
+      goEl.onclick = () => {
+        this.audio.sfx('select');
+        layer.hidden = true;
+        if (this.onSceneMode) this.onSceneMode(false);
+        if (onGo) onGo();
+      };
+    }
+  }
+
+  closeRest() {
+    const layer = document.querySelector('#restLayer');
+    if (layer && !layer.hidden) {
+      layer.hidden = true;
+      if (this.onSceneMode) this.onSceneMode(false);
+    }
+  }
 
   /* ================= 通用面板 ================= */
   openPanel({ title, body, foot, narrow = false, wide = false, phone = false, hot = false, lockClose = false, onClose = null }) {
@@ -345,6 +476,7 @@ export class UI {
     clearTimeout(this._replyTimer);
     this.closePanel();
     this.closeHub();
+    this.closeRest();
     this.el.choiceLayer.hidden = true;
     this.el.choiceBox.innerHTML = '';
     this.el.dialogue.hidden = true;
@@ -352,17 +484,46 @@ export class UI {
   }
 
   /* ================= 历史记录 ================= */
+  /* 剧情回顾：压在场景上的深色玻璃浮层（不走通用面板）。
+     骨架照鸣潮：左上标题、右上一排圆形图标钮、每行左侧一枚 ▶ 标记、
+     说话人名用暖米白、旁白灰一档、玩家选中的那条整行描边。 */
   openLog(log) {
-    const lines = (log || []).map(l => `
-      <div class="log-line${l.who ? '' : ' log-nar'}">
-        ${l.who ? `<div class="log-who">${l.who}</div>` : ''}
-        <div class="log-text">${escapeHtml(l.text)}</div>
-      </div>`).join('');
-    this.openPanel({
-      title: '对话历史',
-      body: lines || '<p>还没有任何记录。</p>'
-    });
-    this.el.panelBody.scrollTop = this.el.panelBody.scrollHeight;
+    const layer = document.querySelector('#logLayer');
+    const body = document.querySelector('#logBody');
+    if (!layer || !body) return;
+    setClean(false);
+
+    const PLAY =
+      '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' +
+      '<path d="M9.4 6.6a1 1 0 0 1 1.5-.9l7 4.4a1 1 0 0 1 0 1.8l-7 4.4a1 1 0 0 1-1.5-.9z"/></svg>';
+
+    const lines = (log || []).map(l => {
+      const isChoice = l.kind === 'choice';
+      const isNar = !l.who;
+      return `
+        <div class="log-line${isNar ? ' is-nar' : ''}${isChoice ? ' is-choice' : ''}">
+          <span class="log-mark" aria-hidden="true">${PLAY}</span>
+          <div class="log-main">
+            ${l.who ? `<div class="log-who">${escapeHtml(l.who)}</div>` : ''}
+            <div class="log-text">${escapeHtml(l.text)}</div>
+          </div>
+        </div>`;
+    }).join('');
+
+    body.innerHTML = lines || '<p class="log-empty">还没有任何记录。</p>';
+    layer.hidden = false;
+    body.scrollTop = body.scrollHeight;
+
+    const top = layer.querySelector('#logTop');
+    const close = layer.querySelector('#logClose');
+    if (top) top.onclick = () => { this.audio.sfx('click'); body.scrollTop = 0; };
+    if (close) close.onclick = () => { this.audio.sfx('click'); this.closeLog(); };
+    layer.onclick = (e) => { if (e.target === layer) this.closeLog(); };
+  }
+
+  closeLog() {
+    const layer = document.querySelector('#logLayer');
+    if (layer && !layer.hidden) layer.hidden = true;
   }
 
   /* ================= 材料 ================= */
@@ -377,12 +538,12 @@ export class UI {
           <span class="mc-title">${m.title}</span>
           <span class="tag ${st.cls}">${st.label}</span>
         </span>
-        <span class="mc-src">${m.type} · ${m.source} · ${m.time}</span>
+        <span class="mc-src">${m.type}　${m.source}　${m.time}</span>
       </button>`;
     }).join('');
 
     this.openPanel({
-      title: `材料 · ${ids.length}`,
+      title: `材料（${ids.length}）`,
       body: ids.length
         ? `<div class="mat-grid">${cards}</div>
            <p style="margin-top:16px;font-size:.76rem;color:#6b7280;line-height:1.8">
@@ -419,7 +580,7 @@ export class UI {
       body: `<div class="mat-detail">
         ${fresh ? `<div class="kv" style="color:#8a6a2f">— 刚拿到，还没有归到别处 —</div>` : ''}
         <h3>${m.title}</h3>
-        <div class="kv">${m.type} · 来源：${m.source} · 获取时间：${m.time}</div>
+        <div class="kv">${m.type}　来源：${m.source}　获取时间：${m.time}</div>
         <span class="tag ${st.cls}">${st.label}</span>
 
         <div class="block">
@@ -477,7 +638,7 @@ export class UI {
     }).join('');
 
     this.openPanel({
-      title: `人物 · ${items.length}/${all.length}`,
+      title: `人物（${items.length}/${all.length}）`,
       body: items.length ? `<div class="char-list">${html}</div>
         <p style="margin-top:14px;font-size:.74rem;color:#6b7280;line-height:1.8">
         这里只写你观察到的状态。人的态度不是数值，也不会因为数值高就一定告诉你什么。<br>
@@ -734,7 +895,7 @@ export class UI {
        两者一个走"这台设备"，一个走"这个故事"。 */
     const now = new Date();
     const hhmm = `${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`;
-    const storyDay = (this.el.day && this.el.day.textContent.trim()) || '九月一日 · 周一';
+    const storyDay = (this.el.day && this.el.day.textContent.trim()) || '九月一日　周一';
 
     const html = `<div class="mos">
       ${this._mosStatusBar(hhmm)}
@@ -1449,6 +1610,7 @@ export class UI {
         time,
         types: res.types || [],
         desc: res.desc || '',
+        name: res.name || '',
         claims: res.claims || [],
         amount: res.amount || 0,
         evidence: !!res.evidence,
@@ -1460,6 +1622,7 @@ export class UI {
       box.innerHTML = receiptHTML({
         no, time,
         unit,
+        name: res.name || '',
         typeText: res.types.map(k => ({ fee: '违规收费', force: '变相强制', time: '作息与减负', other: '其他' }[k] || k)).join('、'),
         note: cfg.note || ''
       });
@@ -1655,13 +1818,13 @@ export class UI {
       ? `
         <div class="ai-chat">
           <div class="ai-chat-head">
-            <button class="ai-hbtn" id="aiSessBtn" type="button" title="对话列表" aria-label="对话列表"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><rect x="1.6" y="3.4" width="12.8" height="1.5" rx=".75" fill="currentColor"/><rect x="1.6" y="7.25" width="12.8" height="1.5" rx=".75" fill="currentColor"/><rect x="1.6" y="11.1" width="12.8" height="1.5" rx=".75" fill="currentColor"/></svg></button>
+            <button class="ai-hbtn" id="aiSessBtn" type="button" title="对话列表" aria-label="对话列表"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.6" y="3.4" width="12.8" height="1.5" rx=".75" fill="currentColor"/><rect x="1.6" y="7.25" width="12.8" height="1.5" rx=".75" fill="currentColor"/><rect x="1.6" y="11.1" width="12.8" height="1.5" rx=".75" fill="currentColor"/></svg></button>
             <span class="ai-avatar"></span>
             <div class="ac-h-main">
               <b id="acTitle">薄荷</b>
               <i id="acStatus">${status} · 搜索${ai.searchMode ? '开' : '关'}</i>
             </div>
-            <button class="ai-hbtn" id="aiNewBtn" type="button" title="新建对话" aria-label="新建对话"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><rect x="7.2" y="2.4" width="1.6" height="11.2" rx=".8" fill="currentColor"/><rect x="2.4" y="7.2" width="11.2" height="1.6" rx=".8" fill="currentColor"/></svg></button>
+            <button class="ai-hbtn" id="aiNewBtn" type="button" title="新建对话" aria-label="新建对话"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="7.2" y="2.4" width="1.6" height="11.2" rx=".8" fill="currentColor"/><rect x="2.4" y="7.2" width="11.2" height="1.6" rx=".8" fill="currentColor"/></svg></button>
           </div>
           <div class="ai-pane">
             <div class="ai-log" id="aiLog"></div>
@@ -1669,14 +1832,14 @@ export class UI {
           </div>
           <div class="ai-stickers" id="aiStickers" hidden></div>
           <div class="ai-compose">
-            <button class="ai-mini" id="aiStickerBtn" type="button" title="表情" aria-label="表情"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="5.9" cy="6.6" r=".85" fill="currentColor"/><circle cx="10.1" cy="6.6" r=".85" fill="currentColor"/><path d="M5.4 9.6c.7 1.1 1.6 1.65 2.6 1.65s1.9-.55 2.6-1.65" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></button>
+            <button class="ai-mini" id="aiStickerBtn" type="button" title="表情" aria-label="表情"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="5.9" cy="6.6" r=".85" fill="currentColor"/><circle cx="10.1" cy="6.6" r=".85" fill="currentColor"/><path d="M5.4 9.6c.7 1.1 1.6 1.65 2.6 1.65s1.9-.55 2.6-1.65" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></button>
             <button class="ai-mini ${ai.searchMode ? 'on' : ''}" id="aiSearchBtn" type="button" title="搜索模式" aria-label="搜索模式">网</button>
-            <textarea id="aiInput" rows="1" placeholder="和薄荷说点什么…"></textarea>
+            <textarea id="aiInput" rows="1" aria-label="和薄荷说话" placeholder="和薄荷说点什么…"></textarea>
             <button class="btn btn-primary" id="aiSend" type="button">发送</button>
           </div>
-          <p class="ai-compose-tip" id="aiComposeTip">
-            薄荷是本作为 AI 助手起的名字，与本作虚构的「薄荷中学」无关，也不指向任何现实中的人、组织或产品。回复由 AI 生成，不代表本作立场，也不构成任何法律意见；AI 可能出错，具体内容请注意辨别。涉及事实与政策的部分，请以官方发布为准。
-          </p>
+          <button class="ai-compose-tip" id="aiComposeTip" type="button"
+                  aria-expanded="false" aria-label="关于薄荷的说明"
+                  data-short="关于薄荷的回复 · 点开看" data-full="薄荷是本作为 AI 助手起的名字，与本作虚构的「薄荷中学」无关，也不指向任何现实中的人、组织或产品。回复由 AI 生成，不代表本作立场，也不构成任何法律意见；AI 可能出错，具体内容请注意辨别。涉及事实与政策的部分，请以官方发布为准。">关于薄荷的回复 · 点开看</button>
         </div>`
       : `
         <div class="ai-empty">
@@ -1760,8 +1923,11 @@ export class UI {
     const tipEl = $('#aiComposeTip', this.el.panelBody);
     if (tipEl && !tipEl._bound) {
       tipEl._bound = true;
-      tipEl.title = tipEl.textContent.trim();
-      tipEl.addEventListener('click', () => tipEl.classList.toggle('open'));
+      tipEl.addEventListener('click', () => {
+        const open = tipEl.classList.toggle('open');
+        tipEl.setAttribute('aria-expanded', String(open));
+        tipEl.textContent = open ? tipEl.dataset.full : tipEl.dataset.short;
+      });
     }
 
     const searchBtn = $('#aiSearchBtn', this.el.panelBody);
@@ -1776,9 +1942,10 @@ export class UI {
       this.audio.sfx('click');
       const tip = $('#aiComposeTip', this.el.panelBody);
       if (tip) {
-        tip.textContent = !on
+        tip.dataset.full = !on
           ? '搜索模式已开：设置里填了搜索接口的话，会先把查到的资料交给薄荷；没填就只靠模型自己判断。部分接口支持联网，可能额外计费。'
-          : '薄荷是本作为 AI 助手起的名字，与本作虚构的「薄荷中学」无关，也不指向任何现实中的人、组织或产品。回复由 AI 生成，不代表本作立场，也不构成任何法律意见；AI 可能出错，具体内容请注意辨别。涉及事实与政策的部分，请以官方发布为准。';
+          : FULL;
+        if (tip.classList.contains('open')) tip.textContent = tip.dataset.full;
       }
     });
 
@@ -2142,7 +2309,7 @@ export class UI {
         <div><div class="setting-label">对话字号</div>
         <div class="setting-hint">拖滑块或直接改数字，上面的试读会同步变。只影响对话正文，界面其它字号不动。</div></div>
         <div class="setting-ctl range-row">
-          <input type="range" id="dlgScaleRange" min="80" max="160" step="1" value="${scalePct}" />
+          <input type="range" id="dlgScaleRange" min="80" max="160" step="1" value="${scalePct}" aria-label="对话框字号" />
           <input class="num-in" id="dlgScaleNum" type="number" min="80" max="160" step="1" value="${scalePct}" />
           <span class="range-val" style="min-width:12px">%</span>
         </div>
@@ -2152,7 +2319,7 @@ export class UI {
         <div><div class="setting-label">自动播放速度</div>
         <div class="setting-hint">整句显示之后的停顿时间。</div></div>
         <div class="setting-ctl">
-          <input type="range" id="autoSpeed" min="0.5" max="2.5" step="0.25" value="${s.autoSpeed}" />
+          <input type="range" id="autoSpeed" min="0.5" max="2.5" step="0.25" value="${s.autoSpeed}" aria-label="自动播放速度" />
           <span id="autoSpeedVal" style="font-size:.78rem;color:var(--ink-3);width:38px">${s.autoSpeed}x</span>
         </div>
       </div>
@@ -2164,14 +2331,14 @@ export class UI {
         <div class="setting-hint">切换场景时不会重头播放同一首曲子。</div></div>
         <div class="setting-ctl">
           <button class="toggle ${s.bgmOn ? 'on' : ''}" id="bgmToggle" aria-label="音乐开关"></button>
-          <input type="range" id="bgmVol" min="0" max="1" step="0.05" value="${s.bgmVolume}" />
+          <input type="range" id="bgmVol" min="0" max="1" step="0.05" value="${s.bgmVolume}" aria-label="背景音乐音量" />
         </div>
       </div>
 
       <div class="setting">
         <div><div class="setting-label">音效</div></div>
         <div class="setting-ctl">
-          <input type="range" id="sfxVol" min="0" max="1" step="0.05" value="${s.sfxVolume}" />
+          <input type="range" id="sfxVol" min="0" max="1" step="0.05" value="${s.sfxVolume}" aria-label="音效音量" />
         </div>
       </div>
 
@@ -2184,9 +2351,13 @@ export class UI {
       </div>
 
       <div class="setting">
-        <div><div class="setting-label">液态玻璃</div>
-        <div class="setting-hint">面板、对话框与卡片换成有折射质感的玻璃：边缘透光、背板虚化、按压跟手。默认关闭；低端机上玻璃渲染会掉帧，卡就关掉它。</div></div>
-        <button class="toggle ${s.glassMode ? 'on' : ''}" id="glassToggle"></button>
+        <div><div class="setting-label">液态玻璃透明度</div>
+        <div class="setting-hint">0% 就是现在这套材质。往上调玻璃会越来越透，背后的画面更清楚；调得太高，玻璃上的字会变难读。</div></div>
+        <div class="setting-ctl range-row">
+          <input type="range" id="glassAlphaRange" min="0" max="100" step="1" value="${Math.round(Number(s.glassAlpha) || 0)}" aria-label="液态玻璃透明度" />
+          <input class="num-in" id="glassAlphaNum" type="number" min="0" max="100" step="1" value="${Math.round(Number(s.glassAlpha) || 0)}" aria-label="液态玻璃透明度百分比" />
+          <span class="range-val" style="min-width:12px">%</span>
+        </div>
       </div>
 
       <div class="setting">
@@ -2196,11 +2367,12 @@ export class UI {
       </div>
 
       <div class="setting">
-        <div><div class="setting-label">画面方向</div>
-        <div class="setting-hint">${TOUCH ? '手机上会真的锁住屏幕方向：默认横屏，选了就不会因为你怎么拿而变回去。竖屏时立绘更紧凑，说话的人立在最前面、位置更高。' : '电脑端只有横屏排版；竖屏是为手机准备的，窗口再窄也不会切成竖屏。'}</div></div>
-        <div class="seg" id="screenSeg">
-          ${(TOUCH ? [['auto', '跟随设备'], ['portrait', '竖屏'], ['landscape', '横屏']] : [['auto', '跟随窗口'], ['landscape', '横屏']]).map(([k, label]) =>
-            `<button data-screen="${k}" class="${(s.screenMode || 'auto') === k ? 'on' : ''}">${label}</button>`).join('')}
+        <div><div class="setting-label">屏幕边距</div>
+        <div class="setting-hint">刘海、挖孔、水滴屏会自动避让，这里是在那之上再加一圈留白。画面被屏幕边缘切掉、或者文字贴着圆角看不清时，往上调一点。</div></div>
+        <div class="setting-ctl range-row">
+          <input type="range" id="safePadRange" min="0" max="48" step="1" value="${Math.round(Number(s.safePad) || 0)}" aria-label="屏幕边距" />
+          <input class="num-in" id="safePadNum" type="number" min="0" max="48" step="1" value="${Math.round(Number(s.safePad) || 0)}" aria-label="屏幕边距像素" />
+          <span class="range-val" style="min-width:12px">px</span>
         </div>
       </div>
 
@@ -2243,14 +2415,9 @@ export class UI {
           <p>控制弹窗淡入上浮、菜单逐项浮起、立绘说话时轻抬等细节动效。关掉只留最基础的淡入淡出。</p>
           <p>两种情况建议关：一是晕动症（快速位移引起不适），二是机器很旧（动画掉帧比没动画更难受）。其余情况开着体验更好。</p>
           <h4>画面方向</h4>
-          <ul>
-            <li><b>跟随设备 / 跟随窗口</b>：手机竖着拿就用竖屏排版，横过来自动切横屏；电脑窗口拉宽拉窄自动适配。</li>
-            <li><b>竖屏</b>：立绘更紧凑，说话的人立在最前面、位置更高。适合单手玩手机。</li>
-            <li><b>横屏</b>：画面更宽，立绘排得开。适合平板和电脑。</li>
-          </ul>
-          <p>手机（APK）上这一栏<b>会真的锁住屏幕方向</b>——选了横屏，屏幕就转过去，不会因为你怎么拿而变回去。电脑上只改排版，不会去动窗口方向。</p>
+          <p>本作只有横屏一种排版。手机上会自动把屏幕转成横的并锁住，不会因为怎么拿而变回去。</p>
           <div class="ai-help-note">
-            <b>一句话</b>：手机版默认是横屏；想竖着单手玩就切「竖屏」，想跟着手机转就切「跟随设备」。电脑用「跟随窗口」基本不用管。通透和动画看着办，不舒服就关。
+            <b>一句话</b>：横屏是唯一排版，手机会自己转过去。液态玻璃和界面动画看着办，不舒服就关。
           </div>
         </div>
       </details>
@@ -2454,7 +2621,7 @@ export class UI {
 
       <div class="setting">
         <div><div class="setting-label">检查更新</div>
-        <div class="setting-hint">当前游戏版本 <b>v${escapeHtml(CONFIG.version)}</b>。点这里立刻查一次远端有没有新版本，有的话会列出这次改了什么，由你决定要不要装。</div></div>
+        <div class="setting-hint">当前游戏版本 <b id="verTap">v${escapeHtml(CONFIG.version)}</b>。点这里立刻查一次远端有没有新版本，有的话会列出这次改了什么，由你决定要不要装。</div></div>
         <div class="setting-ctl io-row">
           <button class="btn btn-sm" id="checkUpdateBtn">检查更新</button>
         </div>
@@ -2521,9 +2688,28 @@ export class UI {
         <button class="btn btn-sm btn-danger" id="wipeAll">清档</button>
       </div>
 
+      <div id="devGroup" hidden>
+        <h4 class="set-group-t">开发者选项</h4>
+        <div class="setting">
+          <div><div class="setting-label">开发者选项</div></div>
+          <button class="btn btn-sm" id="openDevBtn">打开</button>
+        </div>
+      </div>
+
     `;
 
     this.openPanel({ title: '设置', body });
+
+    /* 版本号：连点七下解锁开发者选项。解锁前这一块是隐藏的，也没有任何提示。 */
+    bindVersionTap($('#verTap', this.el.panelBody));
+    const devGroup = $('#devGroup', this.el.panelBody);
+    if (devGroup) {
+      const sync = () => { devGroup.hidden = !isDevUnlocked(); };
+      sync();
+      onDevChange(sync);
+      const devBtn = $('#openDevBtn', this.el.panelBody);
+      if (devBtn) devBtn.addEventListener('click', () => { this.audio.sfx('click'); this.openDevPanel(); });
+    }
 
     /* ---- 试读：字号与速度都在这一句上试 ---- */
     const pvText = $('#pvText', this.el.panelBody);
@@ -2580,6 +2766,29 @@ export class UI {
       numEl.addEventListener('blur', (e) => { e.target.value = String(setScale(e.target.value)); });
     }
 
+    /* 屏幕边距：系统安全区之上再叠加的一圈留白。
+       改完立刻写进 --pad-* 变量生效，不用重进游戏。 */
+    const setSafePad = (raw) => {
+      let v = Math.round(Number(raw));
+      if (!Number.isFinite(v)) v = 0;
+      v = Math.max(0, Math.min(48, v));
+      this.settings.safePad = v;
+      this.saveAPI.saveSettings();
+      if (typeof this.setSafePad === 'function') this.setSafePad(v);
+      const r = $('#safePadRange', this.el.panelBody);
+      const n = $('#safePadNum', this.el.panelBody);
+      if (r && Number(r.value) !== v) r.value = String(v);
+      if (n && Number(n.value) !== v) n.value = String(v);
+      return v;
+    };
+    const padRange = $('#safePadRange', this.el.panelBody);
+    if (padRange) padRange.addEventListener('input', (e) => setSafePad(e.target.value));
+    const padNum = $('#safePadNum', this.el.panelBody);
+    if (padNum) {
+      padNum.addEventListener('change', (e) => { e.target.value = String(setSafePad(e.target.value)); });
+      padNum.addEventListener('blur', (e) => { e.target.value = String(setSafePad(e.target.value)); });
+    }
+
     $('#autoSpeed', this.el.panelBody).addEventListener('input', (e) => {
       this.settings.autoSpeed = Number(e.target.value);
       $('#autoSpeedVal', this.el.panelBody).textContent = `${this.settings.autoSpeed}x`;
@@ -2608,6 +2817,27 @@ export class UI {
       e.currentTarget.classList.toggle('on', this.settings.skipUnreadAsk);
       this.saveAPI.saveSettings();
     });
+
+    /* 液态玻璃透明度：乘在玻璃底色的不透明度上（--lg-alpha），改完立刻生效 */
+    const setGlassAlpha = (raw) => {
+      let v = Math.round(Number(raw));
+      if (!Number.isFinite(v)) v = 0;
+      v = Math.max(0, Math.min(100, v));
+      this.settings.glassAlpha = v;
+      this.saveAPI.saveSettings();
+      const r = $('#glassAlphaRange', this.el.panelBody);
+      const n = $('#glassAlphaNum', this.el.panelBody);
+      if (r && Number(r.value) !== v) r.value = String(v);
+      if (n && Number(n.value) !== v) n.value = String(v);
+      return v;
+    };
+    const gaRange = $('#glassAlphaRange', this.el.panelBody);
+    if (gaRange) gaRange.addEventListener('input', (e) => setGlassAlpha(e.target.value));
+    const gaNum = $('#glassAlphaNum', this.el.panelBody);
+    if (gaNum) {
+      gaNum.addEventListener('change', (e) => { e.target.value = String(setGlassAlpha(e.target.value)); });
+      gaNum.addEventListener('blur', (e) => { e.target.value = String(setGlassAlpha(e.target.value)); });
+    }
 
     $('#nightToggle', this.el.panelBody).addEventListener('click', (e) => {
       this.settings.nightMode = !(this.settings.nightMode !== false);
@@ -2659,26 +2889,7 @@ export class UI {
       if (!turningOn) this.toast('界面动画已关闭', 1600);
     });
 
-    // 液态玻璃：只切 class，材料与折射全在样式里
-    const glassBtn = $('#glassToggle', this.el.panelBody);
-    if (glassBtn) glassBtn.addEventListener('click', (e) => {
-      this.settings.glassMode = !this.settings.glassMode;
-      e.currentTarget.classList.toggle('on', this.settings.glassMode);
-      this.saveAPI.saveSettings();
-      this.audio.sfx('click');
-      if (this.settings.glassMode) this.toast('液态玻璃已开启 · 卡顿就关掉它', 2600);
-    });
-
-    const screenSeg = $('#screenSeg', this.el.panelBody);
-    if (screenSeg) screenSeg.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-screen]');
-      if (!b) return;
-      this.settings.screenMode = b.dataset.screen;
-      this.saveAPI.saveSettings();
-      screenSeg.querySelectorAll('[data-screen]').forEach(x => x.classList.toggle('on', x === b));
-      this.audio.sfx('click');
-      if (typeof this.onScreenModeChange === 'function') this.onScreenModeChange();
-    });
+    /* 画面方向设置项已移除：本项固定横屏，body 上永远带 is-landscape。 */
 
     /* ---- 存档 / 设置 的导入导出 ----
        APK 与 EXE 里都是同一套 localStorage，所以直接用"扫一遍键值对"的方式导出，
@@ -3425,28 +3636,127 @@ export class UI {
     }
   }
 
-  /* ================= 更新日志 ================= */
+  /* ================= 公告 =================
+     骨架照鸣潮启动器的公告页：
+       · 顶部一排页签（全部 / 新增 / 优化 / 修复），当前页签暖米白实底
+       · 左列公告卡列表：图标 + 版本 + 日期，选中的那张暖米白描边
+       · 右侧正文：标题居中、导语、分节条目、末尾一行提示
+     材质只用 glass.css 的 .g / .g-clear / .g-filled，样式在 paper.css。 */
   openChangelog() {
     const TAG = { fix: '修复', new: '新增', opt: '优化', note: '提示' };
-    const html = CHANGELOG.map(v => `
-      <section class="clog-ver">
-        <header class="clog-ver-head">
-          <h3>${v.version}</h3>
-          <time>${v.date}</time>
-        </header>
-        ${v.intro ? `<p class="clog-intro">${v.intro}</p>` : ''}
-        ${sectionItemsHTML(v.sections, it => `
-          <div class="clog-item">
-            <span class="k ${it.type}">${TAG[it.type] || ''}</span>
-            <span class="clog-text">${it.text}</span>
-          </div>`)}
-        ${v.note ? `<p class="clog-note">${v.note}</p>` : ''}
-      </section>`).join('');
+    const TABS = [
+      { id: 'all', label: '全部' },
+      { id: 'new', label: '新增' },
+      { id: 'opt', label: '优化' },
+      { id: 'fix', label: '修复' }
+    ];
+    const DOC_ICO =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" ' +
+      'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M6.4 3.6h7.4l4 4v12.8H6.4z"/><path d="M13.8 3.6v4h4"/>' +
+      '<path d="M9.2 12.4h6M9.2 15.6h4"/></svg>';
+
+    /* 一版里有没有某个类型的条目 —— 页签据此过滤 */
+    const hasType = (v, type) =>
+      (v.sections || []).some(s => (s.items || []).some(it => it && it.type === type));
+
+    const listHTML = CHANGELOG.map((v, i) => `
+      <button class="clog-card g${i === 0 ? ' is-on' : ''}" type="button" data-ver="${i}"
+              aria-label="${v.version}">
+        <span class="clog-card-ico">${DOC_ICO}</span>
+        <span class="clog-card-txt">
+          <b>${v.version}</b>
+          <i>${v.date}</i>
+        </span>
+      </button>`).join('');
+
+    const tabsHTML = TABS.map((tb, i) => `
+      <button class="clog-tab${i === 0 ? ' is-on g-filled' : ''}" type="button" data-tab="${tb.id}"
+              aria-label="${tb.label}">${tb.label}</button>`).join('');
 
     this.openPanel({
-      title: '更新日志',
-      body: `<div class="clog">${html}</div>`
+      title: '公告',
+      wide: true,
+      body: `
+        <div class="clog-page">
+          <header class="clog-top">
+            <nav class="clog-tabs" aria-label="公告分类">${tabsHTML}</nav>
+          </header>
+          <div class="clog-body">
+            <aside class="clog-list" id="clogList">${listHTML}</aside>
+            <section class="clog-detail" id="clogDetail"></section>
+          </div>
+        </div>`
     });
+
+    const list = document.querySelector('#clogList');
+    const detail = document.querySelector('#clogDetail');
+    const tabs = document.querySelector('.clog-tabs');
+    if (!list || !detail || !tabs) return;
+
+    let ver = 0;
+    let tab = 'all';
+
+    const paint = () => {
+      const v = CHANGELOG[ver];
+      if (!v) { detail.innerHTML = ''; return; }
+      const secs = (v.sections || []).map(sec => {
+        const items = (sec.items || []).filter(it => {
+          if (!it || it.type === 'shot') return true;
+          return tab === 'all' || it.type === tab;
+        });
+        if (!items.length) return '';
+        return `
+          <div class="clog-sec">
+            <h4 class="clog-sec-t">${sec.title || ''}</h4>
+            ${items.map(it => {
+              if (it.type === 'shot') return shotHTML(it);
+              return `
+                <div class="clog-item">
+                  <span class="k ${it.type}">${TAG[it.type] || ''}</span>
+                  <span class="clog-text">${it.text}</span>
+                </div>`;
+            }).join('')}
+          </div>`;
+      }).join('');
+
+      detail.innerHTML = `
+        <h3 class="clog-d-title">${v.version}</h3>
+        <p class="clog-d-date">${v.date || ''}</p>
+        ${v.intro ? `<p class="clog-intro">${v.intro}</p>` : ''}
+        ${secs || '<p class="clog-empty">这一版没有这个分类的条目。</p>'}
+        ${v.note ? `<p class="clog-note">&gt;&gt;&gt; ${v.note} &lt;&lt;&lt;</p>` : ''}`;
+      detail.scrollTop = 0;
+
+      /* 页签上把没有该类条目的版本置灰 —— 点了也不会空着 */
+      list.querySelectorAll('.clog-card').forEach(card => {
+        const i = Number(card.dataset.ver);
+        card.classList.toggle('is-on', i === ver);
+        card.classList.toggle('is-off', tab !== 'all' && !hasType(CHANGELOG[i], tab));
+      });
+      tabs.querySelectorAll('.clog-tab').forEach(b => {
+        const on = b.dataset.tab === tab;
+        b.classList.toggle('is-on', on);
+        b.classList.toggle('g-filled', on);
+      });
+    };
+
+    list.addEventListener('click', (e) => {
+      const card = e.target.closest('.clog-card');
+      if (!card) return;
+      this.audio.sfx('click');
+      ver = Number(card.dataset.ver);
+      paint();
+    });
+    tabs.addEventListener('click', (e) => {
+      const b = e.target.closest('.clog-tab');
+      if (!b) return;
+      this.audio.sfx('click');
+      tab = b.dataset.tab;
+      paint();
+    });
+
+    paint();
   }
 
   /* ================= 版本管理（游戏面板，不是手机里的 App） =================
@@ -3575,12 +3885,19 @@ export class UI {
       const meta = d
         ? `${d.dayLabel || ''}　${fmtTime(d.ts)}${d.preview ? '　' + d.preview : ''}`
         : (s.auto ? '进入章节时会自动写入' : '还没有用过这个位置');
-      return `<button class="slot${d ? '' : ' empty'}" data-slot="${s.slot}" data-has="${d ? 1 : 0}">
-        <span class="slot-no">${no}</span>
-        <span class="slot-main">
-          <span class="slot-title">${escapeHtml(title)}</span>
-          <span class="slot-meta">${escapeHtml(meta)}</span>
-        </span>
+      return d
+        ? `<button class="slot" data-slot="${s.slot}" data-has="1">
+        <span class="slot-tag">${s.auto ? '自动存档' : '存档 ' + no}</span>
+        <span class="slot-day">${escapeHtml(d.dayLabel || '—')}</span>
+        <span class="slot-time">${escapeHtml(fmtTime(d.ts))}</span>
+        <span class="slot-title">${escapeHtml(title)}</span>
+        ${d.preview ? `<span class="slot-meta">${escapeHtml(d.preview)}</span>` : ''}
+        <span class="slot-act">${modeWord}</span>
+      </button>`
+        : `<button class="slot empty" data-slot="${s.slot}" data-has="0">
+        <span class="slot-tag">${s.auto ? '自动存档' : '存档 ' + no}</span>
+        <span class="slot-none">暂无存档</span>
+        <span class="slot-hint">${s.auto ? '进入章节时会自动写入' : '还没有用过这个位置'}</span>
         <span class="slot-act">${modeWord}</span>
       </button>`;
     }).join('');
@@ -3591,6 +3908,7 @@ export class UI {
 
     this.openPanel({
       title: isSide ? `支线存档 · ${sideName || ''}` : (mode === 'save' ? '保存进度' : '读取存档'),
+      wide: true,
       body: `${head}<div class="slot-list">${rows}</div>`,
       foot: mode === 'load' && isSide
         ? `<button class="btn btn-ghost" id="svEnter">从头开始这一条</button>`
@@ -3764,7 +4082,7 @@ export class UI {
             <p class="about-sub">关于我的学校周末要上课这件事</p>
           </div>
         </div>
-        <p>版本 ${CONFIG.version}</p>
+        <p>版本 <span id="aboutVer">${CONFIG.version}</span></p>
 
         <div class="about-links" data-home="${home}" data-bili="${bili}">
           <button class="about-link" type="button" data-open="bili">
@@ -3793,6 +4111,8 @@ export class UI {
       `
     });
 
+    bindVersionTap(this.el.panelBody.querySelector('#aboutVer'));
+
     /* 一键跳主页：网页里开新标签，Electron 交给系统浏览器，安卓交给 ZBApp */
     const open = (url) => {
       try {
@@ -3806,6 +4126,46 @@ export class UI {
         const wrap = b.closest('.about-links');
         open(b.dataset.open === 'bili' ? wrap.dataset.bili : wrap.dataset.home);
       });
+    });
+  }
+
+  /* ================= 开发者选项 =================
+     只有解锁后才进得来。开关清单在 core/devmode.js，加一项这里自动多一行。 */
+  openDevPanel() {
+    const rows = DEV_FLAGS.map(f => `
+      <div class="setting">
+        <div><div class="setting-label">${escapeHtml(f.name)}</div>
+        <div class="setting-hint">${escapeHtml(f.desc || '')}</div></div>
+        <button class="toggle ${isDevFlag(f.id) ? 'on' : ''}" data-devflag="${escapeHtml(f.id)}" aria-label="${escapeHtml(f.name)}"></button>
+      </div>`).join('');
+
+    this.openPanel({
+      title: '开发者选项',
+      body: `
+        ${rows || '<p>暂时没有可开关的内容。</p>'}
+        <div class="setting setting-danger">
+          <div><div class="setting-label">关闭开发者选项</div>
+          <div class="setting-hint">关掉后设置里的入口消失，上面这些开关也一并失效。</div></div>
+          <button class="btn btn-sm btn-danger" id="devLock">关闭</button>
+        </div>
+      `
+    });
+
+    this.el.panelBody.querySelectorAll('[data-devflag]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.devflag;
+        const on = !isDevFlag(id);
+        setDevFlag(id, on);
+        btn.classList.toggle('on', on);
+        this.audio.sfx('click');
+      });
+    });
+
+    const lock = $('#devLock', this.el.panelBody);
+    if (lock) lock.addEventListener('click', () => {
+      this.audio.sfx('click');
+      lockDev();
+      this.closePanel();
     });
   }
 
@@ -3886,6 +4246,38 @@ export class UI {
     const chName = ch ? `${ch.title || ''}${ch.name ? ' · ' + ch.name : ''}` : (CH[st.chapterId] || st.chapterId || '未知');
     L.push(`当前章节：${chName}（id: ${st.chapterId || '?'}）`);
     L.push(`剧情内日期：${st.dayLabel || '未知'}`);
+
+    // ---- 此刻停在哪个界面（这一轮新加的地图 / 场景界面都要认得） ----
+    const ui = safe(() => {
+      const on = (sel) => { const e = document.querySelector(sel); return !!(e && !e.hidden); };
+      if (on('#hubLayer')) return '地图（调查中枢）—— 正在挑今天去哪儿';
+      if (on('#restLayer')) return '场景界面（段落间）—— 一段剧情刚结束，等玩家点「继续」';
+      if (on('#logLayer')) return '剧情回顾';
+      if (on('#panelLayer')) return '面板（' + ((document.querySelector('#panelTitle') || {}).textContent || '某个面板') + '）';
+      if (on('#choiceLayer')) return '选项 —— 正在等玩家选';
+      if (on('#dialogue')) return '对白 / 旁白播放中';
+      if (on('#homeHub')) return '章节间主界面';
+      if (on('#titleScreen')) return '标题页';
+      return '游戏内';
+    }, '游戏内');
+    L.push(`当前界面：${ui}`);
+
+    // ---- 行动点与阶段目标（地图就是花行动点的地方，薄荷得知道还剩几点） ----
+    if (st.hubActive) L.push(`行动点：剩 ${st.ap} / ${st.apMax || CONFIG.actionPoints}（每项调查消耗 1 点）`);
+    if (st.goal) L.push(`阶段目标：${st.goal.title || ''}（进度 ${Math.round((Number(st.goal.progress) || 0) * 100)}%）`);
+
+    // ---- 地图：停在哪个区、今天哪些地点有安排 ----
+    const map = safe(() => {
+      const layer = document.querySelector('#hubLayer');
+      if (!layer || layer.hidden) return null;
+      const zone = (layer.querySelector('.map-tab.is-on') || {}).textContent || '学校';
+      const pins = [...layer.querySelectorAll('.map-pin.is-live')]
+        .map(b => (b.querySelector('.map-pin-t') || {}).textContent || b.dataset.place);
+      return { zone: zone.trim(), pins };
+    }, null);
+    if (map) {
+      L.push(`地图：当前在「${map.zone}」区；今天有安排的地点：${map.pins.length ? map.pins.join('、') : '（无）'}`);
+    }
 
     // ---- 剧情进度 ----
     const f = safe(() => eng.frame(), null);

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>数值系统与后续剧情改造方案（v0.7.0）</title>
+<style>
+:root{
+  --bg:#f6f7f9; --card:#ffffff; --ink:#1b2029; --ink2:#4a5262; --line:#e3e6ec;
+  --fill:#3d7fd9; --code:#eef1f6;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#12151b; --card:#191d25; --ink:#eceef2; --ink2:#aab2c0; --line:#2a303b; --code:#232833; }
+}
+*{box-sizing:border-box}
+body{
+  margin:0; padding:32px 16px 64px;
+  background:var(--bg); color:var(--ink);
+  font:16px/1.75 "MiSans","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+}
+main{max-width:920px;margin:0 auto;background:var(--card);border:1px solid var(--line);
+  border-radius:18px;padding:36px 40px;}
+h1{font-size:1.9rem;margin:0 0 8px;letter-spacing:.02em}
+h2{margin:36px 0 12px;font-size:1.3rem;padding-top:18px;border-top:1px solid var(--line)}
+h3{margin:24px 0 8px;font-size:1.08rem;color:var(--fill)}
+p{margin:10px 0}
+ul,ol{margin:10px 0;padding-left:1.4em}
+li{margin:4px 0}
+blockquote{margin:14px 0;padding:10px 14px;border-left:3px solid var(--fill);
+  background:var(--code);border-radius:0 10px 10px 0;color:var(--ink2)}
+hr{border:none;border-top:1px solid var(--line);margin:24px 0}
+code{background:var(--code);padding:1px 6px;border-radius:6px;font-size:.9em;
+  font-family:"Cascadia Mono",Consolas,monospace}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:.94rem}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--code);font-weight:600}
+tbody tr:nth-child(even){background:color-mix(in srgb,var(--code) 45%,transparent)}
+</style>
+</head>
+<body>
+<main>
+<h1>数值系统与后续剧情改造方案（v0.7.0）</h1>
+<blockquote>交付日期：2026-12-10<br />适用范围：《不属于我的周末》主线 ch0–ch6、支线 side1–side5<br />本文只写「已经落地的」与「接下来要补的」，不含具体台词。</blockquote>
+<hr />
+<h2>一、这一版已经落地的</h2>
+<h3>1.1 主角六维（<code>scripts/core/stats.js</code>）</h3>
+<p>数值只描述主角林知序自己，全部长在本作已有的机制上：</p>
+<table><thead><tr><th>项</th><th>类型</th><th>怎么来</th><th>含义</th></tr></thead><tbody><tr><td>证据</td><td>派生</td><td>关键材料 5 份占 70% + 材料总量占 30%（满分线 8 份）</td><td>手里的材料能不能撑住你要说的那句话</td></tr><tr><td>核实</td><td>派生</td><td>按材料核实状态加权：已核实 1 / 有印证 0.75 / 待核实 0.35 / 单方陈述 0.2 / 矛盾 0（满分线 4 分）</td><td>材料里有多少站得住</td></tr><tr><td>记录</td><td>累积</td><td>剧情 <code>self</code> 节点与选项决策</td><td>留下了多少书面痕迹</td></tr><tr><td>分寸</td><td>累积</td><td>同上</td><td>话有没有说满、有没有碰别人的私事</td></tr><tr><td>压力</td><td>累积（反向）</td><td>同上</td><td>自己身上的压力，刻度是 稳 / 常 / 紧 / 绷</td></tr><tr><td>立场</td><td>累积</td><td>同上</td><td>有多清楚自己站哪边</td></tr></tbody></table>
+<ul><li>派生量<strong>不接受剧情写入</strong>：想涨证据与核实，只能去拿材料、做核实。</li><li>累积量统一走 <code>stats.add()</code>，夹取 0–100，广播给界面。</li><li>存储字段是 <code>state.self</code>；<code>state.stats</code> 仍是<strong>人物的隐藏状态</strong>，两者不再混写（v0.7.0 修掉的 bug）。</li></ul>
+<h3>1.2 人物关系仍然不显示数字</h3>
+<p>故事设计文档第七节是红线：隐藏状态不向玩家显示数值。关系卡只给<strong>立场短词 + 信任质性描述</strong>（「客气，但留着距离」），完整描述在 title 与人物档案里。</p>
+<h3>1.3 决策表（<code>scripts/core/decisions.js</code>）</h3>
+<p>选项原话 → 标记 + 主角数值，按「章节 id + 选项文本」精确匹配。</p>
+<ul><li>章节数据由 docx 自动生成，手改会被覆盖，所以判定信号放在引擎侧的表里。</li><li>覆盖 ch3 / ch4 / ch5 / ch6 共 58 个选项，一句不漏（<code>tools/test-endings.mjs</code> 会校验）。</li><li>引擎在玩家做出选择的那一刻写入，所以数值界面会立刻跟着动。</li></ul>
+<h3>1.4 结局判定（<code>scripts/core/judge.js</code>）</h3>
+<p>第六章那张「结局判定表」在 docx 转剧情时<strong>条件列整列丢失</strong>，只剩八行没有条件的跳转，结果无论玩家做过什么都跳进第一行（集体行动）。v0.7.0 把条件补回来：</p>
+<table><thead><tr><th>顺序</th><th>结局</th><th>条件（第一条成立即命中）</th></tr></thead><tbody><tr><td>1</td><td>一起签的那张纸</td><td>第四章提议一起去找老师 + 第六章真的在群里开了口</td></tr><tr><td>2</td><td>一个人的材料</td><td>正式反映 + 当众把话说完 + 实名 + 没有人一起</td></tr><tr><td>3</td><td>各退一步</td><td>走了面谈，但没谈到人（沈予安信任 &lt; 50）或那天没去学校</td></tr><tr><td>4</td><td>两周之后</td><td>正式反映 + 真的交了材料 + 关键材料 ≥ 4 + 记录 ≥ 30</td></tr><tr><td>5</td><td>已收悉</td><td>反映了、也立案了，但材料或记录撑不住（隐藏结局除外）</td></tr><tr><td>6</td><td>把话说清楚</td><td>面谈 + 沈予安信任 ≥ 50 + 那天去了学校</td></tr><tr><td>7</td><td>把名字留给自己</td><td>正式反映 + 先查政策 + 不留名 + 关键材料 ≥ 4 + 分寸 ≥ 60 + 整理材料 + 不碰隐私 + 不当法官</td></tr><tr><td>8</td><td>第二个学期</td><td>以上都不成立</td></tr></tbody></table>
+<ul><li>剧情里的判定节点换成 <code>{ t: 'judge' }</code>，条件在 <code>judge.js</code>，重新生成剧情也不会再丢。</li><li><code>tools/build-chapters.mjs</code> 已加保护：连续指向 <code>e_</code> 的 goto 自动折叠成 judge 节点。</li></ul>
+<h3>1.5 章节间主界面（Home Hub）</h3>
+<p>以前只有界面、没有接线。v0.7.0 接上了：每章总结之后先进主界面，左边看材料 / 人物 / 时间轴 / 存档，右边决定「继续旅程」（进下一章）或「开始新学期」。</p>
+<hr />
+<h2>二、已知的剧情缺口（必须补，否则数值是空转的）</h2>
+<table><thead><tr><th>缺口</th><th>现状</th><th>影响</th></tr></thead><tbody><tr><td>材料只发 5 份</td><td>剧情实际发放 M203 / M305 / M404 / M502 / M504；正文与隐藏结局却提到「十五条材料」、M301–M304、M401–M403、M501</td><td>证据与核实永远到不了满值；隐藏结局文案与实际不符</td></tr><tr><td>人物数值只有沈予安</td><td>ch1 / ch2 / ch4 / ch5 各有一个 <code>shen +6</code> 的 stat 节点，周予晴、陈老师、罗一舟、何雨全无</td><td>关系卡里除沈予安外都是初始值；和解结局只能靠沈予安一条线</td></tr><tr><td>调查中枢是空的</td><td>所有章节 <code>hubActions</code> 为 0，行动点条会显示但没有任何行动可做</td><td>「行动点」「阶段目标」是空壳</td></tr><tr><td>条件分支几乎没有</td><td>只有 ch2 一个 <code>if</code> 节点</td><td>选择只改数值，不改剧情走向</td></tr><tr><td>支线与主线数值未打通</td><td>支线材料会进同一套证据 / 核实，但支线结果不影响主线数值</td><td>支线白打</td></tr><tr><td>隐藏结局的成就标记靠剧情写死</td><td><code>ACH_NO_PRIVATE_DATA</code> / <code>ACH_NOT_A_VERDICT</code> 由剧情节点直接置位</td><td>玩家做了对应的事也未必拿到</td></tr></tbody></table>
+<hr />
+<h2>三、改造方案（分四步）</h2>
+<h3>第一步：把内容补齐（不改玩法，只补数据）</h3>
+<ol><li><strong>材料</strong>：把 M301–M304、M401–M403、M501 补进 <code>scripts/data/materials.js</code>（来源、时间、能说明什么、不能证明什么、核实状态、关联问题），并在对应章节加 <code>mat</code> 节点；隐藏结局文案里的「十五条」按实际数量改。</li><li><strong>人物数值</strong>：在 ch3–ch5 的关键对话后补 <code>stat</code> 节点（周予晴、陈老师、罗一舟、何雨），幅度控制在 ±4~8，避免一条线刷满。</li><li><strong>成就标记</strong>：把 <code>ACH_*</code> 从「剧情写死」改成「由玩家的行为决定」——例如 <code>ACH_NO_PRIVATE_DATA</code> 应当由「有没有选录音 / 有没有公开别人的私事」决定。</li></ol>
+<h3>第二步：让数值真正决定结局</h3>
+<p>现状是「标记为主、数值为辅」。目标是把八个结局改成「数值为主、标记为辅」，建议阈值：</p>
+<table><thead><tr><th>结局</th><th>主数值条件</th><th>辅助条件</th></tr></thead><tbody><tr><td>一起签的那张纸</td><td>立场 ≥ 60</td><td>第四章选联合 + 第六章在群里开口</td></tr><tr><td>一个人的材料</td><td>立场 ≥ 60 且 压力 ≥ 65</td><td>正式反映 + 实名</td></tr><tr><td>各退一步</td><td>分寸 ≥ 55 且 压力 ≤ 55</td><td>走面谈路线</td></tr><tr><td>两周之后</td><td>证据 ≥ 75 且 核实 ≥ 70 且 记录 ≥ 40</td><td>正式反映 + 交材料</td></tr><tr><td>已收悉</td><td>记录 ≥ 25 且（证据 &lt; 75 或 核实 &lt; 70）</td><td>正式反映</td></tr><tr><td>把话说清楚</td><td>分寸 ≥ 60 且 沈予安信任 ≥ 55</td><td>面谈 + 那天去了学校</td></tr><tr><td>把名字留给自己</td><td>证据 ≥ 85 且 核实 ≥ 85 且 分寸 ≥ 70 且 压力 ≤ 50</td><td>正式反映 + 匿名 + 只写已核实</td></tr><tr><td>第二个学期</td><td>以上都不成立</td><td>—</td></tr></tbody></table>
+<p>配套规则：</p>
+<ul><li>每章结束给一次「数值结算」，让玩家看见这一章的选择把自己推向了哪边。</li><li>压力超过 75 时，在剧情里给一次「撑不住」的分支（不是惩罚，是另一种结局入口）。</li><li>所有阈值改动后必须跑 <code>node tools/test-endings.mjs</code>，确保八个结局都可达。</li></ul>
+<h3>第三步：把调查中枢接回来</h3>
+<ol><li>每章 6–8 个调查行动，行动点 4–6 点，行动要能拿到材料或改变人物状态。</li><li><code>state.goal</code> 作为阶段目标卡的数据源：每章进入时写入「这一章要弄清什么」。</li><li>调查行动同时是数值的主要来源：查材料涨证据、交叉核实涨核实、留书面记录涨记录、逼问涨压力。</li></ol>
+<h3>第四步：支线与主线联动</h3>
+<ol><li>支线结果写进主线数值：查清批次 → 分寸 +；只走流程 → 记录 +、核实 −。</li><li>支线的「方法」带进主线：尾声里那三个词（来源、批次、处理）在主线里作为一次核实的加成。</li><li>支线不改变主线结局的判定顺序，只改数值，避免「必须先打支线」。</li></ol>
+<hr />
+<h2>四、工具与校验</h2>
+<table><thead><tr><th>命令</th><th>作用</th></tr></thead><tbody><tr><td><code>node tools/validate.mjs</code></td><td>剧情结构校验（节点类型、标签、素材 id）</td></tr><tr><td><code>node tools/test-endings.mjs</code></td><td>八个结局可达性 + 决策表与剧情一致性</td></tr><tr><td><code>node tools/_audit-fake2.mjs</code></td><td>找出「界面上有、代码里没人接」的控件</td></tr><tr><td><code>node build/make-www.mjs</code></td><td>生成网页产物</td></tr><tr><td><code>node tools/pack-www.mjs</code></td><td>打成加密包 <code>build/pkg/www.pkg</code></td></tr><tr><td><code>bash build/build-exe.sh</code></td><td>打包 Windows 便携版</td></tr></tbody></table>
+<hr />
+<h2>五、红线（改剧情时别踩）</h2>
+<ol><li><strong>不写坏人</strong>：没有任何角色靠恶意推动这件事，问题在制度本身。</li><li><strong>不写「真相大白」</strong>：没有幕后主使，也没有惩罚，上限是「改了一条工作方法」。</li><li><strong>证据与线索分开</strong>：能写进材料的只有证据；听来的只能用来找证据。</li><li><strong>不曝光私人信息</strong>：材料与剧情都不出现真实个人信息；录音、拍照片这类行为要在数值上付出分寸代价。</li><li><strong>人物隐藏数值不显示</strong>：界面只给质性描述。</li><li><strong>数值不许刷</strong>：单项上限 100，派生量不接受剧情写入。</li></ol>
+</main>
+</body>
+</html>

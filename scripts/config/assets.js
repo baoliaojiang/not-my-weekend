@@ -49,7 +49,11 @@ export const BACKGROUNDS = {
   streetDay:      { src: 'assets/backgrounds/bg_street_day.webp',      label: '白天的街' },
   // —— 第四批：专用地点（由同类底图分级而来，避免食堂/保健室借教室的图）
   canteen:        { src: 'assets/backgrounds/bg_canteen.webp',         label: '食堂' },
-  infirmary:      { src: 'assets/backgrounds/bg_infirmary.webp',       label: '保健室' }
+  infirmary:      { src: 'assets/backgrounds/bg_infirmary.webp',       label: '保健室' },
+  // —— 场景界面专用：展示主角的 CG（按主角性别各一张）
+  // 段落间界面与调查中枢在场时铺这张图：一张固定的图，上面叠界面。
+  sceneMale:      { src: 'assets/backgrounds/bg_scene_male.webp',      label: '主角' },
+  sceneFemale:    { src: 'assets/backgrounds/bg_scene_female.webp',    label: '主角' }
 };
 
 /* 主角立绘按性别分两套。
@@ -127,6 +131,10 @@ export function getProtagonist() { return protagonistGender; }
 /** 主角立绘的实际资源 id */
 export function playerSpriteId() {
   return protagonistGender === 'female' ? 'linF' : 'linM';
+}
+/** 场景界面那张主角 CG 的背景 id */
+export function playerSceneBgId() {
+  return protagonistGender === 'female' ? 'sceneFemale' : 'sceneMale';
 }
 
 /** 解析素材 ID → URL；找不到时返回 null（由调用方走占位逻辑） */

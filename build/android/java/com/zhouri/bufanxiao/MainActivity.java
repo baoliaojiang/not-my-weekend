@@ -65,6 +65,19 @@ public class MainActivity extends Activity {
             getWindow().setNavigationBarColor(Color.BLACK);
         }
 
+        /* 刘海 / 挖孔 / 水滴屏：让窗口铺到整个屏幕（含被遮挡的那条），
+           再由网页按安全区自己避让。
+           不设这一条的话，系统会把窗口缩到刘海以内 —— 画面四周多出一圈黑边，
+           而且 WebView 拿到的 env(safe-area-inset-*) 永远是 0，
+           网页想避让也无从下手。
+           SHORT_EDGES：横屏时刘海在左右两条短边上，内容铺过去。 */
+        if (Build.VERSION.SDK_INT >= 28) {
+            WindowManager.LayoutParams lp = getWindow().getAttributes();
+            lp.layoutInDisplayCutoutMode =
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(lp);
+        }
+
         // 先把容器铺好：即使 WebView 初始化失败，也能把错误画在屏幕上，而不是直接闪退
         FrameLayout root = new FrameLayout(this);
         rootView = root;
@@ -119,11 +132,15 @@ public class MainActivity extends Activity {
             }
         });
 
-        /* 软键盘高度上报。
-           沉浸式全屏 + adjustNothing 的组合下，系统不会给窗口留键盘的位置，
+        /* 窗口 insets 上报：软键盘高度 + 刘海/挖孔/水滴的安全区。
+
+           软键盘：沉浸式全屏 + adjustNothing 的组合下，系统不会给窗口留键盘的位置，
            键盘就盖在网页下半截上——横屏时对话框那一半正好被压住，
-           于是"点输入框打不了字"。
-           这里监听根视图的 inset，把键盘高度告诉网页，让网页把输入区顶上去。 */
+           于是"点输入框打不了字"。这里把键盘高度告诉网页，让网页把输入区顶上去。
+
+           安全区：安卓 WebView 的 env(safe-area-inset-*) 一直是 0，
+           网页不知道刘海在哪。这里读 DisplayCutout，把四条边换算成 CSS 像素
+           报给网页，网页写进 --safe-* 变量后再避让。 */
         web.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
             @Override
             public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
@@ -142,10 +159,29 @@ public class MainActivity extends Activity {
                     if (ime < 0) ime = 0;
                 }
                 final int kb = ime;
+
+                /* 刘海 / 挖孔 / 水滴：读 DisplayCutout 的四条安全边。
+                   物理像素要除以 density 换成 CSS 像素，网页拿到的才是它自己的坐标系。 */
+                int st = 0, sr = 0, sb = 0, sl = 0;
+                if (Build.VERSION.SDK_INT >= 28) {
+                    android.view.DisplayCutout cut = insets.getDisplayCutout();
+                    if (cut != null) {
+                        float d = getResources().getDisplayMetrics().density;
+                        if (d <= 0f) d = 1f;
+                        st = Math.round(cut.getSafeInsetTop() / d);
+                        sr = Math.round(cut.getSafeInsetRight() / d);
+                        sb = Math.round(cut.getSafeInsetBottom() / d);
+                        sl = Math.round(cut.getSafeInsetLeft() / d);
+                    }
+                }
+                final int fSt = st, fSr = sr, fSb = sb, fSl = sl;
+
                 web.post(new Runnable() {
                     @Override
                     public void run() {
                         callWeb("window.__ZB_ime && window.__ZB_ime(" + kb + ")");
+                        callWeb("window.__ZB_safe && window.__ZB_safe("
+                                + fSt + "," + fSr + "," + fSb + "," + fSl + ")");
                     }
                 });
                 return insets;

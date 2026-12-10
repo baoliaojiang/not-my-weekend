@@ -1,6 +1,6 @@
 {
   "name": "zhoubu-bufanxiao",
-  "version": "0.5.1",
+  "version": "0.7.1",
   "private": true,
   "type": "module",
   "dependencies": {
@@ -23,5 +23,9 @@
     "story:md": "node tools/story-md.mjs export",
     "story:md:import": "node tools/story-md.mjs import",
     "story:md:verify": "node tools/story-md.mjs verify"
+  },
+  "devDependencies": {
+    "electron": "^33.4.11",
+    "puppeteer-core": "^26.1.0"
   }
 }

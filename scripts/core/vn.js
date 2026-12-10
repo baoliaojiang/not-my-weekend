@@ -16,7 +16,29 @@ import {
   addMaterial, setFlag, getFlag, addStat, recordChoice, spendAP
 } from './state.js';
 import { CHARACTERS } from '../data/characters.js';
+import { stats } from './stats.js';
+import { applyDecision } from './decisions.js';
+import { decideEnding } from './judge.js';
 import { aiComplete, buildGovPrompt, toParagraphs, aiConfigured, AI_SYSTEM } from './ai.js';
+import { toggleClean } from '../ui/cleanmode.js';
+
+/* 拿材料统一走这里：材料一变，「证据 / 核实」两项派生量要跟着重算 */
+function gainMaterial(state, id) {
+  const added = addMaterial(state, id);
+  if (added) stats.sync(state);
+  return added;
+}
+
+/* 主角自身数值（记录 / 分寸 / 压力 / 立场）。
+   证据与核实是派生量，这里写了也没用 —— 想涨只能去拿材料、去做核实。 */
+const SELF_KEYS = ['record', 'tact', 'pressure', 'stance'];
+function applySelf(state, node) {
+  let touched = false;
+  for (const k of SELF_KEYS) {
+    if (typeof node[k] === 'number') { stats.add(k, node[k], node.src || 'story'); touched = true; }
+  }
+  return touched;
+}
 
 /* 跳过时会停下来的节点：这些地方必须由玩家本人来做，
    引擎不替他选、不替他答、不替他打电话。 */
@@ -72,12 +94,46 @@ export class Engine {
     });
 
     document.addEventListener('keydown', (e) => {
+      /* 选项在场时数字键 1–9 直接选 —— 选项左侧那枚角标写的就是这个键。
+         这一段必须放在 blocked 守卫前面：选项在场时引擎本来就是 blocked。 */
+      const cl = this.ctx.ui.root.querySelector('#choiceLayer');
+      if (cl && !cl.hidden) {
+        const m = /^(?:Digit|Numpad)([1-9])$/.exec(e.code || '');
+        if (m) {
+          const b = cl.querySelectorAll('.choice-item')[Number(m[1]) - 1];
+          if (b && !b.disabled) { e.preventDefault(); b.click(); }
+          return;
+        }
+      }
       if (this.paused || this.blocked) return;
       if (document.querySelector('#panelLayer:not([hidden])')) return;
+      if (document.querySelector('#logLayer:not([hidden])')) return;
       if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); this.onTap(); }
       if (e.code === 'ControlLeft' || e.code === 'ControlRight') { if (!e.repeat) this.toggleSkip(); }
-      if (e.code === 'KeyA') this.toggleAuto();
-      if (e.code === 'Escape') this.ctx.ui.toggleMenu();
+      /* 顶栏右上角那排键位（角标上写的字）：
+         E 自动 · Tab 隐藏界面 · C 历史 · Esc 设置 · R 跳过 · M 菜单 */
+      if (e.code === 'KeyA' || e.code === 'KeyE') this.toggleAuto();
+      if (e.code === 'KeyR') this.toggleSkip();
+      if (e.code === 'KeyC') this.ctx.ui.openLog(this.ctx.state.log || []);
+      if (e.code === 'Escape') this.ctx.ui.closeLog();
+      if (e.code === 'KeyM') this.ctx.ui.toggleMenu();
+      if (e.code === 'Escape') this.ctx.ui.openSettings();
+      if (e.code === 'Tab' && !e.repeat) { e.preventDefault(); toggleClean(); }
+      /* 场景界面左下 / 右下那两枚键位（角标上写的字）：
+         G 行动 · B 材料。只在场景界面在场时生效，剧情里按了不该乱弹。 */
+      if (e.code === 'KeyG' || e.code === 'KeyB') {
+        const stats = document.querySelector('#statsUI');
+        if (stats && !stats.hidden) {
+          const id = e.code === 'KeyG' ? '#actFab' : '#packFab';
+          const b = stats.querySelector(id);
+          if (b && b.offsetParent !== null) { e.preventDefault(); b.click(); }
+        }
+      }
+      /* 场景界面右下角那枚手机入口（角标 P） */
+      if (e.code === 'KeyP') {
+        const b = document.querySelector('#scenePhone');
+        if (b && b.offsetParent !== null) { e.preventDefault(); b.click(); }
+      }
     });
   }
 
@@ -352,7 +408,7 @@ export class Engine {
 
       /* ---------- 数据副作用 ---------- */
       case 'mat': {
-        const added = addMaterial(state, node.id);
+        const added = gainMaterial(state, node.id);
         if (!added) {
           markRead(key);
           if (this.shouldInstantStep()) return this.scheduleNext();
@@ -377,6 +433,19 @@ export class Engine {
         return;
       }
 
+      /* ---------- 阶段目标（右上角那张卡） ---------- */
+      case 'goal': {
+        state.goal = {
+          title: node.title || '',
+          progress: node.progress === undefined ? 0 : Number(node.progress) || 0,
+          note: node.note || ''
+        };
+        if (this.ctx.onGoalChanged) this.ctx.onGoalChanged();
+        markRead(key);
+        if (node.hint) ui.toast(node.hint);
+        return this.next();
+      }
+
       case 'flag':
         setFlag(state, node.key, node.value === undefined ? true : node.value);
         markRead(key);
@@ -386,6 +455,15 @@ export class Engine {
         addStat(state, node.who, {
           trust: node.trust, pressure: node.pressure, stance: node.stance
         });
+        if (this.ctx.onStatsChanged) this.ctx.onStatsChanged();
+        if (node.hint) ui.toast(node.hint);
+        markRead(key);
+        if (this.shouldInstantStep()) return this.scheduleNext();
+        return this.next();
+      }
+
+      case 'self': {
+        applySelf(state, node);
         if (node.hint) ui.toast(node.hint);
         markRead(key);
         if (this.shouldInstantStep()) return this.scheduleNext();
@@ -477,7 +555,7 @@ export class Engine {
             if (node.flag) setFlag(state, node.flag, true);
             if (res.right === res.total && node.perfect) setFlag(state, node.perfect, true);
             if (node.mat) {
-              const added = addMaterial(state, node.mat);
+              const added = gainMaterial(state, node.mat);
               if (added) {
                 const mat = ui.getMaterial(node.mat);
                 ui.toast(`已收入材料：${mat ? mat.title : node.mat}`, 1800);
@@ -511,6 +589,7 @@ export class Engine {
               kind: node.kind || 'school',
               types: r.types || [],
               desc: r.desc || '',
+              name: r.name || '',
               claims: r.claims || [],
               amount: r.amount || 0,
               evidence: !!r.evidence,
@@ -520,7 +599,7 @@ export class Engine {
             if (r.evidence) setFlag(state, 'gov_evidence');
             if ((r.claims || []).includes('refund')) setFlag(state, 'gov_claim_refund');
             if (node.mat) {
-              const added = addMaterial(state, node.mat);
+              const added = gainMaterial(state, node.mat);
               if (added) {
                 const mat = ui.getMaterial(node.mat);
                 ui.toast(`已收入材料：${mat ? mat.title : node.mat}`, 1800);
@@ -545,7 +624,7 @@ export class Engine {
           ((res && res.flags) || []).forEach(k => setFlag(state, k));
           if (node.flag) setFlag(state, node.flag, true);
           if (node.mat) {
-            const added = addMaterial(state, node.mat);
+            const added = gainMaterial(state, node.mat);
             if (added) {
               const mat = ui.getMaterial(node.mat);
               ui.toast(`已收入材料：${mat ? mat.title : node.mat}`, 1800);
@@ -630,12 +709,44 @@ export class Engine {
         return this.run();
       }
 
+      /* ---------- 结局判定 ----------
+         { t:'judge' }：按 core/judge.js 算出结局，跳到 e_<id>。
+         第六章那张判定表在 docx 转换时丢了条件，现在由这个节点补上。 */
+      case 'judge': {
+        let id = null;
+        try { id = decideEnding(state); } catch (e) { console.warn('[vn] 结局判定出错', e); }
+        if (!id) return this.next();
+        const target = this.findLabel('e_' + id);
+        if (target === undefined) {
+          console.warn('[vn] 未找到结局标签', 'e_' + id);
+          return this.next();
+        }
+        markRead(key);
+        f.i = target;
+        return this.run();
+      }
+
       /* ---------- 结局标记 ---------- */
       case 'ending':
         state.ending = node.id || null;
         state.flags[`ending_${node.id}`] = true;
         markRead(key);
         return this.next();
+
+      /* ---------- 段落间场景界面 ----------
+         { t:'rest', chip:'…', go:'继续' }
+         停在这里：先自动存档，再等玩家点「继续」。跳过模式也必须停。 */
+      case 'rest': {
+        markRead(key);
+        this.stopAllModes();
+        this.blocked = true;
+        if (this.ctx.onRest) { try { this.ctx.onRest(); } catch (e) { /* 存档失败不挡流程 */ } }
+        ui.openRest({ chip: node.chip, go: node.go || '继续' }, () => {
+          this.blocked = false;
+          this.next();
+        });
+        return;
+      }
 
       case 'end':
         markRead(key);
@@ -673,7 +784,7 @@ export class Engine {
     ui.openGovProgress(data, () => {
       this.blocked = false;
       if (node.mat) {
-        const added = addMaterial(state, node.mat);
+        const added = gainMaterial(state, node.mat);
         if (added) {
           const mat = ui.getMaterial(node.mat);
           ui.toast(`已收入材料：${mat ? mat.title : node.mat}`, 1800);
@@ -723,7 +834,7 @@ export class Engine {
       const n = f.nodes[f.i + k];
       if (!n) return false;
       if (n.t === 'chatmsg' || n.t === 'chatreply' || n.t === 'phone') return true;
-      if (n.t === 'label' || n.t === 'flag' || n.t === 'stat' || n.t === 'note'
+      if (n.t === 'label' || n.t === 'flag' || n.t === 'stat' || n.t === 'self' || n.t === 'judge' || n.t === 'note'
         || n.t === 'mat' || n.t === 'wait' || n.t === 'sfx') continue;
       return false;
     }
@@ -732,9 +843,13 @@ export class Engine {
 
   applyEffects(list) {    const { state, ui } = this.ctx;
     (list || []).forEach(e => {
-      if (e.mat) { if (addMaterial(state, e.mat)) ui.toast(`获得材料：${e.mat}`); }
+      if (e.mat) { if (gainMaterial(state, e.mat)) ui.toast(`获得材料：${e.mat}`); }
       if (e.flag) setFlag(state, e.flag, e.value === undefined ? true : e.value);
-      if (e.stat) addStat(state, e.stat, { trust: e.trust, pressure: e.pressure, stance: e.stance });
+      if (e.stat) {
+        addStat(state, e.stat, { trust: e.trust, pressure: e.pressure, stance: e.stance });
+        if (this.ctx.onStatsChanged) this.ctx.onStatsChanged();
+      }
+      if (e.self) applySelf(state, e.self);
       if (e.note) state.notes.push(e.note);
     });
   }
@@ -1112,9 +1227,26 @@ export class Engine {
           }
           break;
         case 'flag': setFlag(state, n.key, n.value === undefined ? true : n.value); break;
-        case 'stat': addStat(state, n.who, { trust: n.trust, pressure: n.pressure, stance: n.stance }); break;
+        case 'stat':
+          addStat(state, n.who, { trust: n.trust, pressure: n.pressure, stance: n.stance });
+          if (this.ctx.onStatsChanged) this.ctx.onStatsChanged();
+          break;
+        case 'self': applySelf(state, n); break;
+        case 'rest': {
+          /* 跳过不能替你跨过段落间界面 */
+          if (this.ctx.onRest) { try { this.ctx.onRest(); } catch (e) { /* ignore */ } }
+          ui.openRest({ chip: n.chip, go: n.go || '继续' }, () => { this.blocked = false; this.next(); });
+          return;
+        }
+        case 'judge': {
+          let id = null;
+          try { id = decideEnding(state); } catch (e) { /* 判不出来就顺序往下 */ }
+          const t = id ? this.findLabel('e_' + id) : undefined;
+          if (t !== undefined) { i = t; continue; }
+          break;
+        }
         case 'note': if (n.text && !state.notes.includes(n.text)) state.notes.push(n.text); break;
-        case 'mat': if (addMaterial(state, n.id)) collected++; break;
+        case 'mat': if (gainMaterial(state, n.id)) collected++; break;
         case 'chatmsg':
           // 跳过期间消息照样落到存档里，但不再把手机翻出来
           if (n.thread && n.text) {
@@ -1208,8 +1340,14 @@ export class Engine {
         a: opt.text,
         ts: Date.now()
       });
+      /* 选中的那条也进历史，标成 choice —— 剧情回顾里它要单独描边 */
+      this.ctx.state.log = this.ctx.state.log || [];
+      this.ctx.state.log.push({ who: '你', text: opt.text, kind: 'choice' });
+      if (this.ctx.state.log.length > 240) this.ctx.state.log.splice(0, this.ctx.state.log.length - 240);
       if (opt.effects) this.applyEffects(opt.effects);
       if (opt.flag) setFlag(state, opt.flag, true);
+      /* 选项原话 → 标记 + 主角数值（core/decisions.js） */
+      applyDecision(state, this.chapter.id, opt.text, (k, v, src) => stats.add(k, v, src));
 
       if (opt.goto) {
         const target = this.findLabel(opt.goto);

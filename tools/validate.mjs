@@ -32,7 +32,8 @@ const VALID_TYPES = new Set([
   'bg', 'music', 'sfx', 'show', 'hide', 'say', 'narr', 'choice', 'mat',
   'flag', 'stat', 'note', 'chatmsg', 'phone', 'chatreply', 'hub', 'label',
   'goto', 'wait', 'unlock', 'end', 'branch', 'ending', 'if',
-  'govform', 'govprogress', 'hotline', 'quiz', 'card', 'ask'
+  'govform', 'govprogress', 'hotline', 'quiz', 'card', 'ask',
+  'self', 'judge', 'rest', 'goal'
 ]);
 
 const KNOWN_WHO = Object.keys(CHARACTERS);
@@ -111,6 +112,12 @@ function checkNodes(chapter, nodes, scope) {
       if (n.mat && !MATERIALS[n.mat]) err(chapter.id, where, `材料 id 不存在: ${n.mat}`);
     }
     if (n.t === 'branch' && typeof n.decide !== 'function') err(chapter.id, where, 'branch 缺少 decide 函数');
+    // judge 节点按 core/judge.js 跳到 e_<结局 id>，检查八个结局标签都在
+    if (n.t === 'judge') {
+      DEFAULT_OUTCOMES.forEach(e => {
+        if (!mainLabels.has('e_' + e)) err(chapter.id, where, `judge 结局标签缺失: e_${e}`);
+      });
+    }
     if (n.t === 'branch' && n.prefix) {
       // branch 会跳转到 prefix+结局 id，检查这些标签是否都存在
       const outcomes = Array.isArray(n.outcomes) ? n.outcomes : DEFAULT_OUTCOMES;
@@ -151,6 +158,7 @@ function checkNodes(chapter, nodes, scope) {
       (Array.isArray(n.outcomes) ? n.outcomes : DEFAULT_OUTCOMES)
         .forEach(e => used.add(n.prefix + e));
     }
+    if (n.t === 'judge') DEFAULT_OUTCOMES.forEach(e => used.add('e_' + e));
     if (n.t === 'if') {
       if (n.then) used.add(n.then);
       if (n.else) used.add(n.else);

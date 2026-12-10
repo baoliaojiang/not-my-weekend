@@ -1,0 +1,245 @@
+/* =========================================================
+   玻璃材质 · 只有五种，全部在这里定义
+   ---------------------------------------------------------
+   界面文件里不许再出现 backdrop-filter / blur。
+   想要玻璃就挂类，材质只有这一份定义。
+
+   五种材质，对应 glisse 的 variant：
+     .g        regular —— 磨砂，上的字读得清。默认用这个。
+     .g-clear  clear   —— 压在图片上，让画面透出来。只放粗体大字。
+     .g-inner  内层    —— 比外层薄一档，给玻璃里的次级控件。
+     .g-filled filled  —— 主行动。实底强调色，整个界面只该有一个。
+     .g-float  浮层    —— 在 .g 之上加阴影。只给弹层、对话框、Toast。
+   另有 .flat：内容层，纯平，不玻璃。
+
+   玻璃必须有背板才成立 —— 场景图（.bg-layer）与标题页背景
+   （.title-bg）就是背板。纯色平底上不做玻璃。
+   ========================================================= */
+
+/* —— 基础：regular ——
+   四层叠起来才叫液态玻璃：
+     1. 底色      薄薄一层深色，只负责让字读得清
+     2. sheen     斜向高光渐变，光从左上打下来
+     3. 背板滤镜  磨砂 + 提饱和 + 提亮，背后的画面更鲜、更亮一档
+     4. 边缘折射  顶缘一条亮线 + 四周一圈极淡的内描边 */
+.g{
+  background:var(--lg-sheen), var(--lg-glass);
+  border:1px solid var(--lg-line);
+  -webkit-backdrop-filter:blur(calc(var(--lg-blur) * var(--lg-blur-k, 1))) saturate(var(--lg-sat)) brightness(var(--lg-bright));
+  backdrop-filter:blur(calc(var(--lg-blur) * var(--lg-blur-k, 1))) saturate(var(--lg-sat)) brightness(var(--lg-bright));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,calc(var(--lg-rim) * .42)),
+             inset 0 0 0 .5px rgba(255,255,255,.07);
+}
+
+/* —— clear：压在图片上 —— */
+.g-clear{
+  background:var(--lg-sheen), var(--lg-glass-clear);
+  border:1px solid rgba(255,255,255,.16);
+  -webkit-backdrop-filter:blur(calc(var(--lg-blur) * var(--lg-blur-k, 1) * .5)) saturate(var(--lg-sat)) brightness(var(--lg-bright));
+  backdrop-filter:blur(calc(var(--lg-blur) * var(--lg-blur-k, 1) * .5)) saturate(var(--lg-sat)) brightness(var(--lg-bright));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,calc(var(--lg-rim) * .5)),
+             inset 0 0 0 .5px rgba(255,255,255,.08);
+}
+
+/* —— 内层：薄一档 —— */
+.g-inner{
+  background:var(--lg-glass-inner);
+  border:1px solid var(--lg-line);
+  -webkit-backdrop-filter:blur(calc(var(--lg-blur-inner) * var(--lg-blur-k, 1))) saturate(var(--lg-sat));
+  backdrop-filter:blur(calc(var(--lg-blur-inner) * var(--lg-blur-k, 1))) saturate(var(--lg-sat));
+}
+
+/* —— filled：主行动 —— */
+.g-filled{
+  background:var(--lg-fill);
+  border:1px solid transparent;
+  color:var(--lg-on);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28);
+}
+
+/* —— float：浮层阴影 —— */
+.g-float{ box-shadow:var(--shadow-float); }
+
+/* —— 内容层：纯平 —— */
+.flat{
+  background:var(--flat);
+  border:1px solid var(--flat-line);
+  box-shadow:none;
+}
+
+/* ---------------------------------------------------------
+   通透模式关闭：同一套玻璃，更实、更暗
+   ---------------------------------------------------------
+   关闭不是「把玻璃删掉」，那会变成另一套设计语言。
+   它是同一块玻璃的实心版本：几乎不透明、磨砂很浅、边缘光收起来。
+   布局、圆角、层级一行不动 —— 只有通透度差一大档。
+
+   通透开：玻璃薄，背景图透出来，磨砂重，边缘光强
+   通透关：玻璃厚，几乎看不到底下的画面，只留一点磨砂
+   --------------------------------------------------------- */
+body:not(.glass) .g,
+body:not(.glass) .g-clear{
+  background:var(--lg-glass-off);
+  border-color:var(--lg-line-off);
+  -webkit-backdrop-filter:blur(var(--lg-blur-off)) saturate(1.1);
+  backdrop-filter:blur(var(--lg-blur-off)) saturate(1.1);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,calc(var(--lg-rim-off) * .22));
+}
+body:not(.glass) .g-inner{
+  background:var(--lg-glass-off-inner);
+  border-color:var(--lg-line-off);
+  -webkit-backdrop-filter:blur(var(--lg-blur-off)) saturate(1.1);
+  backdrop-filter:blur(var(--lg-blur-off)) saturate(1.1);
+}
+/* 主行动在通透关闭时仍然是实底强调色 ——
+   上面 body:not(.glass) .g 的特异性比 .g-filled 高，会把它的底盖掉，
+   变成一块和次级按钮一样的深色，字也跟着看不清。这条把它钉回来。 */
+body:not(.glass) .g.g-filled,
+body:not(.glass) .g-filled{
+  background:var(--lg-fill);
+  border-color:transparent;
+  color:var(--lg-on);
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28);
+}
+
+/* 内容层：关闭时并进卡片里，只留一条分隔线 */
+body:not(.glass) .flat{
+  background:var(--lg-glass-off-inner);
+  border-color:var(--lg-line-off);
+}
+
+/* 浮层照旧有阴影 */
+body:not(.glass) .g-float{ box-shadow:var(--shadow-float); }
+
+/* 悬停与按下：提亮一档 */
+body:not(.glass) button.g:hover:not(:disabled),
+body:not(.glass) button.g-clear:hover:not(:disabled),
+body:not(.glass) button.g-inner:hover:not(:disabled),
+body:not(.glass) button.flat:hover:not(:disabled){
+  background:color-mix(in srgb, var(--lg-glass-off) 86%, white);
+}
+body:not(.glass) button.g-filled:hover:not(:disabled){
+  filter:brightness(1.06);
+}
+
+/* ---------------------------------------------------------
+   控件六态
+   ---------------------------------------------------------
+   Default / Hover / Active 下沉 / Disabled / Loading / Focus-visible。
+   严禁全局 outline:none —— 键盘用户要看得见焦点。 */
+.g,
+.g-clear,
+.g-filled,
+.g-inner,
+.flat{
+  transition:transform var(--dur-1) var(--ease-spring),
+             background var(--dur-1) var(--ease-out),
+             border-color var(--dur-1) var(--ease-out),
+             opacity var(--dur-1) var(--ease-out);
+}
+
+/* Hover：整条提亮一档，不加阴影、不加边框 */
+button.g:hover:not(:disabled),
+button.g-clear:hover:not(:disabled),
+button.flat:hover:not(:disabled){
+  background:color-mix(in srgb, var(--lg-glass) 86%, white);
+}
+button.g-inner:hover:not(:disabled){
+  background:color-mix(in srgb, var(--lg-glass-inner) 84%, white);
+}
+button.g-filled:hover:not(:disabled){
+  background:color-mix(in srgb, var(--lg-fill) 92%, white);
+}
+button.g-filled:hover:not(:disabled){ filter:brightness(1.04); }
+
+/* Active：下沉，过阻尼咬死，零回弹 */
+button.g:active:not(:disabled),
+button.g-clear:active:not(:disabled),
+button.g-filled:active:not(:disabled),
+button.g-inner:active:not(:disabled),
+button.flat:active:not(:disabled){ transform:scale(.975); }
+
+/* Disabled */
+button.g:disabled,
+button.g-clear:disabled,
+button.g-filled:disabled,
+button.flat:disabled{
+  opacity:.42;
+  cursor:default;
+  transform:none;
+  filter:none;
+}
+
+/* Focus-visible：键盘焦点 */
+button.g:focus-visible,
+button.g-clear:focus-visible,
+button.g-filled:focus-visible,
+button.g-inner:focus-visible,
+button.flat:focus-visible,
+a.g:focus-visible,
+a.flat:focus-visible{
+  outline:2px solid var(--accent);
+  outline-offset:2px;
+}
+
+/* Loading：按钮自己转圈，不接受按压 */
+button.is-busy{ pointer-events:none; }
+button.is-busy > *{ opacity:.35; }
+button.is-busy::after{
+  content:"";
+  position:absolute;
+  width:.9rem; height:.9rem;
+  border-radius:50%;
+  border:2px solid currentColor;
+  border-top-color:transparent;
+  animation:spin .7s linear infinite;
+}
+button.is-busy{ position:relative; }
+@keyframes spin{ to{ transform:rotate(360deg); } }
+body.motion-off button.is-busy::after{ animation:none; }
+
+/* ---------------------------------------------------------
+   输入框：聚焦不加 outline，改用双环咬合
+   --------------------------------------------------------- */
+input.g-inner:focus,
+textarea.g-inner:focus{
+  outline:none;
+  border-color:var(--accent);
+  box-shadow:0 0 0 1px var(--accent),
+             0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+
+/* =========================================================
+   透明度调高时的可读性兜底
+   ---------------------------------------------------------
+   设置里的「液态玻璃透明度」> 0 时，body 带上 .glass-loose：
+     · 玻璃底色有下限（main.js 里 --lg-alpha 最小 .35）
+     · 背板明暗跟着补对比：暗夜压暗、明亮提亮（--lg-bright）
+     · 模糊跟着加重（--lg-blur-k），背景细节少了字才读得清
+     · 这里再给玻璃上的字加一圈与底色同向的光晕，
+       暗夜是深色光晕托白字，明亮是浅色光晕托深字。
+   文字颜色本身不变：暗夜永远是浅色字，明亮永远是深色字。
+   ========================================================= */
+body.glass-loose{ --lg-halo:rgba(8,11,16,.74); }
+body.glass-loose:not(.night){ --lg-halo:rgba(255,255,255,.84); }
+
+/* 次要文字在薄玻璃上最容易糊：透明度调高时把两档墨色都加实一档。
+   颜色方向不变 —— 暗夜仍是浅色字，明亮仍是深色字。 */
+body.glass-loose{
+  --on-2:rgba(246,243,234,.92);
+  --on-3:rgba(242,239,232,.76);
+}
+body.glass-loose:not(.night){
+  --on-2:rgba(27,32,41,.92);
+  --on-3:rgba(27,32,41,.78);
+}
+
+body.glass-loose .g,
+body.glass-loose .g-clear,
+body.glass-loose .g-inner,
+body.glass-loose .g-float{
+  text-shadow:0 0 6px var(--lg-halo), 0 1px 2px var(--lg-halo);
+}
