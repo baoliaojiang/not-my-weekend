@@ -58,3 +58,4 @@ tools/shots-ui/
 generated-images/
 styles/*.bak
 node_modules/
+dist/**/*.bak
