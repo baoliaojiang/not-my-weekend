@@ -4630,87 +4630,6 @@ body.motion-off .boot-card-ic{ animation:none; }
   transition:width .55s cubic-bezier(.3,.8,.3,1);
 }
 
-/* =========================================================
-   启动序列 · logo 与检查更新（v0.6.1 追加，覆盖前面同名的旧规则）
-   ---------------------------------------------------------
-   署名页只靠字形（紧字距 + 一行小字），游戏标题做出"tag → 主标 →
-   星点 → 英文副标"的四层，检查更新改成澎湃 OS 那种圆角卡片。
-   ========================================================= */
-.logo-author{
-  width:min(300px,68vw); height:auto; display:block; margin:0 auto 22px;
-  color:#f6f3ec; overflow:visible;
-}
-.logo-author-t{
-  font-family:var(--sans); font-size:40px; font-weight:600;
-  letter-spacing:.06em; fill:currentColor; text-anchor:middle;
-}
-.logo-author-sub{
-  font-family:var(--sans); font-size:7px; letter-spacing:.34em;
-  fill:currentColor; opacity:.34; text-anchor:middle;
-}
-.logo-game{
-  width:min(660px,90vw); height:auto; display:block; margin:0 auto 14px;
-  color:#f6f3ec; overflow:visible;
-}
-.logo-game-tag{
-  font-family:var(--sans); font-size:8px; letter-spacing:.46em;
-  fill:currentColor; opacity:.4; text-anchor:middle;
-}
-.logo-game-t{
-  font-family:var(--serif); font-size:50px; font-weight:600;
-  letter-spacing:.1em; fill:currentColor; text-anchor:middle;
-  animation:logoTextIn 1.5s cubic-bezier(.22,.8,.28,1) both;
-}
-.logo-game-sub{
-  font-family:var(--sans); font-size:8px; letter-spacing:.44em;
-  fill:currentColor; opacity:.36; text-anchor:middle;
-}
-@keyframes logoTextIn{
-  from{ opacity:0; letter-spacing:.4em; filter:blur(8px); }
-  to  { opacity:1; letter-spacing:.1em; filter:blur(0); }
-}
-body.motion-off .logo-game-t{ animation:none; }
-body.is-portrait .logo-game-t{ font-size:34px; letter-spacing:.06em; }
-body.is-portrait .logo-author-t{ font-size:33px; }
-
-/* 检查更新：圆角卡片（澎湃 OS 更新页的那种排布） */
-.boot-upd{ display:flex; align-items:center; justify-content:center; }
-.boot-card{
-  width:min(420px,82vw); padding:22px 22px 20px;
-  border-radius:22px; text-align:left;
-  background:rgba(255,255,255,.055);
-  border:1px solid rgba(255,255,255,.09);
-  box-shadow:0 18px 60px rgba(0,0,0,.5);
-}
-.boot-card-top{ display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
-.boot-card-ic{
-  display:inline-grid; place-items:center; width:30px; height:30px;
-  border-radius:50%; font-size:14px; color:rgba(233,230,223,.8);
-  background:rgba(255,255,255,.08); animation:orbSpin 1.5s linear infinite;
-}
-.boot-card-ic.is-done{ animation:none; color:#9fd4ff; background:rgba(122,196,255,.14); }
-@keyframes orbSpin{ to{ transform:rotate(360deg); } }
-body.motion-off .boot-card-ic{ animation:none; }
-.boot-card-ver{
-  font-size:.66rem; letter-spacing:.1em; color:rgba(233,230,223,.34);
-  font-variant-numeric:tabular-nums;
-}
-.boot-card-h{ margin:0 0 6px; font-size:1.08rem; font-weight:500; letter-spacing:.02em; color:#f4f1ea; }
-.boot-card-t{
-  margin:0 0 16px; font-size:.76rem; line-height:1.7; letter-spacing:.02em;
-  color:rgba(233,230,223,.56); min-height:1.7em;
-}
-.boot-card-f{ margin:14px 0 0; font-size:.64rem; letter-spacing:.04em; color:rgba(233,230,223,.46); }
-.boot-upd-bar{
-  width:100%; height:4px; border-radius:4px;
-  background:rgba(255,255,255,.09); overflow:hidden;
-}
-.boot-upd-bar i{
-  display:block; height:100%; width:8%; border-radius:4px;
-  background:linear-gradient(90deg, rgba(233,230,223,.5), rgba(233,230,223,.95));
-  transition:width .55s cubic-bezier(.3,.8,.3,1);
-}
-
 /* 启动卡片顶部的小标签 */
 .boot-card-kicker{
   font-size:.6rem; letter-spacing:.34em; text-indent:.34em;
@@ -6500,3 +6419,106 @@ body.night .lg-tag.opt{ background:rgba(49,160,90,.18); color:#6fd394; }
 /* 这几个页面在深色模式下也保持浅色（拟真的第三方界面） */
 body.night .cpsc, body.night .cpsd, body.night .cpl,
 body.night .cpt, body.night .cpaf{ color:#2b2f36; }
+
+/* =========================================================
+   真机移动适配补丁（v0.6.8.2）
+   ---------------------------------------------------------
+   原则：内容跟着视口走，刘海/圆角/状态栏不遮字，长内容一定能滚到底。
+   放在样式表最后，覆盖前面所有互相打架的 media 规则。
+   ========================================================= */
+
+/* 1) 所有全屏叠层用动态视口高度（dvh）：
+      老 WebView 里 100vh 算进地址栏，底部内容被吃掉一截。 */
+.boot-seq,
+.game,
+.title-screen,
+.panel-layer,
+.hub-layer,
+.choice-layer{
+  height:100vh;
+  height:100dvh;
+}
+
+/* 2) 启动页：内容可以超出屏幕时允许滚动，绝不被裁掉。
+      竖屏小屏上健康忠告/光敏警告那几屏字多，之前直接溢出看不见后半段。 */
+.boot-seq{
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;
+  padding:calc(env(safe-area-inset-top, 0px) + 8px)
+           calc(env(safe-area-inset-right, 0px) + 12px)
+           calc(env(safe-area-inset-bottom, 0px) + 8px)
+           calc(env(safe-area-inset-left, 0px) + 12px);
+  box-sizing:border-box;
+}
+.boot-stage{
+  max-width:100%;
+  max-height:none;
+  padding:8px 0 20px;
+  box-sizing:border-box;
+}
+/* 跳过按钮与进度条也要避开刘海/圆角 */
+.boot-skip{
+  right:calc(env(safe-area-inset-right, 0px) + 16px);
+  bottom:calc(env(safe-area-inset-bottom, 0px) + 18px);
+  z-index:2;
+}
+.boot-bar{ bottom:env(safe-area-inset-bottom, 0px); }
+
+/* 3) 竖屏：启动卡片宽度贴满可用区，字号再收一档，长文保证换行 */
+body.is-portrait .boot-stage{ width:100%; }
+body.is-portrait .boot-card{ width:min(420px,100%); padding:18px 18px 16px; }
+body.is-portrait .boot-warn-t,
+body.is-portrait .boot-notice-t{
+  font-size:.78rem; line-height:1.8;
+  text-align:left; text-align-last:left;
+  max-height:52vh; max-height:52dvh;
+  overflow-y:auto; -webkit-overflow-scrolling:touch;
+}
+body.is-portrait .boot-health-list{ gap:10px; }
+body.is-portrait .boot-health-list li{ font-size:.82rem; line-height:1.6; }
+body.is-portrait .boot-h2{ margin-bottom:14px; }
+body.is-portrait .boot-foot{ margin-top:16px; font-size:.62rem; }
+
+/* 4) 面板/中枢在竖屏下真正全屏，不受前面 max-height:calc(100dvh - 20px) 挤压 */
+body.is-portrait .panel,
+body.is-portrait .hub-panel,
+body.is-portrait .choice-layer,
+body.is-portrait .panel-layer,
+body.is-portrait .hub-layer{
+  height:100vh; height:100dvh;
+  max-height:100vh; max-height:100dvh;
+  border-radius:0;
+}
+body.is-portrait .panel-layer,
+body.is-portrait .hub-layer{ padding:0; }
+body.is-portrait .choice-layer{
+  padding:calc(env(safe-area-inset-top, 0px) + 10px)
+          12px
+          calc(env(safe-area-inset-bottom, 0px) + 40px);
+  overflow-y:auto; -webkit-overflow-scrolling:touch;
+}
+
+/* 5) 对话框避开底部手势条，正文不再被圆角吃掉 */
+body.is-portrait .dialogue,
+body.is-portrait .dlg-body{
+  padding-left:max(14px, env(safe-area-inset-left, 0px));
+  padding-right:max(14px, env(safe-area-inset-right, 0px));
+}
+body.is-portrait .dlg-body{
+  padding-bottom:calc(18px + env(safe-area-inset-bottom, 0px));
+}
+
+/* 6) 顶栏避开状态栏/刘海 */
+.hud{
+  padding-top:calc(8px + env(safe-area-inset-top, 0px));
+  padding-left:max(10px, env(safe-area-inset-left, 0px));
+  padding-right:max(10px, env(safe-area-inset-right, 0px));
+}
+
+/* 7) 横屏（挖孔/刘海在侧边）：左右留安全区，画面不被切 */
+body.is-landscape .dialogue,
+body.is-landscape .hud{
+  padding-left:max(env(safe-area-inset-left, 0px), 8px);
+  padding-right:max(env(safe-area-inset-right, 0px), 8px);
+}
