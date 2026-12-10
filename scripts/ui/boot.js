@@ -204,6 +204,12 @@ export function runBootSequence({ root, version, checkUpdate, applyUpdate, githu
   let finished = false;
   let updateResult = null;
   let waiting = false;
+  /* 世代号：每次 show(n) 都递增。show 里有 await（淡出/淡入），
+     玩家点「跳过」会在旧 show 还没跑完时直接调 show(mustIdx)。
+     旧 show 恢复后如果继续往下走，就会再排一个 timer 推 n+1，
+     和新链并行——表现就是「跳过之后页面一层层叠，永远进不去」。
+     每个 await 之后比对 seq，不是最新的就立刻退出。 */
+  let seq = 0;
 
   const clear = () => { if (timer) { clearTimeout(timer); timer = null; } };
 
@@ -231,6 +237,8 @@ export function runBootSequence({ root, version, checkUpdate, applyUpdate, githu
   async function show(n) {
     if (finished) return;
     if (n >= BOOT_SCREENS.length) { finish(); return; }
+    const mySeq = ++seq;           // 本次推进的世代号
+    const alive = () => !finished && seq === mySeq;
     i = n;
     const sc = BOOT_SCREENS[n];
     clear();
@@ -243,7 +251,7 @@ export function runBootSequence({ root, version, checkUpdate, applyUpdate, githu
           { duration: 700, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' }
         ).finished;
       } catch (e) { /* 不支持就跳过 */ }
-      if (finished) return;
+      if (!alive()) return;        // 这期间被跳过/换屏，旧链就地终止
     }
 
     stage.innerHTML = sc.html;
@@ -271,16 +279,16 @@ export function runBootSequence({ root, version, checkUpdate, applyUpdate, githu
 
     // 全黑停一小会儿，再淡入
     await new Promise((r) => setTimeout(r, n === 0 ? 0 : 450));
-    if (finished) return;
+    if (!alive()) return;
     try {
       const anim = stage.animate(
         [{ opacity: 0 }, { opacity: 1 }],
         { duration: 900, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' }
       );
-      anim.onfinish = () => { stage.style.opacity = '1'; };
+      anim.onfinish = () => { if (alive()) stage.style.opacity = '1'; };
       await anim.finished;
-    } catch (e) { stage.style.opacity = '1'; }
-    if (finished) return;
+    } catch (e) { if (alive()) stage.style.opacity = '1'; }
+    if (!alive()) return;
 
     if (sc.hold > 0) timer = setTimeout(() => show(n + 1), sc.hold);
     if (sc.key === 'update') onUpdateScreen();
@@ -292,6 +300,7 @@ export function runBootSequence({ root, version, checkUpdate, applyUpdate, githu
      每一步都套了超时，整屏还有 12 秒的总闸——
      任何一步卡住都只会让这一屏提前结束，绝不会停在那里不动。 */
   async function onShaderScreen() {
+    const mySeq = seq;               // 进入这屏时的世代，被换屏后就别再推进
     const bar = stage.querySelector('#bootShadeBar');
     const pct = stage.querySelector('#bootShadePct');
     const text = stage.querySelector('#bootShadeText');
@@ -361,7 +370,7 @@ export function runBootSequence({ root, version, checkUpdate, applyUpdate, githu
     };
 
     const leave = () => {
-      if (closed || finished) return;
+      if (closed || finished || seq !== mySeq) return;
       closed = true;
       clearTimeout(watchdog);
       clear();
@@ -381,6 +390,7 @@ export function runBootSequence({ root, version, checkUpdate, applyUpdate, githu
   /** 更新检查屏：真正去查，查完给一句结果，停 1.2 秒再进主界面。
       外面还有一道 9 秒总闸：baseUrl 没配、网络卡住都不能让启动停在这里。 */
   async function onUpdateScreen() {
+    const mySeq = seq;
     const text = stage.querySelector('#bootUpdText');
     const ubar = stage.querySelector('#bootUpdBar');
     const meta = stage.querySelector('#bootUpdMeta');
@@ -388,7 +398,7 @@ export function runBootSequence({ root, version, checkUpdate, applyUpdate, githu
     waiting = true;
     let done = false;
     const bail = (msg) => {
-      if (done) return;
+      if (done || seq !== mySeq) return;
       done = true;
       if (ubar) ubar.style.width = '100%';
       if (text) text.textContent = msg;
@@ -433,7 +443,7 @@ export function runBootSequence({ root, version, checkUpdate, applyUpdate, githu
       msg = '网络不通，先离线游玩';
     }
     clearTimeout(guard);
-    if (done) return;
+    if (done || seq !== mySeq) return;
     done = true;
     if (ubar) ubar.style.width = '100%';
     if (text) text.textContent = msg;
@@ -446,6 +456,7 @@ export function runBootSequence({ root, version, checkUpdate, applyUpdate, githu
   /* 列清单 + 询问是否更新。
      这一步是"等玩家点"，所以不设自动推进；只有点了才继续。 */
   function showContentOffer() {
+    const mySeq = seq;
     const remote = (updateResult && updateResult.remote) || {};
     const text = stage.querySelector('#bootUpdText');
     const bar = stage.querySelector('#bootUpdBar');
@@ -501,6 +512,7 @@ export function runBootSequence({ root, version, checkUpdate, applyUpdate, githu
 
     if (later) later.addEventListener('click', (e) => {
       e.stopPropagation();
+      if (seq !== mySeq) { closeOverlay(); return; }
       waiting = false;
       closeOverlay();
       if (text) text.textContent = '已跳过本次更新';
@@ -509,6 +521,7 @@ export function runBootSequence({ root, version, checkUpdate, applyUpdate, githu
 
     if (now) now.addEventListener('click', async (e) => {
       e.stopPropagation();
+      if (seq !== mySeq) { closeOverlay(); return; }
       now.disabled = true;
       later.disabled = true;
       now.textContent = '正在下载…';
@@ -516,6 +529,7 @@ export function runBootSequence({ root, version, checkUpdate, applyUpdate, githu
       const res = typeof applyUpdate === 'function'
         ? await applyUpdate(remote)
         : { ok: false };
+      if (seq !== mySeq) { closeOverlay(); return; }
       if (res && res.ok) {
         closeOverlay();
         if (text) text.textContent = '已更新，正在重新载入…';
@@ -542,6 +556,7 @@ export function runBootSequence({ root, version, checkUpdate, applyUpdate, githu
   /* 包体更新：网页资源换不掉的那部分（Java 壳 / Electron 运行时）。
      玩家能做的只有去下载新安装包，所以这里直接给下载入口。 */
   function showShellOffer(kind) {
+    const mySeq = seq;
     const remote = (updateResult && updateResult.remote) || {};
     const text = stage.querySelector('#bootUpdText');
     const bar = stage.querySelector('#bootUpdBar');
@@ -586,6 +601,7 @@ export function runBootSequence({ root, version, checkUpdate, applyUpdate, githu
 
     if (later) later.addEventListener('click', (e) => {
       e.stopPropagation();
+      if (seq !== mySeq) { closeOverlay(); return; }
       waiting = false;
       closeOverlay();
       if (text) text.textContent = '继续使用当前版本';

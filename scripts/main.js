@@ -80,7 +80,8 @@ const NATIVE_ANDROID = !!(window.ZBApp && typeof window.ZBApp.setOrientation ===
 if (NATIVE_ANDROID) {
   const raw = store.rawSettings();
   if (!Object.prototype.hasOwnProperty.call(raw, 'screenMode')) {
-    settings.screenMode = 'landscape';
+    // 跟随设备：手机竖着拿就走竖屏排版，不再强制横屏导致画面被裁。
+    settings.screenMode = 'auto';
   }
 }
 
