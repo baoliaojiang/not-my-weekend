@@ -23,6 +23,10 @@ VER_NAME="$(grep -oE "version: *'[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?'" "$ROOT/scri
 [ -n "$VER_NAME" ] || VER_NAME="0.0.0.0"
 
 
+# 兼容版已下线，只打标准版。输出用 ASCII 名，和 Release 附件一致。
+VARIANT="standard"
+OUT_NAME="NotMyWeekend-${VER_NAME}-standard.apk"
+
 # 中间目录不直接删（一次几十个文件会触发批量删除保护），改成移进 _trash
 if [ -d "$PROJ" ]; then
   mkdir -p "$ROOT/build/_trash"
@@ -30,7 +34,7 @@ if [ -d "$PROJ" ]; then
 fi
 mkdir -p "$PROJ/gen" "$PROJ/classes" "$PROJ/dex" "$OUT"
 
-echo "[1/7] 打包加密网页资源 → assets/www.pkg（变体：$VARIANT）"
+echo "[1/7] 打包加密网页资源 → assets/www.pkg（标准版）"
 
 # 资源不再以明文进安装包：先打成 zip，再流加密成 www.pkg。
 # 解包发生在客户端首次启动的「正在编译着色器」那一屏（见 assets/boot/index.html）。
