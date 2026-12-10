@@ -16,18 +16,12 @@ NAME="不属于我的周末"
 # 版本号不再手写：直接从 scripts/config/game.js 里读，免得和游戏内版本对不上
 # versionCode 必须严格递增：装过旧包的玩家要能覆盖安装。
 # 每次发版手动改这里太容易忘，改成按日期算（2026-11-01 → 26110101 形式）。
-VER_CODE="$(date +%y%m%d)"
-VER_NAME="$(grep -oE "version: *'[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+'" "$ROOT/scripts/config/game.js" | head -1 | grep -oE "[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+")"
+# 8 位：日期 + 当天序号。旧的 6 位（261210）同一天重打会撞号，
+# 玩家覆盖安装会被当成同一版。可用环境变量 VER_CODE_OVERRIDE 手动指定。
+VER_CODE="${VER_CODE_OVERRIDE:-$(date +%y%m%d)01}"
+VER_NAME="$(grep -oE "version: *'[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?'" "$ROOT/scripts/config/game.js" | head -1 | grep -oE "[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?")"
 [ -n "$VER_NAME" ] || VER_NAME="0.0.0.0"
 
-# 变体：标准版（默认，依赖系统 WebView）/ 兼容版（自带 polyfill 与降级样式）
-# 用法：bash build/build-apk.sh compat
-VARIANT="${1:-standard}"
-if [ "$VARIANT" = "compat" ]; then
-  OUT_NAME="不属于我的周末-兼容版.apk"
-else
-  OUT_NAME="不属于我的周末-标准版.apk"
-fi
 
 # 中间目录不直接删（一次几十个文件会触发批量删除保护），改成移进 _trash
 if [ -d "$PROJ" ]; then
@@ -42,25 +36,6 @@ echo "[1/7] 打包加密网页资源 → assets/www.pkg（变体：$VARIANT）"
 # 解包发生在客户端首次启动的「正在编译着色器」那一屏（见 assets/boot/index.html）。
 NODE="C:/Users/Administrator/.workbuddy/binaries/node/versions/22.23.4-6/node"
 SRC="$ROOT/build/www"
-
-if [ "$VARIANT" = "compat" ]; then
-  # 兼容版：先复制一份 www，注入 polyfill 与降级样式，再打这个副本
-  SRC="$ROOT/build/www-compat"
-  "$NODE" "$ROOT/build/sync-dir.mjs" "$ROOT/build/www" "$SRC" >/dev/null 2>&1 || true
-  cp "$ROOT/build/compat/compat.js" "$SRC/compat.js"
-  cp "$ROOT/build/compat/compat.css" "$SRC/compat.css"
-  "$PYEXE" - "$SRC/index.html" <<'PY'
-import io, sys
-p = sys.argv[1]
-s = io.open(p, encoding='utf-8').read()
-if 'compat.js' not in s:
-    tag = ('<link rel="stylesheet" href="compat.css">\n'
-           '<script src="compat.js"></script>\n')
-    s = s.replace('</head>', tag + '</head>', 1)
-    io.open(p, 'w', encoding='utf-8', newline='\n').write(s)
-    print('  已注入兼容层')
-PY
-fi
 
 "$NODE" "$ROOT/tools/pack-www.mjs" "${SRC#$ROOT/}" "build/pkg/www.pkg" | tail -2
 

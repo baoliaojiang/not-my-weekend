@@ -34,7 +34,7 @@ jobs:
           # 以前这里用 node 内联正则，YAML 转义把 "/\s*" 吃成了 "////s*"，
           # 于是这一步直接语法错误、整个 workflow 从第一步就挂掉（Release 一直发不出来）。
           # 改成和 build-apk.sh / build-exe.sh 一样的 grep，写法统一也不会被转义坑。
-          V=$(grep -oE "version: *'[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+'" scripts/config/game.js | head -1 | grep -oE "[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+")
+          V=$(grep -oE "version: *'[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?'" scripts/config/game.js | head -1 | grep -oE "[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?")
           echo "读到版本：$V"
           test -n "$V"
           echo "v=$V" >> $GITHUB_OUTPUT
@@ -91,13 +91,6 @@ jobs:
           else
             echo "::error::dist/apk 里找不到标准版 APK"; exit 1
           fi
-          if   ls /tmp/rel/apk/*compat*.apk >/dev/null 2>&1; then
-            cp /tmp/rel/apk/*compat*.apk "dist/rel/NotMyWeekend-${V}-compat.apk"
-          elif ls /tmp/rel/apk/*兼容版*.apk >/dev/null 2>&1; then
-            cp /tmp/rel/apk/*兼容版*.apk "dist/rel/NotMyWeekend-${V}-compat.apk"
-          else
-            echo "::error::dist/apk 里找不到兼容版 APK"; exit 1
-          fi
           ls -lh dist/rel dist/win
 
       - name: 清理旧附件（避免同名「更新附件」404）
@@ -124,7 +117,7 @@ jobs:
           echo "旧附件清理完毕"
 
       # 发布说明不再手写：正文来自 dist/release-notes.md（由 make-dist 从游戏内
-      # 更新日志生成），这里只追加「兼容版」与「下载」两段固定说明，
+      # 更新日志生成），这里只追加「下载」一段固定说明，
       # 保证玩家在游戏里和发布页看到的是同一套说法。
       - name: 拼发布说明
         run: |
@@ -132,13 +125,9 @@ jobs:
             cat dist/release-notes.md
             cat <<'EOF'
 
-          ## 关于「兼容版」
-
-          兼容版**不内嵌任何浏览器内核**（Android WebView 是系统组件，无法随安装包分发），只解决布局 / API 缺失。内核真的太老，请用上面的「用浏览器打开网页版」，或更新 Android System WebView / Chrome。
-
           ## 下载（见本发布下方附件）
 
-          - Android 标准版 / 兼容版：`NotMyWeekend-${{ steps.ver.outputs.v }}-standard.apk` / `NotMyWeekend-${{ steps.ver.outputs.v }}-compat.apk`（存档互通）
+          - Android 标准版：`NotMyWeekend-${{ steps.ver.outputs.v }}-standard.apk`（存档互通）
           - Windows 便携版：因超过 GitHub 单文件 100MB，拆成多段 + `merge.bat`；把分卷与 `merge.bat` 放在同一目录，双击 `merge.bat` 得到 zip 再解压
           - 网页版（免安装）：https://baoliaojiang.github.io/not-my-weekend/
 

@@ -10,10 +10,10 @@
 # 用户那份一律不碰存档。
 set -euo pipefail
 
-ROOT="D:/workbuddy/2026-10-23-16-33-10"
+ROOT="E:/workbuddy/Baoliaojiang/ui-liquid-glass-worktree"
 OUT="$ROOT/build/out"
 NAME="不属于我的周末"
-VER="$(grep -oE "version: *'[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+'" "$ROOT/scripts/config/game.js" | head -1 | grep -oE "[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+")"
+VER="$(grep -oE "version: *'[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?'" "$ROOT/scripts/config/game.js" | head -1 | grep -oE "[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?")"
 [ -n "$VER" ] || VER="0.0.0.0"
 CLEAN="$OUT/exe/$NAME"
 ZIP="$OUT/$NAME-v$VER-win.zip"

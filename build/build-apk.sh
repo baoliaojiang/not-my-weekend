@@ -20,14 +20,6 @@ VER_CODE="$(date +%y%m%d)"
 VER_NAME="$(grep -oE "version: *'[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+'" "$ROOT/scripts/config/game.js" | head -1 | grep -oE "[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+")"
 [ -n "$VER_NAME" ] || VER_NAME="0.0.0.0"
 
-# 变体：标准版（默认，依赖系统 WebView）/ 兼容版（自带 polyfill 与降级样式）
-# 用法：bash build/build-apk.sh compat
-VARIANT="${1:-standard}"
-if [ "$VARIANT" = "compat" ]; then
-  OUT_NAME="不属于我的周末-兼容版.apk"
-else
-  OUT_NAME="不属于我的周末-标准版.apk"
-fi
 
 # 中间目录不直接删（一次几十个文件会触发批量删除保护），改成移进 _trash
 if [ -d "$PROJ" ]; then
@@ -42,25 +34,6 @@ echo "[1/7] 打包加密网页资源 → assets/www.pkg（变体：$VARIANT）"
 # 解包发生在客户端首次启动的「正在编译着色器」那一屏（见 assets/boot/index.html）。
 NODE="C:/Users/12821/.workbuddy/binaries/node/versions/22.22.2-6/node.exe"
 SRC="$ROOT/build/www"
-
-if [ "$VARIANT" = "compat" ]; then
-  # 兼容版：先复制一份 www，注入 polyfill 与降级样式，再打这个副本
-  SRC="$ROOT/build/www-compat"
-  "$NODE" "$ROOT/build/sync-dir.mjs" "$ROOT/build/www" "$SRC" >/dev/null 2>&1 || true
-  cp "$ROOT/build/compat/compat.js" "$SRC/compat.js"
-  cp "$ROOT/build/compat/compat.css" "$SRC/compat.css"
-  "$PYEXE" - "$SRC/index.html" <<'PY'
-import io, sys
-p = sys.argv[1]
-s = io.open(p, encoding='utf-8').read()
-if 'compat.js' not in s:
-    tag = ('<link rel="stylesheet" href="compat.css">\n'
-           '<script src="compat.js"></script>\n')
-    s = s.replace('</head>', tag + '</head>', 1)
-    io.open(p, 'w', encoding='utf-8', newline='\n').write(s)
-    print('  已注入兼容层')
-PY
-fi
 
 "$NODE" "$ROOT/tools/pack-www.mjs" "${SRC#$ROOT/}" "build/pkg/www.pkg" | tail -2
 
