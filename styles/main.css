@@ -883,7 +883,11 @@ body.kb-open .ai-compose-tip{ display:none; }
   flex:1; padding:9px 12px; font-size:.84rem; color:var(--ink);
   background:transparent; border:1px solid var(--line-strong);
 }
-.ai-input input:focus{outline:none; border-color:var(--ink-3);}
+.ai-input input:focus{
+  outline:none; border-color:var(--ink-3);
+  /* 双环咬合：内环贴边、外环离一隙，聚焦靠层次不靠描边 */
+  box-shadow:0 0 0 1px var(--paper), 0 0 0 3px var(--line-strong);
+}
 .ai-input button{
   padding:9px 18px; font-size:.8rem; letter-spacing:.1em;
   background:var(--ink); color:var(--paper); border:1px solid var(--ink);
@@ -1091,7 +1095,12 @@ input[type=range]::-webkit-slider-thumb{
   width:100%; padding:9px 12px; font-size:.82rem; color:var(--ink);
   background:transparent; border:1px solid var(--line-strong); font-family:var(--sans);
 }
-.txt-input:focus{outline:none; border-color:var(--ink-3);}
+.txt-input:focus{
+  outline:none; border-color:var(--ink-3);
+  box-shadow:0 0 0 1px var(--paper), 0 0 0 3px var(--line-strong);
+}
+/* 正文防孤字：段落末行不留单个字吊着 */
+.dlg-text, .msg, .panel-body p, .setting-hint{ text-wrap:pretty; }
 /* 胶囊开关：关 = 深槽 + 灰珠，开 = 暖米实底 + 深珠。
    两套主题都靠 --solid / --solid-ink 走，不会在深色下变成白块。 */
 .toggle{
@@ -3028,27 +3037,61 @@ body.night .seg button:not(.on){ background:transparent; }
 .title-quit{ border-radius:var(--r-pill); }
 
 /* =========================================================
-   通透模式（Beta）：全局液态玻璃
+   液态玻璃（Liquid Glass）—— glisse 材料规范本地化
    ---------------------------------------------------------
-   默认关闭。开启后所有面板、对话框、卡片改成半透明 + 背板模糊，
-   并在表面加一层斜向高光，模拟玻璃的折光。
-   只改「面」不改「字」，文字色仍走原主题，避免对比度塌掉。
+   本项目是原生 ES Modules，不引 React 组件，但照 glisse 的
+   材料规范落地，不做「糊一层半透明」的廉价玻璃：
+
+     · 玻璃必须有背板：场景图 / 渐变 / 滚动内容，空玻璃不成立
+       → 背板元素由 JS 打上 data-glisse-backdrop
+     · 形状只由 border-radius 决定，不拿 clip-path 假造圆角
+     · 实底分层：底色是接近实色的微明度层，靠明度差分层，
+       不靠描边；整块只用一个主色（--lg-fill）
+     · 边缘折射光：顶缘一道亮线、斜向高光从左上扫过，
+       有方向、有厚度，不是一个均匀的白边
+     · 按压缩放有过阻尼手感，反馈自动熄灭
+     · 不支持 backdrop-filter 时退回实底，文字对比度优先
+
+   变量集中在 body.glass，改材质只动这里，不碰各处组件的 CSS。
+   只改「面」不改「字」，文字色仍走原主题。
    ========================================================= */
 body.glass{
-  --glass-bg:rgba(22,27,36,.52);
-  --glass-bg-2:rgba(30,36,47,.44);
-  --glass-line:rgba(255,255,255,.22);
-  --glass-sheen:linear-gradient(158deg,rgba(255,255,255,.20) 0%,rgba(255,255,255,.05) 34%,rgba(255,255,255,0) 58%);
-  --glass-shadow:0 26px 64px rgba(0,0,0,.52), inset 0 1px 0 rgba(255,255,255,.24);
+  --lg-fill:#e8dcc4;                 /* 唯一主色：暖米，深色底上的实色强调 */
+  --lg-glass:rgba(26,31,40,.74);      /* 实底偏厚，透出背板但字压得住 */
+  --lg-glass-2:rgba(21,26,34,.66);    /* 内层控件：比外层更薄一档 */
+  --lg-blur:18px;                     /* 背板雾化程度 */
+  --lg-rim-shine:.62;                 /* 顶缘折射光强度 */
+  --lg-glass-bend:.34;                /* 边缘折射朝向 */
+  --lg-glass-dispersion:.28;          /* 边缘色散，压得很低，不彩虹边 */
+  --lg-corner-shape:round;
+  --lg-line:rgba(255,255,255,.16);    /* 不是描边，是背板与玻璃的明度接缝 */
+  --lg-sheen:linear-gradient(155deg,
+      rgba(255,255,255,.16) 0%,
+      rgba(255,255,255,.055) 26%,
+      rgba(255,255,255,0) 52%,
+      rgba(255,255,255,.035) 100%);
+  --lg-shadow:0 24px 60px rgba(0,0,0,.46),
+              0 2px 8px rgba(0,0,0,.28),
+              inset 0 1px 0 rgba(255,255,255,var(--lg-rim-shine));
+  --lg-press:cubic-bezier(.2,.9,.24,1);
 }
 body.glass:not(.night){
-  --glass-bg:rgba(247,244,237,.60);
-  --glass-bg-2:rgba(240,236,227,.52);
-  --glass-line:rgba(255,255,255,.62);
-  --glass-sheen:linear-gradient(158deg,rgba(255,255,255,.62) 0%,rgba(255,255,255,.22) 36%,rgba(255,255,255,0) 62%);
-  --glass-shadow:0 26px 64px rgba(30,34,40,.22), inset 0 1px 0 rgba(255,255,255,.70);
+  --lg-fill:#7c3f35;                  /* 浅色主题主色仍是砖红 */
+  --lg-glass:rgba(250,248,243,.80);
+  --lg-glass-2:rgba(244,241,234,.74);
+  --lg-line:rgba(255,255,255,.72);
+  --lg-sheen:linear-gradient(155deg,
+      rgba(255,255,255,.78) 0%,
+      rgba(255,255,255,.30) 24%,
+      rgba(255,255,255,0) 54%,
+      rgba(255,255,255,.10) 100%);
+  --lg-shadow:0 24px 60px rgba(30,34,40,.20),
+              0 2px 8px rgba(30,34,40,.10),
+              inset 0 1px 0 rgba(255,255,255,.92);
 }
 
+/* 玻璃面的共同材质。背板由 .bg-layer[data-glisse-backdrop] 提供，
+   backdrop-filter 只雾化，折射由边缘高光 + 色散暗示。 */
 body.glass .panel,
 body.glass .hub-panel,
 body.glass .dialog-card,
@@ -3067,22 +3110,26 @@ body.glass .hot-bubble,
 body.glass .wx-bub,
 body.glass .ai-bubble,
 body.glass .cont-resume,
-body.glass .hub-grid{
-  background:var(--glass-bg);
-  background-image:var(--glass-sheen);
-  border-color:var(--glass-line);
-  box-shadow:var(--glass-shadow);
-  -webkit-backdrop-filter:blur(22px) saturate(1.6);
-  backdrop-filter:blur(22px) saturate(1.6);
+body.glass .hub-grid,
+body.glass .cont-ch,
+body.glass .tlx-branch,
+body.glass .confirm-card{
+  background:var(--lg-glass);
+  background-image:var(--lg-sheen);
+  border-color:var(--lg-line);
+  box-shadow:var(--lg-shadow);
+  -webkit-backdrop-filter:blur(var(--lg-blur)) saturate(1.4);
+  backdrop-filter:blur(var(--lg-blur)) saturate(1.4);
+  transition:background var(--dur-2) var(--ease-out),
+             box-shadow var(--dur-2) var(--ease-out),
+             transform var(--dur-2) var(--lg-press);
 }
 
-/* 叠在场景图上的几块（顶栏、场景标签、底部操作条、标题页卡片）
-   本来就是深底浅字。玻璃模式下如果把它们也改成浅色玻璃，
-   浅色文字就压在浅色玻璃上，再叠一层黑色 text-shadow，
-   看上去就是「字底下自己有一层黑」。
-   所以这几块不进玻璃列表，保持深底浅字。 */
+/* 叠在场景图上的深底浅字控件不进玻璃列表：
+   顶栏、场景标签、底部操作条、标题页卡片。
+   玻璃化后文字会浮在亮面上，反而糊。 */
 
-/* 内层控件薄一点，避免整屏都是厚玻璃 */
+/* 内层控件薄一档，靠明度差分层，不靠描边 */
 body.glass .btn,
 body.glass .seg,
 body.glass .ai-input,
@@ -3093,34 +3140,52 @@ body.glass .sh-tag,
 body.glass .tag,
 body.glass .panel-head,
 body.glass .panel-foot{
-  background:var(--glass-bg-2);
-  border-color:var(--glass-line);
-  -webkit-backdrop-filter:blur(12px) saturate(1.4);
-  backdrop-filter:blur(12px) saturate(1.4);
+  background:var(--lg-glass-2);
+  background-image:none;
+  border-color:var(--lg-line);
+  -webkit-backdrop-filter:blur(calc(var(--lg-blur) * .62)) saturate(1.3);
+  backdrop-filter:blur(calc(var(--lg-blur) * .62)) saturate(1.3);
 }
 
-/* 面板内部的实心行改成透出底下的模糊层 */
+/* 按压：过阻尼，跟手、零回弹 */
+body.glass .btn:active,
+body.glass .choice-item:active,
+body.glass .seg button:active{ transform:scale(.97); transition-duration:80ms; }
+
+/* 对勾 / 成功反馈：欠阻尼微弹，2.5s 后自熄 */
+@keyframes lgPop{
+  0%{transform:scale(.6); opacity:0;}
+  58%{transform:scale(1.14); opacity:1;}
+  78%{transform:scale(.96);}
+  100%{transform:scale(1); opacity:1;}
+}
+body.glass .is-done{ animation:lgPop 380ms cubic-bezier(.34,1.56,.64,1) both; }
+body.glass .is-done.is-fade{ opacity:0; transition:opacity 240ms ease; }
+
+/* 面板内部让背板透上来，但遮罩要压够深，玻璃边界才清楚 */
 body.glass .panel-body,
 body.glass .hub-layer{ background:transparent; }
 body.glass .panel-head,
-body.glass .panel-foot{ border-color:var(--glass-line); }
-
-/* 弹层遮罩：玻璃模式下压暗更深，边界更清楚 */
+body.glass .panel-foot{ border-color:var(--lg-line); }
 body.glass .panel-layer,
-body.glass .hub-layer{ background:rgba(6,8,11,.52); }
+body.glass .hub-layer{ background:rgba(6,8,11,.60); }
 
-/* 标题页的主体卡片不要被玻璃糊住：
-   它是深底浅字的一套，玻璃化成浅色后字就看不清了。 */
-body.glass .tcard{ background:rgba(18,22,29,.42); }
+/* 标题页主体卡片是深底浅字的一套，保持不被玻璃糊住 */
+body.glass .tcard{ background:rgba(18,22,29,.52); }
 
-/* 低端兜底：不支持 backdrop-filter 时退回半透明实色，仍是可读的 */
+/* 背板层：标给玻璃读像素。渐变占位也算背板，玻璃下有东西可折。 */
+.bg-layer[data-glisse-backdrop]{ will-change:background-image; }
+
+/* 低端兜底：不支持 backdrop-filter 时退回实底，对比度优先 */
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
   body.glass .panel,
   body.glass .dlg-body,
-  body.glass .choice-item{ background:rgba(22,27,36,.92); }
+  body.glass .choice-item,
+  body.glass .confirm-card{ background:rgba(22,27,36,.94); background-image:none; }
   body.glass:not(.night) .panel,
   body.glass:not(.night) .dlg-body,
-  body.glass:not(.night) .choice-item{ background:rgba(247,244,237,.95); }
+  body.glass:not(.night) .choice-item,
+  body.glass:not(.night) .confirm-card{ background:rgba(250,248,243,.97); background-image:none; }
 }
 
 /* 设置里 Beta 标记 */
@@ -3272,15 +3337,7 @@ body.night .tlx-node.is-jump:hover{ background:rgba(255,255,255,.07); }
 body.night .tb-opt{background:rgba(255,255,255,.06);}
 .tlx-branch-empty{font-size:.78rem; color:var(--ink-3); padding:10px 2px; letter-spacing:.04em;}
 
-/* 玻璃模式下这两个也走玻璃面 */
-body.glass .cont-ch,
-body.glass .tlx-branch{
-  background:var(--glass-bg);
-  background-image:var(--glass-sheen);
-  border-color:var(--glass-line);
-  -webkit-backdrop-filter:blur(18px) saturate(1.5);
-  backdrop-filter:blur(18px) saturate(1.5);
-}
+/* 时间轴卡片已在上方材料段统一处理 */
 
 /* =========================================================
    通用确认框
@@ -3346,14 +3403,7 @@ body.night .confirm-mask{
   --solid:#e8dcc4;
   --solid-ink:#1a1d24;
 }
-body.glass .confirm-card{
-  background:var(--glass-bg);
-  background-image:var(--glass-sheen);
-  border-color:var(--glass-line);
-  box-shadow:var(--glass-shadow);
-  -webkit-backdrop-filter:blur(22px) saturate(1.6);
-  backdrop-filter:blur(22px) saturate(1.6);
-}
+/* 确认框已在上方材料段统一处理 */
 
 /* ---- 关于本作：开源许可清单 ---- */
 .lic-list{
@@ -3382,7 +3432,7 @@ body.glass .confirm-card{
 body.night .lic-list li{background:rgba(255,255,255,.045); border-color:rgba(255,255,255,.10);}
 body.night .lic-list code{background:rgba(255,255,255,.07);}
 body.glass .lic-list li{
-  background:var(--glass-bg-2); border-color:var(--glass-line); }
+  background:var(--lg-glass-2); border-color:var(--lg-line); }
 
 /* 「回到上次的位置」在深色下要跟着变暗：原来是浅色渐变底配浅色字，看不见 */
 body.night .cont-resume{
@@ -3812,7 +3862,7 @@ body.night .tk-opt{ background:rgba(255,255,255,.06); border-color:rgba(255,255,
 body.night .tlx-thumb{ background:rgba(255,255,255,.30); }
 body.night .tlx-thumb:hover, body.night .tlx-thumb.grab{ background:rgba(240,232,214,.75); }
 
-body.glass .tk-opt{ background:var(--glass-bg-2); border-color:var(--glass-line); }
+body.glass .tk-opt{ background:var(--lg-glass-2); border-color:var(--lg-line); }
 
 /* =========================================================
    五期：视口高度统一 + 立绘方向的兜底
@@ -3872,13 +3922,13 @@ body.night .pv-box{ background:rgba(0,0,0,.66); }
 body:not(.night) .pv-box{ background:#efeade; border-color:rgba(30,34,40,.14); }
 body:not(.night) .pv-name{ color:#6b5a35; background:rgba(232,220,196,.42); }
 body:not(.night) .pv-text{ color:#242830; }
-/* 通透模式：试读框跟着走玻璃，不能还挂着黑底 */
+/* 液态玻璃：试读框跟着走玻璃，不能还挂着黑底 */
 body.glass .pv-box{
-  background:var(--glass-bg);
-  background-image:var(--glass-sheen);
-  border-color:var(--glass-line);
-  -webkit-backdrop-filter:blur(22px) saturate(1.6);
-  backdrop-filter:blur(22px) saturate(1.6);
+  background:var(--lg-glass);
+  background-image:var(--lg-sheen);
+  border-color:var(--lg-line);
+  -webkit-backdrop-filter:blur(var(--lg-blur)) saturate(1.4);
+  backdrop-filter:blur(var(--lg-blur)) saturate(1.4);
 }
 body.glass:not(.night) .pv-text{ color:#242830; }
 body.glass:not(.night) .pv-name{ color:#5d4d2c; background:rgba(232,220,196,.5); }
@@ -4361,8 +4411,8 @@ body.glass .ai-chat-head,
 body.glass .ai-compose,
 body.glass .ai-bub,
 body.glass .ai-empty{
-  background:var(--glass-bg-2);
-  border-color:var(--glass-line);
+  background:var(--lg-glass-2);
+  border-color:var(--lg-line);
   -webkit-backdrop-filter:blur(14px) saturate(1.4);
   backdrop-filter:blur(14px) saturate(1.4);
 }
