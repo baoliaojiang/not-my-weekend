@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="《不属于我的周末》校园视觉小说。一张写着自愿的周末回执，一间全都点头的教室。当前处于测试阶段。">
+  <meta name="theme-color" content="#f5f5f2">
+  <meta property="og:title" content="不属于我的周末">
+  <meta property="og:description" content="校园视觉小说。一张写着“自愿”的回执，一间全都点头的教室。当前处于测试阶段。">
+  <meta property="og:type" content="website">
+  <title>不属于我的周末</title>
+  <link rel="icon" type="image/png" href="assets/app-icon.png">
+  <link rel="apple-touch-icon" href="assets/app-icon.png">
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/glass.css">
+  <link rel="stylesheet" href="styles/site.css">
+</head>
+<body class="glass">
+
+  <!-- 全宽细顶栏：纯实底、无圆角、无玻璃 -->
+  <header class="topbar" id="topbar">
+    <nav class="topbar-in" aria-label="主导航">
+      <a class="brand" href="#top" aria-label="返回首屏">不属于我的周末</a>
+      <div class="nav-links">
+        <a href="#story" data-nav="story">故事</a>
+        <a href="#features" data-nav="features">特色</a>
+        <a href="#scenes" data-nav="scenes">场景</a>
+        <a href="#screens" data-nav="screens">画面</a>
+        <a href="#news" data-nav="news">动态</a>
+        <a href="#faq" data-nav="faq">问答</a>
+      </div>
+      <div class="topbar-actions">
+        <a class="gh-link" href="https://github.com/baoliaojiang/not-my-weekend" target="_blank" rel="noopener noreferrer" aria-label="GitHub 仓库" title="GitHub 仓库">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.44 9.8 8.21 11.39.6.11.82-.26.82-.58 0-.29-.01-1.05-.01-2.06-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.33-1.76-1.33-1.76-1.09-.74.08-.73.08-.73 1.2.08 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.49 1 .11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.62-5.48 5.92.43.37.82 1.1.82 2.22 0 1.61-.01 2.9-.01 3.29 0 .32.21.7.83.58A12.01 12.01 0 0 0 24 12C24 5.37 18.63 0 12 0Z"/></svg>
+        </a>
+        <button class="pill pill-primary pill-sm" type="button" data-open-download>下载</button>
+      </div>
+    </nav>
+    <div class="scroll-prog" id="scrollProg" aria-hidden="true"></div>
+  </header>
+
+  <main id="top">
+
+    <!-- 首屏：纯晚霞背景 + PC 右侧女主立绘 + 左侧大标题双胶囊；手机端纯背景与标题 -->
+    <section class="hero" aria-label="不属于我的周末">
+      <img class="hero-bg" id="heroBg" src="assets/bg_sky_dusk.webp" alt="天台晚霞背景" data-glisse-backdrop>
+      <div class="hero-shade" aria-hidden="true"></div>
+      <img class="hero-char" id="heroChar" src="assets/lin_female.webp" alt="女主立绘">
+      <div class="hero-inner container">
+        <div class="hero-copy">
+          <p class="hero-kicker anim-item">校园视觉小说</p>
+          <h1 class="hero-title anim-item">不属于我的周末</h1>
+          <p class="hero-sub anim-item">关于我的学校周末要上课这件事。</p>
+          <p class="hero-state anim-item">当前处于测试阶段</p>
+          <div class="hero-actions anim-item">
+            <button class="pill pill-primary pill-lg" type="button" data-open-download>下载游戏</button>
+            <a class="pill pill-line pill-lg" href="#story">进入故事</a>
+          </div>
+        </div>
+      </div>
+      <button class="hero-age anim-item g-clear" type="button" data-open-age aria-label="查看适龄提示说明 16+">
+        <img src="assets/age-16.webp" alt="16+"><span>适龄提示 16+</span>
+      </button>
+    </section>
+
+    <!-- 故事 Tile：居中大标题副标在上，大幅圆角图 + 底部玻璃字幕卡（材质来自 glass.css） -->
+    <section class="tile tile-paper" id="story" aria-labelledby="storyTitle">
+      <div class="container">
+        <div class="tile-head reveal">
+          <p class="sec-kicker">故事背景</p>
+          <h2 id="storyTitle">一张写着“自愿”的回执</h2>
+          <p class="tile-sub">表上印着“自愿”两个字，签字栏空着。交表的时候只听到一句“表交上来就行”。</p>
+        </div>
+        <figure class="wide-media reveal">
+          <img class="parallax-img" src="assets/bg_classroom_dusk.webp" alt="傍晚时分的空教室" loading="lazy" data-glisse-backdrop>
+          <figcaption class="wide-caption g-clear">
+            <p>签与不签都有代价，别人怎么对你，会随着这些选择慢慢改变。</p>
+            <p>学校发的手机会收到通知和群消息。有些话当面不说，会出现在屏幕里。</p>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- 玩法特色：三栏纯平纸面卡（内容层不用玻璃） -->
+    <section class="tile tile-alt" id="features" aria-labelledby="featuresTitle">
+      <div class="container">
+        <div class="tile-head reveal">
+          <p class="sec-kicker">玩法特色</p>
+          <h2 id="featuresTitle">保住自己的判断</h2>
+          <p class="tile-sub">在一间所有人都点头的教室里，一个人怎么保住自己的判断。</p>
+        </div>
+        <div class="feat-grid">
+          <article class="feat-card reveal" style="--delay:0ms">
+            <span class="feat-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span>
+            <h3>回执与选择</h3>
+            <p>签与不签都有代价，没有永远稳妥的选项。落笔之前，先想清楚自己愿意承担什么。</p>
+          </article>
+          <article class="feat-card reveal" style="--delay:90ms">
+            <span class="feat-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></span>
+            <h3>屏幕里的另一间教室</h3>
+            <p>学校发的手机会收到通知和群消息。有些话当面不说，会出现在屏幕里。</p>
+          </article>
+          <article class="feat-card reveal" style="--delay:180ms">
+            <span class="feat-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg></span>
+            <h3>关系与走向</h3>
+            <p>人物对你的态度会随相处与选择改变，后续能看到的对话与结局也因此不同。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 场景瓷贴：2×2 大色块网格，顶部居中压短标题，点击灯箱 -->
+    <section class="tile tile-paper" id="scenes" aria-labelledby="scenesTitle">
+      <div class="container">
+        <div class="tile-head reveal">
+          <p class="sec-kicker">校园与归途</p>
+          <h2 id="scenesTitle">学校与回家的路</h2>
+          <p class="tile-sub">傍晚的教室、校门和街道。人散了以后，这些地方的安静不一样。</p>
+        </div>
+        <div class="bento">
+          <figure class="bento-item reveal" style="--delay:0ms">
+            <button class="bento-btn" type="button" data-lightbox="assets/bg_gate_dusk.webp" data-caption="校门 · 傍晚" aria-label="放大查看校门场景图">
+              <img src="assets/bg_gate_dusk.webp" alt="傍晚的校门与梧桐树" loading="lazy">
+              <span class="bento-text"><b>校门</b><small>傍晚</small></span>
+            </button>
+          </figure>
+          <figure class="bento-item reveal" style="--delay:90ms">
+            <button class="bento-btn" type="button" data-lightbox="assets/bg_street_dusk.webp" data-caption="放学街道 · 傍晚" aria-label="放大查看放学街道场景图">
+              <img src="assets/bg_street_dusk.webp" alt="傍晚放学回家的路" loading="lazy">
+              <span class="bento-text"><b>放学街道</b><small>傍晚</small></span>
+            </button>
+          </figure>
+          <figure class="bento-item reveal" style="--delay:0ms">
+            <button class="bento-btn" type="button" data-lightbox="assets/bg_corridor_dusk.webp" data-caption="教学楼走廊 · 黄昏" aria-label="放大查看教学楼走廊场景图">
+              <img src="assets/bg_corridor_dusk.webp" alt="黄昏的教学楼走廊" loading="lazy">
+              <span class="bento-text"><b>教学楼走廊</b><small>黄昏</small></span>
+            </button>
+          </figure>
+          <figure class="bento-item reveal" style="--delay:90ms">
+            <button class="bento-btn" type="button" data-lightbox="assets/bg_sky_dusk.webp" data-caption="天台 · 日落" aria-label="放大查看天台晚霞场景图">
+              <img src="assets/bg_sky_dusk.webp" alt="日落时的天台与晚霞" loading="lazy">
+              <span class="bento-text"><b>天台</b><small>日落</small></span>
+            </button>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- 实机画面 Tile：居中标题 + 胶囊分段切换 + 大图（公开部署 publicMode 自动隐藏） -->
+    <section class="tile tile-alt" id="screens" aria-labelledby="screensTitle">
+      <div class="container">
+        <div class="tile-head reveal">
+          <p class="sec-kicker">画面</p>
+          <h2 id="screensTitle">实机画面</h2>
+          <div class="seg-wrap" role="tablist" aria-label="切换实机画面">
+            <button type="button" role="tab" aria-selected="true" class="seg-btn is-on" data-shot="title" data-cap="横屏标题页，测试阶段保留开发者测试与战斗测试入口">标题页</button>
+            <button type="button" role="tab" aria-selected="false" class="seg-btn" data-shot="map" data-cap="校园内外地点一览，选择地点查看详情">校园地点</button>
+          </div>
+        </div>
+        <figure class="wide-media reveal">
+          <img id="shotMain" src="assets/shots/title.png" alt="标题页实机画面">
+        </figure>
+        <p id="shotCap" class="shot-cap reveal">横屏标题页，测试阶段保留开发者测试与战斗测试入口</p>
+      </div>
+    </section>
+
+    <!-- 最新动态：数据驱动公告模块（数据在 news-data.js，当前仅官网上线公告一条） -->
+    <section class="tile tile-paper" id="news" aria-labelledby="newsTitle">
+      <div class="container narrow">
+        <div class="tile-head reveal">
+          <p class="sec-kicker">动态</p>
+          <h2 id="newsTitle">最新动态</h2>
+          <p class="tile-sub">项目公告与后续测试进展将在本页同步。</p>
+        </div>
+        <div class="news-bar reveal">
+          <div id="newsTabs" class="seg-wrap news-tabs" role="tablist" aria-label="动态分类" hidden></div>
+          <a class="news-issue-link" href="https://github.com/baoliaojiang/not-my-weekend/issues" target="_blank" rel="noopener noreferrer">
+            <span>问题反馈（GitHub Issues）</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>
+          </a>
+        </div>
+        <ul id="newsList" class="news-list"></ul>
+        <div id="newsEmpty" class="news-empty" hidden>暂无公告</div>
+        <div class="news-more-wrap"><button id="newsMore" class="pill pill-outline" type="button" hidden>查看全部</button></div>
+      </div>
+    </section>
+
+    <!-- 常见问题：原生 details 折叠，全部基于真实设定与协议 -->
+    <section class="tile tile-alt" id="faq" aria-labelledby="faqTitle">
+      <div class="container narrow">
+        <div class="tile-head reveal">
+          <p class="sec-kicker">问答</p>
+          <h2 id="faqTitle">常见问题</h2>
+        </div>
+        <div class="faq-list">
+          <details class="faq-item reveal" open>
+            <summary><span>现在可以下载游玩吗？</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+            <div class="faq-a"><p>《不属于我的周末》当前处于测试阶段，公开下载暂未开放。点击「下载」或「敬请期待」按钮会说明当前状态，后续开放测试安排将在「最新动态」与游戏内公告同步公布。</p></div>
+          </details>
+          <details class="faq-item reveal" style="--delay:50ms">
+            <summary><span>支持哪些平台与设备？</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+            <div class="faq-a"><p>目前测试覆盖 Android 与 Windows 平台，采用横屏画面体验。不同机型的画面适配与系统兼容性仍在测试中。</p></div>
+          </details>
+          <details class="faq-item reveal" style="--delay:100ms">
+            <summary><span>遇到问题或想提建议，怎么反馈？</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+            <div class="faq-a"><p>请通过 <a href="https://github.com/baoliaojiang/not-my-weekend/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a> 新建 Issue（启动器右上角也有仓库入口）。建议附上问题界面截图、操作步骤与设备型号；请勿在公开 Issue 中贴出个人 API Key 或其他敏感信息。</p></div>
+          </details>
+          <details class="faq-item reveal" style="--delay:150ms">
+            <summary><span>安装或更新会丢失存档吗？</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+            <div class="faq-a"><p>引擎重置后的版本与此前版本存档不兼容，旧存档无法在新版本中读取；同一版本内覆盖安装不会丢失进度。遇到存档异常请先备份，再通过反馈渠道联系我们。</p></div>
+          </details>
+          <details class="faq-item reveal" style="--delay:200ms">
+            <summary><span>适合什么年龄的玩家？</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+            <div class="faq-a"><p>本作适龄提示为 16+，内容包含轻度校园竞争压力与群体社交氛围探讨，未成年人建议在监护人指导或陪同下游玩。<button type="button" class="faq-link-btn" data-open-age>查看完整适龄提示</button></p></div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- 尾屏夜景下载 Tile -->
+    <section class="dl-tile" id="download" aria-labelledby="dlTitle">
+      <img class="dl-bg" src="assets/bg_street_night.webp" alt="夜晚的居民区街道" loading="lazy">
+      <div class="dl-shade" aria-hidden="true"></div>
+      <div class="dl-inner container reveal">
+        <p class="dl-en">THE WEEKEND NOT MINE</p>
+        <h2 id="dlTitle">不属于我的周末</h2>
+        <p class="dl-sub">当前处于测试阶段，公开下载敬请期待。</p>
+        <div class="dl-plats">
+          <span>Android</span><span class="plat-sep" aria-hidden="true">·</span><span>Windows</span>
+        </div>
+        <div class="dl-actions">
+          <button class="pill pill-cream pill-xl" type="button" data-open-download>敬请期待</button>
+          <a class="pill pill-line pill-xl" href="https://github.com/baoliaojiang/not-my-weekend" target="_blank" rel="noopener noreferrer">GitHub 仓库</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="foot-top">
+        <div class="foot-brand">
+          <p class="foot-title">不属于我的周末</p>
+          <p class="foot-tag">校园视觉小说 · 当前处于测试阶段</p>
+        </div>
+        <div class="foot-cols">
+          <div class="foot-col">
+            <p class="foot-col-t">文档</p>
+            <button type="button" class="foot-link" data-doc="user-agreement">用户协议</button>
+            <button type="button" class="foot-link" data-doc="privacy-policy">隐私政策</button>
+            <button type="button" class="foot-link" data-open-age>适龄提示 16+</button>
+          </div>
+          <div class="foot-col">
+            <p class="foot-col-t">项目</p>
+            <a class="foot-link" href="https://github.com/baoliaojiang/not-my-weekend" target="_blank" rel="noopener noreferrer">GitHub 仓库</a>
+            <a class="foot-link" href="https://github.com/baoliaojiang/not-my-weekend/issues" target="_blank" rel="noopener noreferrer">问题反馈</a>
+            <button type="button" class="foot-link" data-open-download>下载说明</button>
+          </div>
+        </div>
+      </div>
+      <div class="foot-bottom">
+        <span class="foot-age"><img src="assets/age-16.webp" alt="16+ 适龄提示"><span>适龄提示 16+</span></span>
+        <p class="foot-note">《不属于我的周末》个人测试阶段 Demo（当前免费、仅供个人非商业）· 本作学校、人物、组织、地名与事件均为虚构，与现实无关。游戏流程不构成法律意见。</p>
+      </div>
+    </div>
+  </footer>
+
+  <button id="backTop" class="back-top" type="button" aria-label="返回顶部" aria-hidden="true" tabindex="-1">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+  </button>
+
+  <dialog id="downloadDialog" class="site-dialog g-float" aria-labelledby="dlgTitle">
+    <h3 id="dlgTitle">敬请期待</h3>
+    <p>《不属于我的周末》当前处于测试阶段，公开下载暂未开放。</p>
+    <p class="dlg-sub">内测版本仅供受邀测试玩家使用，安装包请勿外传。未成年人请在监护人指导下游玩。</p>
+    <div class="dlg-actions">
+      <button class="pill pill-primary" type="button" data-close-dialog>知道了</button>
+    </div>
+  </dialog>
+
+  <dialog id="docDialog" class="site-dialog doc-dialog g-float" aria-labelledby="docTitle">
+    <div class="doc-head">
+      <h3 id="docTitle">文档</h3>
+      <p id="docDate" class="doc-date"></p>
+    </div>
+    <div id="docBody" class="doc-body" tabindex="-1"></div>
+    <div class="dlg-actions">
+      <button class="pill pill-primary" type="button" data-close-dialog>关闭</button>
+    </div>
+  </dialog>
+
+  <dialog id="newsDialog" class="site-dialog doc-dialog news-dialog g-float" aria-labelledby="newsDlgTitle">
+    <div class="news-dlg-meta">
+      <span id="newsDlgKind" class="news-tag">公告</span>
+      <span id="newsDlgDate" class="news-dlg-date"></span>
+    </div>
+    <h3 id="newsDlgTitle">公告</h3>
+    <div id="newsDlgBody" class="doc-body" tabindex="-1"></div>
+    <div class="dlg-actions">
+      <a id="newsDlgUrl" class="pill pill-outline" href="https://github.com/baoliaojiang/not-my-weekend" target="_blank" rel="noopener noreferrer" hidden>相关链接</a>
+      <button class="pill pill-primary" type="button" data-close-dialog>关闭</button>
+    </div>
+  </dialog>
+
+  <dialog id="lightboxDialog" class="lightbox-dialog" aria-label="大图预览">
+    <img id="lbImg" src="assets/bg_gate_dusk.webp" alt="" data-glisse-backdrop>
+    <button class="lb-close g-clear" type="button" data-close-dialog aria-label="关闭大图预览">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <p id="lbCap" class="lb-cap"></p>
+  </dialog>
+
+  <script src="agreements.js"></script>
+  <script src="news-data.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

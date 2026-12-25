@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>对质 · 战前准备</title>
+<link rel="icon" href="data:,">
+<script>window.__ZB_GAME_ENTRY = window.__ZB_GAME_ENTRY || 'index.html';window.__ZB_ASSET_PREFIX = window.__ZB_ASSET_PREFIX || '../';</script>
+<link rel="stylesheet" href="styles/battle.css">
+</head>
+<body class="bt2">
+
+<!-- ============================================================
+     屏 1：战前准备（对照 ref-battle/01）
+     ============================================================ -->
+<section id="bt2Prep" class="bt2-screen">
+  <div class="prep-bg" aria-hidden="true">
+    <i class="prep-sigil"></i>
+    <i class="prep-glow"></i>
+  </div>
+
+  <header class="bt2-head">
+    <div class="bt2-brand">
+      <i class="bt2-mark" aria-hidden="true"><svg viewBox="0 0 28 28"><path d="M14 2.5 25 14 14 25.5 3 14Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M14 7.5 20.5 14 14 20.5 7.5 14Z" fill="currentColor"/><path d="M12.5 10.5h3M12.5 14h3M12.5 17.5h3" stroke="#7a1a15" stroke-width="1.4"/></svg></i>
+      <span><small>不属于我的周末</small><b>战前准备</b></span>
+    </div>
+    <div class="bt2-head-tools">
+      <button class="bt2-help" id="prepHelp" type="button" aria-label="战斗说明" title="战斗说明">?</button>
+      <button class="bt2-menu" id="prepClose" type="button" aria-label="返回主菜单" title="先不打，返回主菜单（想休息随时可以走）">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>菜单</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="prep-ally">
+    <div class="prep-cards" id="prepAllies"></div>
+    <button class="prep-adjust" id="btnAdjust" type="button">
+      <i class="dia"></i>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6M16 6.2a2.8 2.8 0 1 1 0 5.4M17.2 14.6c2 .4 3.3 1.8 3.8 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      <span>调整阵容</span>
+      <i class="dia"></i>
+    </button>
+    <div class="prep-band"><i class="dia"></i><b id="prepTeamName"></b><i class="dia right"></i></div>
+  </div>
+
+  <div class="prep-vs" aria-hidden="true">
+    <span class="vs-row"><i class="vs-line"></i><i class="dia"></i><b>VS</b><i class="dia"></i><i class="vs-line"></i></span>
+    <small>对 质</small>
+  </div>
+
+  <!-- 敌方：同样做成「论点卡」，与左边两张队友卡对称，不走站桩立绘 -->
+  <div class="prep-foe">
+    <div class="prep-foe-card">
+      <img id="prepFoeImg" alt="">
+      <div class="pfc-top">
+        <span class="pfc-chip lv">压迫 <b id="prepFoeLv">3</b></span>
+        <span class="pfc-chip wk">弱点 <b id="prepFoeWeak">共情</b></span>
+      </div>
+      <button class="pp-q" id="prepFoeQ" type="button" aria-label="查看对方机制" title="查看对方机制">?</button>
+    </div>
+    <div class="prep-band foe"><i class="dia"></i><b id="prepFoeName"></b><i class="dia right"></i></div>
+  </div>
+
+  <button class="prep-start" id="btnStart" type="button"><i class="ps-dia"></i><span>开始挑战！</span><i class="ps-dia"></i></button>
+  <div class="uid-line">UID:<span>1</span> 当前版本为测试版本，不代表游戏最终品质</div>
+</section>
+
+<!-- ============================================================
+     屏 2：调整阵容（对照 ref-battle/02 · 03）
+     ============================================================ -->
+<section id="bt2Deck" class="bt2-screen" hidden>
+  <header class="dk-head">
+    <div class="bt2-brand">
+      <i class="bt2-mark" aria-hidden="true"><svg viewBox="0 0 28 28"><path d="M14 2.5 25 14 14 25.5 3 14Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M14 7.5 20.5 14 14 20.5 7.5 14Z" fill="currentColor"/><path d="M12.5 10.5h3M12.5 14h3M12.5 17.5h3" stroke="#7a1a15" stroke-width="1.4"/></svg></i>
+      <span><small>不属于我的周末</small><b>调整阵容</b></span>
+    </div>
+    <div class="dk-cast-wrap">
+      <span class="dk-cast-label">点头像 · 换队友</span>
+      <div class="dk-cast" id="dkCast"></div>
+    </div>
+    <div class="bt2-head-tools">
+      <button class="bt2-help light" id="deckHelp" type="button" aria-label="战斗说明" title="战斗说明">?</button>
+      <button class="bt2-x light" id="deckClose" type="button" aria-label="关闭">
+        <svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="dk-body">
+    <div class="dk-banner">
+      <div class="dkb-left">
+        <i class="dkb-i">i</i>
+        <img id="dkBannerMe" alt="">
+        <img id="dkBannerMate" alt="">
+        <b id="dkTeamName"></b>
+      </div>
+      <div class="dkb-right"><i class="dia"></i><span id="dkTeamTip"></span></div>
+    </div>
+
+    <div class="dk-tabsrow">
+      <nav class="dk-tabs" id="dkTabs"></nav>
+      <div class="dk-right-info">
+        <b id="dkCount"></b>
+        <button class="dk-preview" id="dkPreview" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="m15 15 4.5 4.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+          预览卡组
+        </button>
+      </div>
+    </div>
+
+    <div class="dk-main">
+      <div class="dk-grid" id="dkGrid"></div>
+      <aside class="dk-side">
+        <div class="dk-side-head"><span>已装配</span><b id="dkSideCount"></b></div>
+        <div class="dk-chosen" id="dkChosen"></div>
+        <div class="dk-foot">
+          <button class="dk-btn ghost" id="btnSmart" type="button">智能方案</button>
+          <button class="dk-btn" id="btnDeckDone" type="button">阵容启用中</button>
+        </div>
+      </aside>
+    </div>
+  </div>
+  <div class="uid-line dark">UID:<span>1</span> 当前版本为测试版本，不代表游戏最终品质</div>
+
+  <div class="dk-preview-layer" id="dkPreviewLayer" hidden>
+    <div class="dpl-box">
+      <header><b>当前卡组</b><small id="dplSub"></small><button id="dplClose" type="button" aria-label="关闭">✕</button></header>
+      <div class="dpl-cards" id="dplCards"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     屏 3：战斗中（对照 ref-battle/04）
+     ============================================================ -->
+<section id="bt2Fight" class="bt2-screen" hidden>
+  <div class="ft-scene">
+    <div class="ft-bg" id="ftBg"></div>
+    <div class="ft-carpet" aria-hidden="true"></div>
+    <img class="ft-unit ft-foe" id="ftFoe" alt="">
+    <div class="ft-vig" aria-hidden="true"></div>
+  </div>
+
+  <div class="ft-top">
+    <div class="ft-wave"><i class="ft-wave-ico" aria-hidden="true"></i><b id="ftWave">1/1</b><span id="ftRound">第 1 回合</span></div>
+    <div class="ft-foehud">
+      <span class="ft-foeava"><img id="ftFoeAva" alt=""></span>
+      <div class="ft-foehud-main">
+        <div class="ft-foe-name"><span class="pips" id="ftFoePips" aria-label="剩余血条"><i class="pip"></i><i class="pip"></i></span><b id="ftFoeName"></b><em class="lv" id="ftFoeLv">压迫 3</em></div>
+        <div class="ft-foe-bar">
+          <i class="tough" id="ftFoeToughBar"></i>
+          <i class="ghost" id="ftFoeGhost"></i><i class="fill" id="ftFoeBar"></i>
+          <span class="pct" id="ftFoePct">100%</span>
+        </div>
+        <div class="ft-foe-sub">
+          <span class="num" id="ftFoeHpNum">210 / 210</span>
+          <span class="tag sh">护盾 <b id="ftFoeShield">2</b></span>
+          <span class="tag wk">弱点 <b id="ftFoeWeak">共情</b></span>
+          <span class="tag tgh" id="ftFoeToughTag">韧性 <b id="ftFoeToughNum">24</b></span>
+          <span class="tag rage" id="ftFoeRage" hidden>激化 +0</span>
+        </div>
+        <div class="ft-intent" id="ftIntent">
+          <i class="ico" aria-hidden="true"></i>
+          <em id="ftIntentName">点名</em>
+          <span id="ftIntentDesc">施压 5</span>
+        </div>
+      </div>
+    </div>
+    <div class="ft-tools">
+      <button class="ft-tool auto" id="ftAuto" type="button"><i aria-hidden="true"></i><span>自动</span></button>
+      <button class="ft-tool" id="ftHelp" type="button" aria-label="战斗说明">?</button>
+      <button class="ft-tool" id="ftExit" type="button" aria-label="退出战斗">✕</button>
+    </div>
+  </div>
+
+  <div class="ft-tip" id="ftTip"><i>i</i><span id="ftTipText"></span></div>
+
+  <div class="ft-teamhp">
+    <div class="ft-teamhp-head"><b>队伍生命值</b><span id="ftTeamNum">44/44</span></div>
+    <div class="ft-hpbar"><i class="ghost" id="ftTeamGhost"></i><i class="fill" id="ftTeamFill"></i></div>
+  </div>
+
+  <div class="ft-plates">
+    <button class="ft-plate" id="ftPlateMe" type="button" data-attr="green">
+      <span class="ring">
+        <img id="ftMeAva" alt="">
+        <b class="chg" id="ftMeCharge">0/0</b>
+      </span>
+      <span class="p-right">
+        <span class="who">
+          <b class="nm">林知序</b>
+          <i class="kind" id="ftMeKind">破盾</i>
+          <span class="ult-cta" id="ftMeCta">满 0 释放</span>
+        </span>
+        <span class="ult-line"><em>终结技</em><b id="ftMeUlt">破局</b></span>
+        <span class="ult-fx" id="ftMeUltFx"></span>
+      </span>
+    </button>
+    <button class="ft-plate" id="ftPlateMate" type="button" data-attr="green">
+      <span class="ring">
+        <img id="ftMateAva" alt="">
+        <b class="chg" id="ftMateCharge">0/0</b>
+      </span>
+      <span class="p-right">
+        <span class="who">
+          <b class="nm" id="ftMateName">沈予安</b>
+          <i class="kind" id="ftMateKind">守护</i>
+          <span class="ult-cta" id="ftMateCta">满 0 释放</span>
+        </span>
+        <span class="ult-line"><em>终结技</em><b id="ftMateUlt">守势</b></span>
+        <span class="ult-fx" id="ftMateUltFx"></span>
+      </span>
+    </button>
+  </div>
+
+  <div class="ft-pile" title="牌库剩余">
+    <span class="ticket"><i aria-hidden="true"></i><b id="ftDeckN">6</b></span>
+    <small>牌库</small>
+  </div>
+
+  <div class="ft-handwrap">
+    <div class="ft-hand" id="ftHand"></div>
+  </div>
+  <div class="ft-mana" id="ftMana"><b id="ftSp">3</b><small>魔力</small></div>
+
+  <button class="ft-end" id="ftEnd" type="button">
+    <i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i>
+    <span>结束回合</span>
+  </button>
+
+  <div class="ft-dmg" id="ftDmg" aria-hidden="true"></div>
+  <div class="ft-flash" id="ftFlash" aria-hidden="true"></div>
+  <div class="ft-banner" id="ftBanner" hidden><b id="ftBannerT"></b><small id="ftBannerS"></small></div>
+  <!-- 敌方回合大字：让「轮到对方」一眼可见 -->
+  <div class="ft-turnstage" id="ftTurnStage" hidden aria-hidden="true">
+    <i class="tts-line"></i>
+    <b>对方回合</b>
+    <span id="ftTurnStageSub">点名</span>
+    <i class="tts-line"></i>
+  </div>
+  <!-- 终结技专属演出层 -->
+  <div class="ft-ultstage" id="ftUltStage" hidden aria-hidden="true">
+    <i class="fus-ray"></i>
+    <div class="fus-inner">
+      <span class="fus-kind">终结技</span>
+      <b class="fus-name" id="ftUltStageName">破局</b>
+      <span class="fus-actor" id="ftUltStageActor">林知序</span>
+      <span class="fus-fx" id="ftUltStageFx">300% 伤害 · 削 2 层护盾</span>
+    </div>
+  </div>
+  <div class="ft-float" id="ftFloat" aria-hidden="true"></div>
+  <div class="uid-line">UID:<span>1</span> 当前版本为测试版本，不代表游戏最终品质</div>
+
+  <!-- 结算 -->
+  <div class="ft-layer" id="ftResultLayer" hidden>
+    <div class="ft-result" id="ftResult">
+      <div class="fr-head"><i id="frSeal">说服</i><div><b id="frTitle">说服成功</b><small id="frFoe"></small></div></div>
+      <div class="fr-stats">
+        <div><span>用了几轮</span><b id="frTurns">1</b></div>
+        <div><span>剩余底气</span><b id="frHp">24/30</b></div>
+        <div><span>卡组张数</span><b id="frDeck">12</b></div>
+      </div>
+      <div class="fr-reward"><span id="frRewardLabel">对方态度</span><b id="frReward"></b></div>
+      <div class="fr-foot">
+        <button class="dk-btn ghost" id="frRetry" type="button" hidden>换一套话再来</button>
+        <button class="dk-btn" id="frNext" type="button">继续下一步</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 战斗说明（三个界面共用；只讲通用体系，不写某一场/某个敌人的数值） -->
+<div class="ft-layer" id="ftHelpLayer" hidden>
+    <div class="ft-help">
+      <header><b>对质怎么打</b><button id="ftHelpClose" type="button" aria-label="关闭">✕</button></header>
+      <div class="ft-help-body">
+        <section><h4>一、怎么算赢</h4><p>把对方当前那条「论点生命」血条打到 0，对方若还有下一条血条就换阶段，所有血条都清空才算<b>说服成功</b>；队伍共享的「底气」归零则<b>说服失败</b>，可以点「换一套话再来」重打。没有回合上限，打多久都行。</p></section>
+
+        <section><h4>二、每个回合做什么</h4><p>回合开始时魔力回到 <b>3</b> 点、抽牌到 <b>5</b> 张。你可以按任意顺序打出手牌（每张左上角的数字是魔力消耗），不想再出时点「结束回合」。随后对方按顶部「意图」行动，行动完进入你的下一个回合。用掉的牌进弃牌堆，只有写着「保留」的牌会留在手上；牌库抽空时把弃牌堆洗回来继续抽。</p></section>
+
+        <section><h4>三、伤害怎么算</h4><p>攻击牌伤害 = 队伍攻击力（<b>10</b>）× 卡牌倍率，再加上「本回合攻击 +n」的加成。出牌前把鼠标停在手牌上，敌方血条上会出现金色虚段，那就是这张牌的<b>预估削减量</b>，卡面右下角的数字也是它。非攻击牌不造成伤害，卡面直接写着效果。</p></section>
+
+        <section><h4>四、属性、弱点与护盾</h4><p>角色与卡牌分<b>逻辑（蓝）/ 共情（红）/ 直觉（绿）</b>三种属性。对方有一个弱点属性：用同属性牌伤害 <b>×1.5</b>，并且额外多削 1 层护盾（卡面会亮「克制 ×1.5」）。每层护盾让每段伤害 <b>−1</b>；每次受击后护盾 −1 层，克制命中时 −2 层。对方加盾最多叠到 8 层——先削盾再打大牌更划算。</p></section>
+
+        <section><h4>五、卡面上的词</h4><p><b>破绽</b>：挂上后对方下一次受击伤害 ×1.5（触发一次就消耗）；写着「目标有破绽时伤害翻倍」的牌能吃到这个加成。<b>削盾</b>：直接打掉对应层数护盾。<b>保留</b>：回合结束不进弃牌堆。<b>敌方下轮 −n</b>：减少对方<b>本回合结束</b>那次施压的伤害。<b>攻击 +n</b>：只加本回合的攻击力。<b>抽 n 张 / 魔力 +n / 回复 n 点生命</b>：即时结算。</p></section>
+
+        <section><h4>六、充能与终结技 <span class="hl">按卡组实时计算</span></h4><p>每张牌左下角的青色 <b>+n</b> 就是它的充能值：<b>1 + 魔力消耗</b>（4 星及以上的牌再 +1，例如 0 费 +1、1 费 +2、2 费 +3、2 费 4 星 +4）。打出一张牌，就按它的充能值给归属角色充能：林知序的专属牌和通用牌加给林知序，队友的专属牌加给队友。</p><p><b>终结技要多少充能不是写死的 8 点</b>，而是等于你当前卡组里所有能为该角色充能的牌合计。默认 12 张卡组里，林知序是 9 张牌共 <b>17</b> 点，队友是 3 张牌共 <b>6</b> 点；在「调整阵容」里换牌或换队友后会立刻重算。左下头像的圆环与数字实时显示当前充能，悬停手牌时会预览「打出后充到多少（+n → x/y）」。充满后头像与按钮变金、显示「点击释放」，点一下即可施放终结技，释放后充能清零。</p><p>每位队友还各有一个<b>被动机制</b>（例如沈予安每回合回血、周予晴 0 费牌额外抽牌、郑野挡刀、罗一舟对账削盾等），只有他被带上场时生效；战前准备里点卡片右上角的 <b>?</b> 就能看当前队友的被动与终结技。</p></section>
+
+        <section><h4>七、敌方意图、韧性与多条血条 <span class="hl">顶部意图条</span></h4><p>对方不是每回合固定扣血的木桩，而是按固定顺序出一套招，当前这回合要做什么提前写在顶部意图条里：<b>红色 = 施压</b>（回合结束时扣队伍生命，队伍血条上的橙色虚段就是实际会掉多少）、<b>蓝色 = 加护盾</b>、<b>黄色 = 干扰</b>（让你下回合少抽 1 张，每回合至少仍会抽 2 张）。每招后面还会写<b>「应对：某属性」</b>：本回合打出<b>第一张同属性的牌</b>就是「应对成功」——这张牌伤害 <b>+4</b>、对方施压 <b>−3</b>、额外充能 <b>+1</b>，回合最多一次；意图条会变绿并显示「已应对」。这就是「对质」的核心：先看对方要说什么，再用对的话接住。</p><p>敌方血条<b>上方那根白线是韧性条</b>：用攻击牌削减韧性，<b>克制弱点的属性削韧 ×2</b>。韧性清零即<b>弱点击破</b>：立刻造成一次击破伤害、清空敌方护盾、<b>打断它这回合的行动</b>（招式留到下回合），并且在它恢复之前，它受到的伤害 <b>×1.35</b>；下回合开始时韧性回满。</p><p>「削弱」只减少<b>当回合</b>的施压，对方这回合只加盾不施压时用了就亏；「破绽」只在对方下一次受击时生效。敌方有<b>几条独立血条</b>（血条左边几颗红点 = 还剩几条，当前那条亮着）：把当前血条打到 0 才进入下一阶段，<b>下一条血条重新满血</b>，施压永久提高（名字旁挂「激化 +n」）、韧性重满、改用下一阶段的出招，破绽清零；换阶段不会把溢出的伤害带过去。</p></section>
+
+        <section><h4>八、自动托管与快捷键</h4><p>右上角「自动」让 AI 接管：它会按当前意图评估每张牌（该回血、该削弱挡刀时优先保命，能连破绽爆发时优先连击），充能够了就自动放终结技；再点一下即可拿回操作。键盘 <b>1–5</b> 对应五张手牌，<b>Esc</b> 关闭弹层。</p></section>
+      </div>
+    </div>
+  </div>
+
+<!-- 角色 / 对方机制弹层：点战前准备卡片右上角「?」打开 -->
+<div class="ft-layer" id="prepDetailLayer" hidden>
+  <div class="prep-detail" id="prepDetail">
+    <header><b id="pdTitle"></b><button id="pdClose" type="button" aria-label="关闭">✕</button></header>
+    <div class="pd-body" id="pdBody"></div>
+  </div>
+</div>
+
+<script type="module" src="scripts/battle.js"></script>
+</body>
+</html>

@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>不属于我的周末</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../styles/tokens.css">
+<link rel="stylesheet" href="../styles/glass.css">
+<link rel="stylesheet" href="styles/app.css">
+<link rel="stylesheet" href="styles/ref-skin.css">
+</head>
+<body class="v2 v2-game">
+<!-- ============ 启动序列（精简：作者信息 → 警告 → 游戏 logo → 点继续；之后进异环式加载页） ============ -->
+<section id="boot2" class="boot2" aria-label="启动画面">
+  <div class="boot2-stage" id="boot2Stage"></div>
+</section>
+
+<!-- ============ 主界面 HUD（v1 六维骨架 + v2 深墨暖米皮囊） ============ -->
+<section id="game" class="game-scene" hidden>
+  <img class="game-bg" data-glisse-backdrop src="../assets/backgrounds/bg_scene_male.webp" alt="">
+  <div class="game-scrim"></div>
+
+  <!-- 左上：章节胶囊（照 V1 = 整块可点开顶部菜单，三个圆点是章节进度装饰） -->
+  <button class="hud-island" id="btnSystem" type="button" aria-label="展开顶部菜单" aria-controls="terminal">
+    <span class="hud-chapter" id="hudChapter">第一章</span>
+    <span class="hud-day" id="hudDate">九月一日—三日</span>
+    <span class="hud-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+  </button>
+
+  <!-- 顶中：存档提示胶囊（闪现数秒后淡出，不常驻——主人明确要求） -->
+  <div class="hud-saved" id="hudSaved">这一段结束了 · 已自动存档</div>
+
+  <!-- 右上：今日行动胶囊（圆点 + 分数） -->
+  <div class="ap-bar"><span class="ap-label">今日行动</span><span class="ap-dots" id="apDots"></span><b id="hudAp">2 / 4</b></div>
+
+  <!-- 左下：六条主角数值 + 关键材料小字（照 V1：sub 由 statRailHTML 拼进 rail、整栏贴左下角） -->
+  <div class="stat-rail" id="statRail"></div>
+
+  <!-- 右上：阶段目标卡 + 关系卡 -->
+  <div class="stat-side">
+    <div class="goal-card" data-app="goal" role="button" tabindex="0" aria-label="查看任务目标">
+      <div class="goal-k">阶段目标</div>
+      <div class="goal-t" id="hudGoalTitle">弄清周末上课是怎么定下来的</div>
+      <div class="goal-bar"><i id="hudGoalBar"></i></div>
+      <div class="goal-note" id="hudGoalNote">完成当前阶段的调查以推进目标</div>
+    </div>
+    <div class="rel-card">
+      <div class="rel-k"><span class="gk-ico" data-icon="people"></span>关系</div>
+      <p class="rel-empty" id="hudRel">还没有和谁说上话</p>
+      <button class="rel-more" data-app="chars" aria-label="人物档案">查看人物档案 ›</button>
+    </div>
+  </div>
+
+  <!-- 右下：按「大主行动 + 小功能钮」层次，功能保留我们自己的：
+       个人背包(材料 B) / 手机(P) 两个小钮 + 外出(G) 大主钮。绑定不变。 -->
+  <div class="hud-fabs">
+    <button class="round-fab" data-app="materials" aria-label="个人背包 / 材料" title="个人背包 · B"><span class="rf-ico" data-icon="materials"></span><span class="rf-t">个人背包</span><i class="rf-key">B</i></button>
+    <button class="round-fab" data-app="phone" aria-label="薄聊" title="薄聊 · P"><span class="rf-ico" data-icon="phone"></span><span class="rf-t">薄聊</span><i class="rf-key">P</i></button>
+    <button class="round-fab" id="btnGoOut" aria-label="外出" title="外出 · G"><span class="rf-ico" data-icon="go"></span><span class="rf-t">外出</span><i class="rf-key">G</i></button>
+    <button class="round-fab is-go" id="btnContinueStory" aria-label="继续剧情" title="回到当前剧情，接着往下看"><span class="rf-ico">▶</span><span class="rf-t">继续剧情</span></button>
+  </div>
+
+  <!-- 保留 v2 的进度/证据/活动入口：小钉子，不抢 v1 骨架 -->
+  <div class="hud-mini">
+    <span class="hm-label">学期进度</span>
+    <span class="hm-pct" id="hudPct">0%</span><i class="hm-bar"><b id="hudProgBar"></b></i>
+    <span class="hm-ev"><span data-icon="evidence"></span>证据 <b id="hudEvidence">0</b></span>
+    <button id="btnEvent" aria-label="学期首页" title="学期首页" data-icon="update"></button>
+    <button data-app="settings" aria-label="设置" title="设置" data-icon="gear"></button>
+  </div>
+</section>
+
+<!-- ============ v2 新引擎对话层（剧情演出层） ============ -->
+<section id="vnLayer" class="vn-layer" hidden>
+  <img class="vn-bg" id="vnBg" data-glisse-backdrop src="../assets/backgrounds/bg_classroom_dusk.webp" alt="">
+  <div class="vn-sprites" id="vnSprites"></div>
+  <!-- 顶栏沿用 V1 风格：左上深色玻璃日期牌 + 右上圆形图标钮（带键位角标）。
+       结构与 V1 index.html 的 .hud-island / .hbtn 一致，样式复用 paper.css 同名类 + 下方 v2 补充。 -->
+  <div class="vn-date hud-island g-clear" id="vnDate" hidden aria-live="polite">
+    <span class="hud-chapter" id="vnChapter">序章</span>
+    <span class="hud-day" id="vnDay"></span>
+    <span class="hud-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+  </div>
+  <nav class="vn-tools hud-right has-ico" id="vnTools" aria-label="剧情控制">
+    <button class="hbtn g-clear" id="vnAuto" type="button" title="自动播放">自动</button>
+    <button class="hbtn g-clear" id="vnView" type="button" title="隐藏界面" aria-pressed="false">隐藏</button>
+    <button class="hbtn g-clear" id="vnLog" type="button" title="对话历史">历史</button>
+    <button class="hbtn g-clear" id="vnSetting" type="button" title="设置">设置</button>
+    <button class="hbtn g-clear" id="vnExit" type="button" title="跳过">跳过</button>
+    <!-- 菜单 = 主界面那套「终端」面板，同一个入口同一批功能，不另造小面板 -->
+    <button class="hbtn g-clear" id="vnMenu" type="button" title="菜单">菜单</button>
+  </nav>
+  <button class="vn-fast" id="vnFast" type="button" aria-label="加速播放" aria-pressed="false" title="加速播放（点一下开，再点一下关）"><span data-icon="fast"></span><i>加速</i></button>
+  <!-- 自动播放状态提示（自动开着时给一条明确提示） -->
+  <div class="vn-auto-tip" id="vnAutoTip" hidden>▶ 自动播放中</div>
+  <!-- 干净模式：点眼睛后盖住所有剧情 UI，只留背景+角色；点画面任意处退出 -->
+  <div class="vn-clean-exit" id="vnCleanExit" hidden>轻触画面退出沉浸模式</div>
+  <div class="vn-progress"><i id="vnProgress"></i></div>
+  <!-- 剧情展示物（拍立得卡：CG / 物品 / 照片）；展示期间说话人立绘贴对话框左边特写 -->
+  <div class="vn-showcase" id="vnShowcase" hidden aria-live="polite">
+    <div class="vsh-card">
+      <img class="vsh-img" id="vshImg" src="" alt="">
+      <div class="vsh-caption"><b id="vshTitle"></b><small id="vshText"></small></div>
+      <span class="vsh-clip" aria-hidden="true"></span>
+    </div>
+  </div>
+  <div class="vn-choices" id="vnChoices" hidden></div>
+  <div class="vn-box" id="vnBox">
+    <div class="vn-who" id="vnWho"></div>
+    <div class="vn-text" id="vnText"></div>
+    <div class="vn-next" id="vnNext">▼</div>
+  </div>
+  <div class="vn-hint" id="vnHint">点击继续 · 空格推进 · 数字键选项</div>
+  <!-- 剧情对话页不显示数值面板：那是数值页的东西，两个页面不能混（主人 2026-12-12） -->
+  <!-- 男女主选择窗口：剧情开头必选，照 V1「你是哪一位」 -->
+  <section id="heroPick" class="hero-pick-layer" hidden>
+    <div class="hero-pick-panel">
+      <header class="hp-head"><b>你是哪一位</b><span>林知序 · 高一（2）班</span></header>
+      <p class="hero-pick-desc">先定一下「我」的样子。只影响立绘，不影响剧情、选项和结局。</p>
+      <div class="hero-cards">
+        <button class="hero-card" data-pick="male" type="button">
+          <span class="hp-tag">男生</span>
+          <img src="../assets/characters/lin_male.webp" alt="男主">
+          <b>林知序</b><small>白衬衫、藏青长裤，肩上挎着帆布包。</small>
+        </button>
+        <button class="hero-card" data-pick="female" type="button">
+          <span class="hp-tag">女生</span>
+          <img src="../assets/characters/lin_female.webp" alt="女主">
+          <b>林知序</b><small>短袖衬衫配针织背心，百褶裙。</small>
+        </button>
+      </div>
+      <button class="hero-go" id="heroGo" type="button">就这样，开始</button>
+    </div>
+  </section>
+  <section id="vnLogPanel" class="vn-logpanel" hidden>
+    <header class="vn-loghead"><b>对话回看</b><button id="vnLogClose" aria-label="关闭">×</button></header>
+    <div class="vn-loglist" id="vnLogList"></div>
+  </section>
+</section>
+
+<!-- ============ v1 标题页（游戏本体入口：教室背景 + 双按钮 + 右侧竖排） ============ -->
+<section id="titleScreen" class="title-screen" hidden>
+  <img class="title-bg" data-glisse-backdrop src="../assets/backgrounds/bg_street_night.webp" alt="">
+  <div class="title-glow"></div>
+  <div class="title-inner">
+    <header class="title-head">
+      <p class="title-eyebrow">校园调查视觉小说</p>
+      <h1 class="title-main">不属于我的周末</h1>
+      <p class="title-sub">关于我的学校周末要上课这件事</p>
+    </header>
+    <div class="title-acts">
+      <button class="tact is-key" id="titleNew"><span class="tact-ico">▶</span><span class="tact-txt"><b class="tact-t">开始游戏</b><i class="tact-d">从序章开始，9 月 1 日</i></span></button>
+      <button class="tact" id="titleContinue"><span class="tact-ico">↻</span><span class="tact-txt"><b class="tact-t">继续游戏</b><i class="tact-d">回到上次的进度，可查看时间轴</i></span></button>
+    </div>
+    <p class="title-note" id="titleSaveNote"></p>
+    <div class="title-test-row">
+      <button class="tact mini" id="titleTestBattle"><span class="tact-ico">⚔</span><span class="tact-txt"><b class="tact-t">战斗测试</b><i class="tact-d">两人对质 · 开发入口</i></span></button>
+      <button class="tact mini" id="titleDev"><span class="tact-ico">⚙</span><span class="tact-txt"><b class="tact-t">开发者测试</b><i class="tact-d">全部界面 · 一键直达</i></span></button>
+    </div>
+  </div>
+  <nav class="title-rail" aria-label="其他入口">
+    <button class="rail-item" id="titleMenuBtn"><span class="rail-ico">☰</span><span class="rail-t">菜单</span></button>
+  </nav>
+  <div class="title-bar"><span class="title-ver" id="titleVer"></span></div>
+  <footer class="title-footer"><span>本作学校、人物、组织、地名与事件均为虚构，与现实无关。</span><span>游戏流程不构成法律意见。</span></footer>
+</section>
+
+<!-- ============ CG 加载页（点开始/继续后：男女主插画 + 左下剧情 + 右下百分比 + 最底横条） ============ -->
+<section id="cgLoad" class="cg-load" hidden>
+  <img class="cg-bg" data-glisse-backdrop src="../assets/backgrounds/bg_loading_couple.webp" alt="">
+  <div class="cg-scrim"></div>
+  <div class="cg-story">
+    <div class="cg-chapter" id="cgChapter">不属于我的周末</div>
+    <p class="cg-line" id="cgLine1">一款个人制作的测试阶段 Demo，校园调查题材的视觉小说。</p>
+    <p class="cg-line" id="cgLine2">当所有人都说一件事是自愿的，</p>
+    <p class="cg-line" id="cgLine3">一个人是否真的拥有说不的自由？</p>
+  </div>
+  <div class="cg-foot"><i class="cg-bar"><b id="cgBarFill"></b></i><span class="cg-pct" id="cgPct">0%</span></div>
+</section>
+
+<!-- ============ 角色档案（全屏 · 照 ref_05/06/07 骨架，中间 3D 换 2D 立绘） ============ -->
+<section id="charArchive" class="archive-layer" hidden>
+  <img class="arc-bg" data-glisse-backdrop src="../assets/backgrounds/bg_classroom_dusk.webp" alt="">
+  <div class="arc-frame">
+    <header class="arc-top"><b id="arcTitle">学生证</b><button id="arcClose" aria-label="关闭"><span data-icon="close"></span><span>关闭</span></button></header>
+    <nav class="arc-rail">
+      <button class="arc-rail-btn is-on" data-page="stats" title="学生证" aria-label="学生证" data-icon="evidence"></button>
+      <button class="arc-rail-btn" data-page="friends" title="好友簿" aria-label="好友簿" data-icon="people"></button>
+      <button class="arc-rail-btn" data-page="story" title="记录" aria-label="记录" data-icon="logList"></button>
+    </nav>
+    <div class="arc-left" id="arcLeft"></div>
+    <div class="arc-stage"><img class="arc-sprite" id="arcSprite" src="../assets/characters/shen_yuan.webp" alt=""></div>
+    <div class="arc-right" id="arcRight"></div>
+    <footer class="arc-foot" id="arcFoot"></footer>
+  </div>
+</section>
+
+<!-- ============ 学期首页（横幅 + 三层主行动，奖励卡已删） ============ -->
+<section id="event" class="event-scene" hidden>
+  <img class="event-bg" data-glisse-backdrop src="../assets/backgrounds/bg_scene_male.webp" alt="">
+  <div class="event-scrim"></div>
+  <button class="event-close" id="eventClose" aria-label="返回">×</button>
+  <div class="event-banner"><span class="eb-zh">不属于我的周末</span><span class="eb-en">THE WEEKEND NOT MINE</span></div>
+  <div class="event-timer">距学期末 <b id="eventDays">9天21小时</b></div>
+  <div class="event-right">
+    <button class="er-card" id="evArchive"><span class="er-ico">▧</span><span>档案读取</span></button>
+    <button class="er-card primary" id="evNew"><span class="er-ico">✦</span><span>开始新的一周</span></button>
+    <button class="er-card" id="evContinue"><span class="er-ico">➤</span><span>继续旅程</span></button>
+  </div>
+</section>
+
+<!-- ============ 角色介绍 HUD（学 k_145s 骨架：右上角色名+称号+简介 + 顶部图标） ============ -->
+<section id="charIntro" class="char-intro" hidden>
+  <img class="ci-bg" data-glisse-backdrop src="../assets/backgrounds/bg_classroom_dusk.webp" alt="">
+  <div class="ci-topico"><button>▶</button><button>◉</button><button>▤</button><button id="ciSet">⚙</button><button>🅰</button></div>
+  <div class="ci-profile">
+    <div class="ci-name" id="ciName">沈予安</div>
+    <div class="ci-title">同班同学 · 好友</div>
+    <div class="ci-desc" id="ciDesc">还算谈得来。对报名表的事，他知道得比说出来的多。</div>
+  </div>
+  <img class="ci-sprite" id="ciSprite" src="../assets/characters/shen_yuan.webp" alt="">
+  <button class="ci-fast" id="ciFast" type="button" aria-label="加速播放"><span data-icon="fast"></span><i>加速</i></button>
+  <button class="ci-back" id="ciBack">返回</button>
+</section>
+
+<!-- ============ 选项选择浮层（学 k_168/k_182s：暗遮罩 + 左标题 + 右选项卡 + 箭头 + 圆点） ============ -->
+<section id="choiceLayer" class="flow-layer choice-layer" hidden>
+  <button class="flow-close" data-flow-close aria-label="关闭">×</button>
+  <img class="choice-sprite" id="choiceSprite" src="../assets/characters/lin_male.webp" alt="">
+  <div class="choice-stage">
+    <div class="choice-kicker">课堂小动作</div>
+    <div class="choice-title" id="choiceTitle">你想怎么做？</div>
+    <div class="choice-material" id="choiceMaterial" hidden>
+      <img id="choiceMatImg" src="" alt="">
+      <span id="choiceMatText"></span>
+    </div>
+    <div class="choice-right" id="choiceList"></div>
+  </div>
+  <div class="choice-nav"><button id="choicePrev" aria-label="上一个">‹</button><span id="choiceHint">← → 选择 · Enter 确认</span><button id="choiceNext" aria-label="下一个">›</button></div>
+</section>
+
+<!-- ============ 转场卡（学 k_110s / k_155s：中央标题 + 箭头 / 手册） ============ -->
+<section id="transLayer" class="flow-layer trans-layer" hidden>
+  <div class="trans-manual"><span class="tm-mark">✦</span><span class="tm-text" id="transText">调查手册</span><span class="tm-sub" id="transSub">开启新的一周</span></div>
+  <div class="trans-arrow" id="transArrow">➤➤</div>
+</section>
+
+<!-- ============ 加载页 ============ -->
+<section id="loading" class="loading">
+  <img class="loading-bg" data-glisse-backdrop src="../assets/backgrounds/bg_street_night.webp" alt="">
+  <!-- 纯黑加载段：圈与文字放同一 flex 列，整体居中；圈自己转，不再因 translateX 被 spin 覆盖而跑偏 -->
+  <div class="intro-spin-wrap" aria-hidden="true"><span class="intro-spin"></span><span class="intro-spin-t">加载中</span></div>
+  <!-- 加载信息条（照 ref_15 异环：贴底横贯、细进度条 + 左下版本信息与状态 + 右下百分比） -->
+  <div class="loading-info">
+    <div class="li-steps" id="loadSteps">
+      <div class="li-step active" id="loadStepRow">
+        <i class="ls-bar"><b id="lsBar"></b></i>
+      </div>
+    </div>
+    <div class="li-row">
+      <span class="li-left"><span class="li-spin"></span><span class="ls-n" id="lsName">检查更新</span><span class="li-ver">版本(大更新) <b id="loadShell">0.7.3.0</b>　资源(热更新) <b id="loadContent">0.7.3.0</b></span></span>
+      <span class="li-right"><span id="loadMsg">请稍候</span><span class="li-pct" id="loadPct">0%</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 独立「进入游戏」界面：背景同异环加载页，只有一个按钮 ============
+     异环加载四步跑完后停在这里，玩家点「进入游戏」才进 CG 加载 → 主界面。 -->
+<section id="startScreen" class="start-screen" hidden>
+  <img class="start-bg" data-glisse-backdrop src="../assets/backgrounds/bg_street_night.webp" alt="">
+  <div class="start-scrim"></div>
+  <div class="start-center">
+    <div class="start-mark">不属于我的周末</div>
+    <button class="start-btn" id="startEnter" type="button">进入游戏</button>
+  </div>
+</section>
+
+<!-- ============ 系统主菜单（全屏页：场景底图 + 左竖卡 + 右 4×3 图标 + 底部工具钉） ============ -->
+<section id="terminal" class="system" hidden>
+  <img class="system-bg" data-glisse-backdrop src="../assets/backgrounds/bg_town_day.webp" alt="">
+  <div class="page-scrim"></div>
+  <div class="system-panel">
+    <button class="sys-close" aria-label="关闭">×</button>
+
+    <!-- 左：竖版玩家卡 + 信息并排 -->
+    <aside class="sys-profile">
+      <div class="pf-card">
+        <div class="pf-card-top"><span class="pf-diamond">◆</span><span>菜单</span></div>
+        <div class="pf-disc"></div>
+        <div class="pf-avatar"><img src="../assets/characters/lin_male_avatar.webp" alt=""></div>
+        <div class="pf-menu"><i></i><i></i><i></i></div>
+      </div>
+      <div class="pf-info">
+        <div class="pf-title">旁观者</div>
+        <div class="pf-name">我 <span class="pf-pen">✎</span></div>
+        <div class="pf-sign">「我只是想知道，<br>这件事到底是怎么定下来的。」</div>
+        <dl class="pf-stats">
+          <div><dt>生日</dt><dd id="tpBirth">九月一日</dd></div>
+          <div><dt>学期阶段</dt><dd id="tpStage">第一学期</dd></div>
+          <div><dt>调查等级</dt><dd id="tpRank">1 阶</dd></div>
+        </dl>
+        <div class="pf-xp"><span>调查经验</span><span id="tpXp">0 / 2400</span></div>
+        <div class="pf-xpbar"><i id="tpBar"></i></div>
+      </div>
+      <button class="pf-power" aria-label="退出到启动" title="退出到启动"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3.5v8"/><path d="M7.2 6.2a7.5 7.5 0 1 0 9.6 0"/></svg><span>退出到启动</span></button>
+    </aside>
+
+    <!-- 右：4×3 图标网格 -->
+    <div class="sys-grid" id="termGrid">
+      <button class="sg-item" data-app="calendar"><span class="sg-ico" data-icon="calendar"></span><span class="sg-label">日历</span></button>
+      <button class="sg-item" data-app="map"><span class="sg-ico" data-icon="map"></span><span class="sg-label">外出</span></button>
+      <button class="sg-item" data-app="chars"><span class="sg-ico" data-icon="chars"></span><span class="sg-label">人物</span></button>
+      <button class="sg-item" data-app="redeem"><span class="sg-ico" data-icon="redeem"></span><span class="sg-label">兑换码</span></button>
+
+      <button class="sg-item" data-app="save"><span class="sg-ico" data-icon="save"></span><span class="sg-label">存档</span></button>
+      <button class="sg-item" data-app="materials"><span class="sg-ico" data-icon="materials"></span><span class="sg-label">材料</span></button>
+      <button class="sg-item" data-app="story"><span class="sg-ico" data-icon="story"></span><span class="sg-label">剧情回顾</span></button>
+      <button class="sg-item" data-app="chat"><span class="sg-ico" data-icon="chat"></span><span class="sg-label">问薄荷</span></button>
+
+      <button class="sg-item" data-app="achieve"><span class="sg-ico" data-icon="achieve"></span><span class="sg-label">成就</span></button>
+      <button class="sg-item" data-app="notice"><span class="sg-ico" data-icon="notice"></span><span class="sg-label">公告</span></button>
+      <!-- 手机：本轮只留入口，内部模拟手机系统后面单独重做 -->
+      <button class="sg-item" data-app="phone"><span class="sg-ico" data-icon="phone"></span><span class="sg-label">薄聊</span></button>
+      <button class="sg-item" data-app="schedule"><span class="sg-ico" data-icon="calendar"></span><span class="sg-label">日程</span></button>
+    </div>
+
+    <!-- 底部工具钉 -->
+    <div class="sys-pins">
+      <button data-app="side" class="pin" aria-label="支线"><span data-icon="story"></span><span class="pin-label">支线</span></button>
+      <button data-app="mail" class="pin" aria-label="邮件"><span data-icon="mail"></span><span class="pin-label">邮件</span></button>
+      <button data-app="settings" class="pin" aria-label="设置"><span data-icon="settings"></span><span class="pin-label">设置</span></button>
+      <!-- 回标题是状态出口，必须全场景可用（带二次确认）；放底部工具钉，图标网格保持 4×3 不被挤成 13 个 -->
+      <button data-app="title" class="pin" aria-label="回标题"><span data-icon="back"></span><span class="pin-label">回标题</span></button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 设置头像（游戏内菜单卡三点按钮）：从现有角色里选，不支持自定义 ============ -->
+<section id="avatarLayer" class="sub-layer" hidden>
+  <div class="sub-panel g g-float">
+    <header class="sub-head"><h2>设置头像</h2><div class="sub-head-icos"><button id="avatarClose" aria-label="关闭">×</button></div></header>
+    <p class="av-hint">从本作角色中选择头像 · 不支持自定义上传</p>
+    <div class="av-grid" id="avGrid"></div>
+  </div>
+</section>
+
+<!-- ============ 游戏内通用对话框（禁用安卓原生 alert/confirm：全部走这里） ============ -->
+<section id="sysDialog" class="sys-dialog-layer" hidden>
+  <div class="sys-dialog-panel g g-float">
+    <h2 id="sysDlgTitle">提示</h2>
+    <p id="sysDlgMsg"></p>
+    <div class="sys-dialog-btns">
+      <button id="sysDlgCancel" class="btn">取消</button>
+      <button id="sysDlgOk" class="btn primary">确定</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 退出游戏二次确认（关机键触发） ============ -->
+<section id="quitLayer" class="sub-layer" hidden>
+  <div class="quit-panel g g-float">
+    <h2>退出游戏？</h2>
+    <p>本作不会自动保存当前进度。退出后，本次游玩中尚未存档的内容将不会保留；如需保留，请先进入「存档」手动保存。</p>
+    <div class="quit-btns">
+      <button id="quitCancel" class="btn">取消</button>
+      <button id="quitYes" class="btn primary">确认退出</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 获得物品（照参考图：左物品票卡「新增物品!」+ 右说明纸条 + 底部确定） ============ -->
+<section id="itemGet" class="itemget-layer" hidden aria-live="polite">
+  <img class="ig-bg" data-glisse-backdrop src="../assets/backgrounds/bg_classroom_dusk.webp" alt="">
+  <div class="ig-scrim"></div>
+  <div class="ig-ticket" id="igTicket">
+    <div class="ig-left">
+      <div class="ig-tag"><b>新增物品!</b></div>
+      <div class="ig-frame">
+        <div class="ig-ico" id="igIcon"></div>
+        <span class="ig-count" id="igCount">×1</span>
+      </div>
+      <span class="ig-serial">0001</span>
+    </div>
+    <div class="ig-right">
+      <div class="ig-head">
+        <h2 class="ig-name" id="igName">学生证</h2>
+        <p class="ig-desc" id="igDesc"></p>
+      </div>
+      <div class="ig-note" id="igNote"></div>
+      <span class="ig-swoosh" aria-hidden="true"></span>
+    </div>
+    <button class="ig-x" id="igClose" type="button" aria-label="关闭">✕</button>
+  </div>
+  <button class="ig-ok" id="igOk" type="button"><i class="ig-key">⏎</i><span>确定</span></button>
+</section>
+
+<!-- ============ 关系提升（版式照参考图，文案按本作「信赖」设定：斜切角色立绘卡 + 青蓝标签 + 白纸条 + 底部确定） ============ -->
+<section id="affUp" class="aff-layer" hidden aria-live="polite">
+  <img class="aff-bg" data-glisse-backdrop src="../assets/backgrounds/bg_classroom_dusk.webp" alt="">
+  <div class="aff-scrim"></div>
+  <div class="aff-card" id="affCard">
+    <div class="aff-portrait">
+      <span class="aff-doodle" aria-hidden="true">(^o^)/</span>
+      <img id="affSprite" src="../assets/characters/shen_yuan.webp" alt="">
+      <span class="aff-tape" aria-hidden="true"></span>
+    </div>
+    <div class="aff-sheet">
+      <div class="aff-tag"><b>✦ 信赖提升!</b></div>
+      <div class="aff-body">
+        <div class="aff-line1"><i class="aff-ico" aria-hidden="true"></i><span>与 <b id="affName">沈予安</b> 的关系到了「<em id="affRank">初识</em>」</span></div>
+        <div class="aff-line2"><i class="aff-check" aria-hidden="true">✓</i><span id="affBenefit">之后可以单独找 沈予安 说上话</span></div>
+        <span class="aff-swoosh" aria-hidden="true"></span>
+      </div>
+    </div>
+  </div>
+  <button class="aff-ok" id="affOk" type="button"><i class="aff-key">⏎</i><span>确定</span></button>
+</section>
+
+<!-- ============ 全屏子页面（全屏页：场景底图 + 返回 + 标题 + 内容；不是居中弹窗） ============ -->
+<section id="subLayer" class="sub-layer page-full" hidden>
+  <img class="page-bg" data-glisse-backdrop src="../assets/backgrounds/bg_town_day.webp" alt="">
+  <div class="page-scrim"></div>
+  <div class="sub-panel">
+    <header class="sub-head">
+      <button id="subBack" class="page-back" type="button" aria-label="返回"><span data-icon="back"></span></button>
+      <h2 id="subTitle">界面</h2>
+      <div class="sub-head-icos">
+        <button id="mailInfo" class="mail-only" aria-label="邮件说明" title="邮件说明" hidden>ⓘ</button>
+        <button id="mailExpand" class="mail-only" aria-label="全屏显示" title="全屏显示" hidden>⛶</button>
+        <button id="subClose" aria-label="关闭">×</button>
+      </div>
+    </header>
+    <div class="sub-body" id="subBody"></div>
+  </div>
+</section>
+
+<!-- ============ 支线占位（全屏敬请期待，后续替换为独立活动界面） ============ -->
+<section id="sideLayer" class="flow-layer side-layer" hidden>
+  <button class="flow-close" id="sideClose" aria-label="返回">×</button>
+  <div class="side-inner">
+    <span class="side-ico">⌁</span>
+    <h2 class="side-title">支线</h2>
+    <p class="side-state">敬请期待</p>
+    <p class="side-desc">支线活动界面正在准备中，开放后可在这一类目里查看与参与。</p>
+  </div>
+</section>
+
+<!-- ============ 行动选择（学 tu_12 骨架：暗遮罩 + 底部轮播卡） ============ -->
+<section id="actLayer" class="flow-layer" hidden>
+  <button class="flow-close" data-flow-close aria-label="返回">×</button>
+  <div class="act-head"><span class="act-q">现在做什么？</span><span class="act-tip">← → 选择 · Enter 确认</span></div>
+  <div class="act-carousel" id="actCarousel"></div>
+  <div class="act-dots" id="actDots"></div>
+  <button class="act-prev" id="actPrev" aria-label="上一个">‹</button>
+  <button class="act-next" id="actNext" aria-label="下一个">›</button>
+</section>
+
+<!-- ============ 对话（学 tu_05/07 骨架：底部横条对话框 + 顶部日期） ============ -->
+<section id="dlgLayer" class="flow-layer dlg-layer" hidden>
+  <img class="dlg-bg" data-glisse-backdrop src="../assets/backgrounds/bg_classroom_dusk.webp" alt="">
+  <div class="dlg-topbar">
+    <div class="dlg-chapter"><b id="dlgChapter">第一章</b><span id="dlgDate">九月一日</span><span id="dlgWeek">周一</span><i>…</i></div>
+    <div class="dlg-ap" id="dlgAp">今日行动 2 / 4</div>
+  </div>
+  <div class="dlg-place" id="dlgPlace">教学楼 · 三楼走廊</div>
+  <div class="dlg-sprites" id="dlgSprites"></div>
+  <div class="dlg-box">
+    <div class="dlg-name" id="dlgName">林知序</div>
+    <div class="dlg-text" id="dlgText"></div>
+    <button class="dlg-next" id="dlgNext" aria-label="继续"></button>
+  </div>
+</section>
+
+<!-- ============ 信件（学 tu_11 骨架：信纸 + 羽毛笔 + 页码 + 结束勾） ============ -->
+<section id="letterLayer" class="flow-layer letter-layer" hidden>
+  <img class="letter-bg" data-glisse-backdrop src="../assets/backgrounds/bg_home_living.webp" alt="">
+  <div class="letter-paper">
+    <span class="letter-feather">✒</span>
+    <div class="letter-head">致 我</div>
+    <div class="letter-body" id="letterBody"></div>
+    <div class="letter-sign">—— 一个不想再补周末的人</div>
+    <div class="letter-page" id="letterPage">1 / 1</div>
+    <button class="letter-end" data-flow-close>✓ 结束</button>
+  </div>
+</section>
+
+<!-- ============ 调查中枢地图（v1 骨架：分区 + 俯视图 + 地点节点 + 结束调查） ============ -->
+<section id="mapLayer" class="flow-layer map-layer" hidden>
+  <div class="hub-head">
+    <button class="flow-close" data-flow-close aria-label="返回">×</button>
+    <nav class="map-tabs" id="mapTabs" aria-label="地点分区"></nav>
+  </div>
+  <div class="hub-map" id="mapCanvas">
+    <svg class="map-back" viewBox="0 0 1000 500" preserveAspectRatio="none" aria-hidden="true">
+      <rect class="mb-ground" x="28" y="18" width="944" height="464" rx="120"/>
+      <rect class="mb-block" x="90" y="60" width="230" height="86" rx="42"/>
+      <rect class="mb-block" x="384" y="52" width="230" height="86" rx="42"/>
+      <rect class="mb-block" x="680" y="60" width="230" height="86" rx="42"/>
+      <rect class="mb-block" x="92" y="188" width="230" height="86" rx="42"/>
+      <rect class="mb-block" x="386" y="188" width="230" height="86" rx="42"/>
+      <rect class="mb-block" x="680" y="188" width="230" height="86" rx="42"/>
+      <rect class="mb-block" x="92" y="316" width="230" height="86" rx="42"/>
+      <rect class="mb-block" x="386" y="316" width="230" height="86" rx="42"/>
+      <rect class="mb-block" x="680" y="316" width="230" height="86" rx="42"/>
+      <path class="mb-road" d="M205 146V188 M500 138V188 M795 146V188 M205 274V316 M500 274V316 M795 274V316"/>
+      <circle class="mb-tree" cx="330" cy="240" r="30"/><circle class="mb-tree" cx="650" cy="240" r="30"/>
+      <ellipse class="mb-field" cx="850" cy="400" rx="80" ry="46"/>
+    </svg>
+    <div class="map-pins" id="mapPins"></div>
+  </div>
+  <div class="hub-foot">
+    <p class="hub-sub" id="hubSub">剩余行动点 2。点一个地点就去那里，每项调查消耗 1 点。</p>
+    <button class="hub-leave" data-flow-close>结束今天的调查</button>
+  </div>
+</section>
+
+<!-- ============ 全局左下角版本角标（启动器为独立页，天然不含） ============ -->
+<div class="global-code">UID:<span id="globalUid">1</span> 当前版本为测试版本，不代表游戏最终品质</div>
+
+<script type="module" src="scripts/app.js"></script>
+</body>
+</html>

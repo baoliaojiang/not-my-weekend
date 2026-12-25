@@ -1,0 +1,80 @@
+# 构建产物（体积大，且能由源码重建）
+build/out/
+build/www/
+build/apk-work/
+build/_font/
+
+# 素材生成过程中的中间图
+generated-images/
+preview_*.png
+sprite_sheet.png
+bg_sheet.jpg
+old_sun.png
+
+# 依赖与临时文件
+node_modules/
+*.log
+.tmp-*
+tmp/
+
+# WorkBuddy 会话数据：完全不该进开源仓库（含备份、记忆、截图）
+.workbuddy/
+
+# 内部构建缓存与历史产物
+dist-old/
+build/pkg/
+build/www-compat/
+build/android/assets/www/
+build/android/assets/www.pkg
+build/keystore.jks
+build/.keystore.pass
+# 公开仓库不放历史构建产物、第三方参考素材与内部草稿
+dist/
+releases/
+build/ref-video/
+build/compat/
+build/legal/
+build/mint/
+build/tools/android.jar
+build/tools/r8.jar
+build/logo-author.png
+build/logo-game.png
+build/本周末任务清单.html
+.music_tasks.json
+tools/asset_pick/
+tools/soundfonts/
+build/_pick.json
+.deploy/
+build/_trash/
+
+# PV 试玩版与美术素材：内部资产，不开源
+pv/
+
+# 自查截图与一次性中间产物
+build/_*/
+build/_*.png
+_sprite_test.html
+
+# 抓曲/压图过程中的中间产物
+build/_kmcache/
+build/_orig/
+build/_music_bak/
+
+# 各版本的热更包解压目录：可由 zip 重新解出来，不进仓库（省几十 MB）
+releases/hotfix-*/www-*/
+
+# 各版本的热更包解压目录：可由 zip 重新解出来，不进仓库（省几十 MB）
+releases/hotfix-*/www-*/
+
+# 本机临时诊断产物，不入库
+tools/_*.png
+tools/_*.mjs
+tools/_*.txt
+tools/_*.py
+tools/shots-ui/
+generated-images/
+styles/*.bak
+node_modules/
+dist/**/*.bak
+
+tools/_*.html

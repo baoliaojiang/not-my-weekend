@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>不属于我的周末 · 本轮任务核对</title>
+<style>
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f3f2ec;color:#2b3a2f;margin:0;padding:24px}
+h1{font-size:20px;margin:0 0 4px}
+.sub{color:#5a6a60;font-size:12px;margin-bottom:16px}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,.06);font-size:13px}
+th,td{padding:8px 10px;border-bottom:1px solid #e6e8e2;text-align:left;vertical-align:top}
+th{background:#eef1ea;font-weight:600;font-size:12px;color:#3d4b42}
+td.ok{color:#2e7850;font-weight:600}
+td.warn{color:#96691e;font-weight:600}
+td.bad{color:#aa463c;font-weight:600}
+</style></head><body>
+<h1>本轮任务核对表（上一轮遗留 + 本轮）</h1>
+<div class="sub">状态：✅已修并验证 · ⚠️部分/待验证 · ❌未修</div>
+<table>
+<thead><tr><th style="width:34px">#</th><th>问题/需求</th><th style="width:70px">状态</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>加载页：四步各自 100% 依次出现（检查更新→资源完整性→着色器→解包）</td><td class="ok">✅</td><td>实测 0→100% 逐段切换</td></tr>
+<tr><td>2</td><td>加载页：解包文字重复两次</td><td class="ok">✅</td><td>右下改「请稍候」，步骤名只一处</td></tr>
+<tr><td>3</td><td>加载页：黑色遮罩过重</td><td class="ok">✅</td><td>去掉渐变，仅细底衬</td></tr>
+<tr><td>4</td><td>加载页：两个百分比 / 进度条只一半</td><td class="ok">✅</td><td>进度条满宽，百分比只右下</td></tr>
+<tr><td>5</td><td>加载页：照异环参考图布局</td><td class="warn">⚠️</td><td>改贴底横贯条+右下百分比，待截图复看</td></tr>
+<tr><td>6</td><td>启动器之后加载页必须黑色</td><td class="ok">✅</td><td>启动链强制深色，不随白主题</td></tr>
+<tr><td>7</td><td>logo 三屏后闪白</td><td class="warn">⚠️</td><td>loading 已黑底，待再验</td></tr>
+<tr><td>8</td><td>解包后独立「开始游戏」界面</td><td class="ok">✅</td><td>startScreen 出现</td></tr>
+<tr><td>9</td><td>CG 加载 100% 后又出 CG 加载（重复）</td><td class="ok">✅</td><td>enterGame 不再二次 CG</td></tr>
+<tr><td>10</td><td>左下角全局 UID 不能用白字压亮底</td><td class="ok">✅</td><td>亮底深灰 / 深底白字，双主题 audit 0</td></tr>
+<tr><td>11</td><td>UID 超出屏幕只显示一半</td><td class="ok">✅</td><td>多分辨率实测都在视口内</td></tr>
+<tr><td>12</td><td>UID 不要蒙版/黑体，加粗</td><td class="ok">✅</td><td>text-shadow:none; font-weight:400</td></tr>
+<tr><td>13</td><td>字体切换：默认 H7GBK，可切 MiSans</td><td class="ok">✅</td><td>设置→界面→字体</td></tr>
+<tr><td>14</td><td>作者页字体授权声明改成实际字体</td><td class="ok">✅</td><td>已改「测试阶段使用内测字体」</td></tr>
+<tr><td>15</td><td>深色模式测了吗（全站对比度）</td><td class="ok">✅</td><td>ok-use audit 浅色 0 / 深色 0</td></tr>
+<tr><td>16</td><td>暗色界面出现白色滚动条控件</td><td class="ok">✅</td><td>全站自定义滚动条 + color-scheme</td></tr>
+<tr><td>17</td><td>液态玻璃透明度不生效</td><td class="ok">✅</td><td>接入 --lg-alpha + glass-loose</td></tr>
+<tr><td>18</td><td>导出/导入存档是假的（APK/EXE 适配）</td><td class="ok">✅</td><td>导出走 ZBApp.saveText / Electron IPC；导入走文件选择器</td></tr>
+<tr><td>19</td><td>选项界面全是黑底+同一张街道图</td><td class="warn">⚠️</td><td>背景按场景取、资料图按材料哈希不同</td></tr>
+<tr><td>20</td><td>设置页/剧情页字太小</td><td class="warn">⚠️</td><td>全局提大号（双主题）</td></tr>
+<tr><td>21</td><td>战斗：两人小队卡牌（Fate二期机制）</td><td class="warn">⚠️</td><td>证物点3/7、话术能量0/15、连携、强化弹射、克制</td></tr>
+<tr><td>22</td><td>战斗：卡面用 emoji，不要角色立绘</td><td class="ok">✅</td><td>🎯⚖️💬🔍📄✍️👥📝</td></tr>
+<tr><td>23</td><td>战斗：动画（出牌/伤害/抖动/连携）</td><td class="ok">✅</td><td>WAAPI + CSS</td></tr>
+<tr><td>24</td><td>战斗：伤害按倍率、不分写死 1/2/3/4</td><td class="ok">✅</td><td>攻击力×倍率，卡面显示百分比</td></tr>
+<tr><td>25</td><td>战斗：敌方血量按百分比</td><td class="ok">✅</td><td>100%→0%</td></tr>
+<tr><td>26</td><td>战斗：说服成功结算页 + 继续下一步</td><td class="ok">✅</td><td>独立结算页，可进下一关</td></tr>
+<tr><td>27</td><td>战斗：右上角问号帮助</td><td class="ok">✅</td><td>战斗机制说明面板</td></tr>
+<tr><td>28</td><td>战斗：背景不要写死，按剧情</td><td class="ok">✅</td><td>URL ?bg → 存档地点 → 兜底</td></tr>
+<tr><td>29</td><td>战斗：攻击力统一 100、强度平衡</td><td class="ok">✅</td><td>1关400血、2关600血</td></tr>
+<tr><td>30</td><td>战斗：整体还原参考图</td><td class="bad">❌</td><td>版式仍与参考差距大，待重做</td></tr>
+<tr><td>31</td><td>标题页战斗测试入口</td><td class="ok">✅</td><td>标题页按钮 → battle.html</td></tr>
+<tr><td>32</td><td>流程验证改自制剧本+敬请期待+三选项</td><td class="ok">✅</td><td>flow-test.json 全占位</td></tr>
+<tr><td>33</td><td>月度总结 / 小卖部（从地图进入）</td><td class="ok">✅</td><td>雷达图 + 地图地点进入</td></tr>
+<tr><td>34</td><td>手机是独立系统「敬请期待」</td><td class="ok">✅</td><td>手机外壳空态</td></tr>
+<tr><td>35</td><td>版本号 0.7.2.5 + 更新日志（不含外部游戏名）</td><td class="ok">✅</td><td>已升</td></tr>
+<tr><td>36</td><td>打包 APK / EXE（含启动器）</td><td class="warn">⚠️</td><td>已打但需在全部修完后重打</td></tr>
+</tbody>
+</table>
+</body></html>

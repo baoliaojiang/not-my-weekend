@@ -1,0 +1,694 @@
+/* =========================================================
+   设计系统 · 统一令牌与液态玻璃材料
+   ---------------------------------------------------------
+   放在 main.css 之后加载，负责四件事：
+     1. 根字号随视口高度缩放 —— 同一套界面在电脑和手机上
+        按同一比例呈现，手机横屏不再把界面撑满全屏；
+     2. 统一令牌 —— 间距、圆角、字号、动效曲线只有这一份；
+     3. 玻璃分层 —— 玻璃只给「控件与导航层」，内容层保持纯平；
+     4. 排版门禁 —— 字号收敛到 4 档、最小 12px、禁中点分隔符。
+
+   依据的三套规范（互相不冲突，取最严的一条）：
+     · UI 十律：去边框微明度分层、禁纯黑、输入框双环聚焦、
+       暗色字重补偿、流式打字、行内图标对齐、数字等宽、
+       Grid 折叠、防孤字、弹簧动效、反馈自熄。
+     · Ludi mobile-design-system：安全区物理避让、44/48dp 触控热区、
+       卡片一律纯平、同心圆角、字号严格 4 档、
+       液态玻璃只放控件与导航层（EP37）。
+     · Ludi desktop-agent-ui：禁用中点分隔符、剔除冗余描述、
+       0.5px 精细边框、页面默认平（阴影只给浮层）、
+       全界面仅一个强调色、按钮 6 态、浮层阴影四参数。
+   ========================================================= */
+
+/* ---------------------------------------------------------
+   1. 根字号：随视口高度缩放
+   ---------------------------------------------------------
+   电脑 1080 高 → 16px；手机横屏 393 高 → 约 12.7px。
+   间距、圆角、容器尺寸跟着缩，界面在手机上按同一比例小一圈。
+
+   但文字不能跟着缩到读不清：下面字号令牌一律用 max() 兜底，
+   手机上再小也停在 12–17px 这四档。 */
+html{
+  font-size:clamp(11px, calc(1.2vh + 8px), 16px);
+}
+
+/* ---------------------------------------------------------
+   2. 基础令牌
+   --------------------------------------------------------- */
+:root{
+  /* —— 颜色：不用纯黑，靠 1%–3% 微明度差分层 —— */
+  --ink:#1e2228;
+  --ink-2:#3a4048;
+  --ink-3:#6b7280;
+  --paper:#f5f2ea;
+  --paper-2:#ebe6da;
+  --paper-3:#ded8c8;
+
+  /* —— 唯一的强调色：砖红。其它颜色只做语义用，不做装饰 —— */
+  --accent:#7c3f35;
+  --accent-soft:#a35d4f;
+  --ok:#4c6b52;
+  --warn:#8a6a2f;
+
+  /* —— 间距：4 的倍数，只用这几档 —— */
+  --sp-1:.25rem;
+  --sp-2:.5rem;
+  --sp-3:.75rem;
+  --sp-4:1rem;
+  --sp-5:1.5rem;
+  --sp-6:2rem;
+
+  /* —— 圆角：外层大、内层小，同心圆角 R_inner = R_outer - padding —— */
+  --r-sm:.5rem;
+  --r-md:.75rem;
+  --r-lg:1.125rem;
+  --r-xl:1.5rem;
+  --r-pill:999px;
+
+  /* —— 字号：全站只有这 4 档。层级靠字重与灰阶表达，不靠加字号。
+     max() 兜底：根字号在小屏上会缩到 12.7px，但文字不许跟着缩到
+     读不清 —— 手机上最小就是 12px，这是可读性硬门禁。 —— */
+  --fs-xs:max(12px, .86rem);      /* 辅助信息、标签 */
+  --fs-sm:max(13px, .93rem);      /* 次要正文 */
+  --fs-base:max(14px, 1rem);      /* 正文 */
+  --fs-lg:max(17px, 1.29rem);     /* 小标题 */
+
+  /* —— 动效：三条曲线，各管一件事 —— */
+  --ease-out:cubic-bezier(.215,.61,.355,1);   /* 入场与位移 */
+  --ease-spring:cubic-bezier(.2,.9,.24,1);    /* 按压回弹：过阻尼，零回弹咬死 */
+  --ease-pop:cubic-bezier(.3,1.4,.5,1);       /* 对勾：欠阻尼，微弹一下 */
+  --dur-1:.16s;
+  --dur-2:.26s;
+  --dur-3:.42s;
+
+  --lh-body:1.85;
+  --sans:"MiSans","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  --serif:"MiSans","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+}
+
+/* ---------------------------------------------------------
+   3. 液态玻璃：只给控件与导航层
+   ---------------------------------------------------------
+   界面分两层：
+     · 下层是内容 —— 文字、卡片、列表项、材料、存档槽。保持纯平，
+       用 0.5px 微边框切分，不加模糊、不加阴影。
+     · 上层是控件与导航 —— 工具栏、浮动按钮、对话框外壳、弹层。
+       这一层才用玻璃。看到玻璃就知道「这层能点」。
+   把玻璃铺满每张卡片是毛玻璃滥用，内容能不能点就分不清了。
+
+   玻璃必须有背板才成立：场景图（.bg-layer[data-glisse-backdrop]）
+   与标题页背景（.title-bg）就是背板。纯色黑底上不做玻璃。 */
+:root{
+  --lg-fill:#e8dcc4;                    /* 唯一主色：暖米 */
+  --lg-glass:rgba(26,31,40,.72);
+  --lg-glass-2:rgba(21,26,34,.62);     /* 内层控件：比外层薄一档 */
+  --lg-blur:18px;
+  --lg-rim-shine:.58;                  /* 顶缘折射光 */
+  --lg-glass-bend:.34;
+  --lg-glass-dispersion:.24;           /* 边缘色散压低，不出彩虹边 */
+  --lg-line:rgba(255,255,255,.10);
+  --lg-press:var(--ease-spring);
+
+  /* 浮层阴影四参数：顶部单光源（X=0, Y>0）、Blur>Y、Spread≤0、
+     单层黑不透明度 ≤20%。页面内的卡片一律不用这套。 */
+  --shadow-float:0 18px 44px rgba(0,0,0,.20),
+                 0 4px 12px rgba(0,0,0,.14);
+}
+
+body:not(.night){
+  --lg-fill:#7c3f35;
+  --lg-glass:rgba(250,248,243,.80);
+  --lg-glass-2:rgba(244,241,234,.72);
+  --lg-line:rgba(30,34,40,.08);
+  --shadow-float:0 18px 44px rgba(30,34,40,.16),
+                 0 4px 12px rgba(30,34,40,.10);
+}
+
+/* —— 玻璃层：控件与导航 —— */
+body.glass .hud,
+body.glass .ap-bar,
+body.glass .dlg-body,
+body.glass .dlg-name,
+body.glass .toast,
+body.glass .choice-item,
+body.glass .panel,
+body.glass .hub-panel,
+body.glass .dialog-card,
+body.glass .confirm-card,
+body.glass .phone-fab,
+body.glass .ai-fab,
+body.glass .feedback-fab,
+body.glass .choice-tools button,
+body.glass .dlg-tools button,
+body.glass .hbtn,
+body.glass .hud-chapter{
+  background:var(--lg-glass);
+  border-color:var(--lg-line);
+  -webkit-backdrop-filter:blur(calc(var(--lg-blur) * var(--lg-blur-k, 1))) saturate(1.4);
+  backdrop-filter:blur(calc(var(--lg-blur) * var(--lg-blur-k, 1))) saturate(1.4);
+  transition:background var(--dur-2) var(--ease-out),
+             transform var(--dur-2) var(--lg-press);
+}
+
+/* 浮层才配阴影：弹层、对话框、Toast、面板 */
+body.glass .panel,
+body.glass .hub-panel,
+body.glass .dialog-card,
+body.glass .confirm-card,
+body.glass .toast{ box-shadow:var(--shadow-float); }
+
+/* 内层控件：比外层薄一档 */
+body.glass .btn,
+body.glass .seg,
+body.glass .ai-input,
+body.glass .txt-input,
+body.glass .panel-head,
+body.glass .panel-foot{
+  background:var(--lg-glass-2);
+  border-color:var(--lg-line);
+  -webkit-backdrop-filter:blur(calc(var(--lg-blur) * var(--lg-blur-k, 1) * .6)) saturate(1.3);
+  backdrop-filter:blur(calc(var(--lg-blur) * var(--lg-blur-k, 1) * .6)) saturate(1.3);
+}
+
+/* —— 内容层：一律纯平，0.5px 微边框切分，不加模糊不加阴影 —— */
+.mat-card,
+.slot,
+.clog-ver,
+.sh-card,
+.qz-opt,
+.hub-card,
+.tcard,
+.cont-resume,
+.gov-case,
+.gov-reply,
+.wx-bub,
+.ai-bubble,
+.hot-bubble,
+.char-notes span{
+  background:rgba(255,255,255,.035);
+  border:1px solid var(--lg-line);
+  box-shadow:none;
+}
+body:not(.night) :is(.mat-card,.slot,.clog-ver,.sh-card,.qz-opt,.hub-card,.tcard,.cont-resume){
+  background:rgba(30,34,40,.03);
+}
+
+/* 面板内部的实心行透出底下的模糊层 */
+body.glass .panel-body{ background:transparent; }
+
+/* ---------------------------------------------------------
+   4. 排版门禁
+   --------------------------------------------------------- */
+
+/* 字号收敛到 4 档：把散落的 30 多种字号收回来。
+   规则：小于 12px 的一律抬到 12px；12–14px 归到 --fs-xs；
+   14–17px 归到 --fs-base；18px 以上归到 --fs-lg。 */
+.boot-card-ver,
+.boot-ver,
+.boot-foot,
+.boot-by,
+.title-eyebrow,
+.title-footer,
+.title-note,
+.setting-hint,
+.hbtn,
+.ap-bar,
+.place-tag,
+.clog-item .clog-text,
+.mc-src,
+.mapp-rv{ font-size:var(--fs-xs); }
+
+.boot-card-t,
+.boot-card-f,
+.boot-links,
+.boot-sub,
+.boot-warn-t,
+.boot-notice-t,
+.boot-health-list li,
+.tcard-d,
+.hub-card .hd,
+.dlg-name,
+.panel-body,
+.choice-tools button{ font-size:var(--fs-sm); }
+
+.dlg-text,
+.choice-item,
+.setting-label,
+.tcard-t,
+.hub-card .hn{ font-size:var(--fs-base); }
+
+.boot-h2,
+.boot-card-h,
+.hub-title,
+.clog-ver-head h3,
+.panel-head h3{ font-size:var(--fs-lg); }
+
+/* 12px 硬门禁：任何低于 12px 的文字都抬上来 */
+.boot-ver,
+.boot-card-ver,
+.boot-foot,
+.boot-by,
+.title-eyebrow,
+.title-footer .foot-age,
+.choice-tools button,
+.dlg-tools button,
+.toast{ font-size:max(var(--fs-xs), 12px); }
+
+/* 防孤字：正文用 pretty，标题用 balance */
+.dlg-text,
+.boot-warn-t,
+.boot-notice-t,
+.boot-health-list li,
+.panel-body,
+.setting-hint{ text-wrap:pretty; }
+.boot-h2,
+.boot-title,
+.hub-title,
+.panel-head h3,
+.tcard-t{ text-wrap:balance; }
+
+/* 数字锁等宽，宽度不随内容抖 */
+.hud-day,
+.ap-bar,
+.boot-card-ver,
+.boot-ver,
+.clog-ver,
+.mapp-rv,
+input[type=range] + span{ font-variant-numeric:tabular-nums; }
+
+/* 行内图标对齐文字中心 */
+.dlg-text img,
+.boot-warn-t img,
+.boot-notice-t img,
+.tcard-ico img{ vertical-align:-.125em; }
+
+/* ---------------------------------------------------------
+   5. 控件：按钮 6 态
+   ---------------------------------------------------------
+   Default / Hover / Active 下沉 / Disabled / Loading / Focus-visible。
+   严禁全局 outline:none —— 键盘用户要看得见焦点。 */
+.btn,
+.tcard,
+.choice-item,
+.seg button,
+.hbtn,
+.boot-skip{
+  transition:transform var(--dur-1) var(--ease-spring),
+             background var(--dur-1) var(--ease-out),
+             opacity var(--dur-1) var(--ease-out);
+}
+.btn:active,
+.tcard:active,
+.choice-item:active,
+.seg button:active,
+.hbtn:active{ transform:scale(.97); }
+
+.btn:focus-visible,
+.tcard:focus-visible,
+.choice-item:focus-visible,
+.seg button:focus-visible,
+.hbtn:focus-visible,
+.boot-skip:focus-visible,
+.toggle:focus-visible{
+  outline:2px solid var(--accent);
+  outline-offset:2px;
+}
+
+.btn:disabled,
+.tcard:disabled,
+.choice-item:disabled{ opacity:.45; cursor:default; transform:none; }
+
+/* 输入框：聚焦不加 outline，改用双环咬合 */
+.ai-input input:focus,
+.txt-input:focus{
+  outline:none;
+  border-color:var(--accent);
+  box-shadow:0 0 0 1px var(--accent),
+             0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+/* ---------------------------------------------------------
+   6. 暗色模式
+   ---------------------------------------------------------
+   背景用深灰不用纯黑；层级越靠前越亮；字重整体降一档防白字发胖。 */
+body.night{ --w-body:360; }
+body:not(.night){ --w-body:400; }
+body.night .dlg-text,
+body.night .boot-warn-t,
+body.night .boot-notice-t,
+body.night .choice-item,
+body.night .panel-body{ font-weight:var(--w-body); }
+
+/* ---------------------------------------------------------
+   7. 折叠与反馈
+   --------------------------------------------------------- */
+
+/* 折叠用 Grid 0fr → 1fr，不写 JS 算高 */
+.fold{
+  display:grid;
+  grid-template-rows:0fr;
+  transition:grid-template-rows var(--dur-3) var(--ease-out);
+}
+.fold.is-open{ grid-template-rows:1fr; }
+.fold > *{ min-height:0; overflow:hidden; }
+
+/* 反馈自熄：复制成功对勾 2.5s 后淡出 */
+.is-acked{ animation:ackFade 2.5s var(--ease-out) forwards; }
+@keyframes ackFade{
+  0%,72%{ opacity:1; }
+  100%{ opacity:0; }
+}
+
+/* 流式打字：单字 90ms 从 blur(6px) 到清晰，相邻错开 30ms */
+.type-char{
+  display:inline;
+  animation:typeIn .09s var(--ease-out) both;
+  animation-delay:calc(var(--i, 0) * 30ms);
+}
+@keyframes typeIn{
+  from{ opacity:0; filter:blur(6px); }
+  to  { opacity:1; filter:blur(0); }
+}
+
+/* ---------------------------------------------------------
+   8. 安全区：刘海 / 挖孔 / 水滴 + 自定义边距
+   ---------------------------------------------------------
+   四条边各一个变量 --pad-*，样式一律引用它，不直接写 env()：
+     · 浏览器/桌面端：默认值就是 env(safe-area-inset-*)，系统给多少用多少；
+     · 安卓 APK：MainActivity 读 DisplayCutout 后通过 window.__ZB_safe()
+       报上来，main.js 覆写成实测值（安卓 WebView 的 env() 恒为 0）；
+     · 玩家在设置里调的「屏幕边距」叠在上面，四边同加。
+
+   横屏时刘海在左右两条短边上，所以左右比上下更要紧。 */
+:root{
+  --pad-top:env(safe-area-inset-top, 0px);
+  --pad-right:env(safe-area-inset-right, 0px);
+  --pad-bottom:env(safe-area-inset-bottom, 0px);
+  --pad-left:env(safe-area-inset-left, 0px);
+}
+
+/* 顶栏：避让状态栏与挖孔 */
+.hud{
+  padding-top:calc(var(--sp-2) + var(--pad-top));
+  padding-left:calc(var(--sp-3) + var(--pad-left));
+  padding-right:calc(var(--sp-3) + var(--pad-right));
+}
+/* 对话框：贴底，避让手势条与侧边挖孔 */
+.dialogue{
+  padding-bottom:calc(var(--sp-3) + var(--pad-bottom));
+  padding-left:calc(var(--sp-3) + var(--pad-left));
+  padding-right:calc(var(--sp-3) + var(--pad-right));
+}
+.dlg-body{
+  padding-bottom:calc(var(--sp-4) + var(--pad-bottom));
+}
+/* 行动点条与场景标签：跟着顶栏一起让 */
+.ap-bar{ right:calc(var(--sp-3) + var(--pad-right)); }
+.place-tag{ left:calc(var(--sp-3) + var(--pad-left)); }
+/* 选项层与面板层：四周都让，内容不被圆角和挖孔吃掉 */
+.choice-layer,
+.panel-layer,
+.hub-layer{
+  padding:calc(var(--sp-3) + var(--pad-top))
+          calc(var(--sp-3) + var(--pad-right))
+          calc(var(--sp-3) + var(--pad-bottom))
+          calc(var(--sp-3) + var(--pad-left));
+}
+/* 标题页与启动页 */
+.title-screen{
+  padding:var(--pad-top) var(--pad-right) var(--pad-bottom) var(--pad-left);
+}
+.boot-seq{
+  padding:calc(var(--sp-2) + var(--pad-top))
+          calc(var(--sp-3) + var(--pad-right))
+          calc(var(--sp-2) + var(--pad-bottom))
+          calc(var(--sp-3) + var(--pad-left));
+  box-sizing:border-box;
+}
+.boot-skip{
+  right:calc(var(--sp-4) + var(--pad-right));
+  bottom:calc(var(--sp-4) + var(--pad-bottom));
+}
+.age-badge{
+  top:calc(var(--sp-2) + var(--pad-top));
+  left:calc(var(--sp-2) + var(--pad-left));
+}
+/* Toast：居中偏下，避开手势条 */
+.toast{ bottom:calc(var(--sp-5) + var(--pad-bottom)); }
+
+/* 触控热区：iOS ≥44pt / Android ≥48dp */
+.hbtn,
+.dlg-tools button,
+.choice-tools button,
+.boot-skip,
+.toast{ min-height:max(32px, 2.75rem); }
+
+/* ---------------------------------------------------------
+   9. 启动页：内容居中成一小块
+   ---------------------------------------------------------
+   病根：.boot-stage 原来宽 min(760px, 88vw)。在 851 宽的手机横屏上
+   就是 749px，一屏 393px 高配 749px 宽的行，正文被拉成超长句，
+   字距被 justify 拉开 —— 看上去像网页表单，不像游戏开场。
+
+   修法是让内容成「扁的一块」而不是「瘦高的一块」：
+     · 宽度放到约半屏 —— 每行能容纳的字多了，行数就少；
+     · 行高收紧到 1.65 —— 同样的字占的高度更少；
+     · 关掉两端对齐 —— 那个会把字距拉开。
+   三条合起来，内容块大约占屏高六成、屏宽一半，四周全是留白。 */
+.boot-stage{
+  width:min(34rem, 56vw);
+  max-width:100%;
+  margin-inline:auto;
+}
+.boot-h2{ margin:0 0 var(--sp-4); letter-spacing:.22em; text-indent:.22em; }
+.boot-title{ font-size:clamp(1.6rem, 5vh, 2.3rem); letter-spacing:.14em; text-indent:.14em; }
+.boot-sub{ margin-top:var(--sp-2); letter-spacing:.24em; text-indent:.24em; }
+.boot-by{ letter-spacing:.34em; text-indent:.34em; }
+.boot-author-n{
+  font-size:clamp(1.4rem, 4.2vh, 2rem);
+  letter-spacing:.3em; text-indent:.3em;
+  margin:0 0 var(--sp-3);
+}
+.boot-ver{ margin-top:var(--sp-4); }
+
+.boot-health-list{ gap:.55rem; }
+.boot-health-list li{ letter-spacing:.1em; line-height:1.55; }
+
+/* 警告与说明：关掉两端对齐（会把字距拉开），改居中，行高收紧 */
+.boot-warn-t,
+.boot-notice-t{
+  width:100%;
+  margin-inline:auto;
+  line-height:1.65;
+  letter-spacing:.02em;
+  text-align:center;
+  text-align-last:center;
+}
+.boot-warn-t{ margin-bottom:var(--sp-3); }
+.boot-notice-t{ margin-bottom:var(--sp-2); }
+.boot-foot{
+  margin-top:var(--sp-4);
+  line-height:1.6;
+  width:100%;
+  margin-inline:auto;
+}
+
+.logo-author{ width:min(240px, 46vw); margin-bottom:var(--sp-3); }
+.logo-game{ width:min(460px, 54vw); margin-bottom:var(--sp-2); }
+.boot-rule{ width:44px; margin-bottom:var(--sp-3); }
+.boot-rule:last-of-type{ margin:var(--sp-3) auto var(--sp-2); }
+.boot-rule-wide{ width:min(220px, 36vw); }
+
+/* 更新卡片：黑底上不做玻璃，用实底卡片 */
+.boot-card{
+  width:min(24rem, 100%);
+  padding:var(--sp-4) var(--sp-4) var(--sp-3);
+  border-radius:var(--r-lg);
+  background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.08);
+  box-shadow:var(--shadow-float);
+}
+.boot-card-h{ margin-bottom:var(--sp-1); }
+.boot-card-t{ margin-bottom:var(--sp-3); }
+.boot-card-f{ margin-top:var(--sp-3); }
+.boot-upd-bar{ width:min(220px, 100%); }
+
+.boot-skip{
+  right:calc(env(safe-area-inset-right, 0px) + var(--sp-4));
+  bottom:calc(env(safe-area-inset-bottom, 0px) + var(--sp-4));
+  padding:.4rem .9rem;
+}
+
+/* ---------------------------------------------------------
+   10. 尊重系统偏好
+   --------------------------------------------------------- */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    animation-duration:.01ms !important;
+    animation-iteration-count:1 !important;
+    transition-duration:.01ms !important;
+  }
+}
+@media (prefers-reduced-transparency:reduce){
+  body.glass .hud,
+  body.glass .dlg-body,
+  body.glass .dlg-name,
+  body.glass .toast,
+  body.glass .choice-item,
+  body.glass .panel,
+  body.glass .hub-panel,
+  body.glass .dialog-card,
+  body.glass .confirm-card{
+    background:rgba(20,24,31,.96);
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+  }
+}
+@media (prefers-contrast:more){
+  :root{ --lg-line:rgba(255,255,255,.34); }
+  body:not(.night){ --lg-line:rgba(30,34,40,.34); }
+}
+
+/* =========================================================
+   10. 标题页重做
+   ---------------------------------------------------------
+   现状的三个问题：
+     1. 卡片描述被 @media (max-height:400px) 整条藏掉，
+        菜单只剩四个光秃秃的标题，看不出点了会去哪；
+     2. 手机 / 问薄荷 / 反馈问题 三个悬浮按钮钉在右下，
+        正好压在页脚那行说明文字上；
+     3. 内容整体偏上，底下空着一大块。
+
+   横屏一律左右两栏：左边是标题与三个入口，右边是主菜单。
+   卡片是内容层 —— 纯平、0.5px 微边框，不做玻璃。
+   悬浮按钮归到左栏标题下面，不跟页脚抢位置。 */
+.title-screen{
+  display:grid;
+  grid-template-rows:minmax(0,1fr) auto;
+  align-items:stretch;
+  height:100vh;
+  height:100dvh;
+  overflow:hidden;
+}
+.title-inner{
+  display:grid;
+  grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);
+  grid-template-rows:auto auto minmax(0,1fr);
+  grid-template-areas:
+    "head  menu"
+    "tools menu"
+    "note  menu";
+  align-content:center;
+  align-items:center;
+  column-gap:clamp(var(--sp-4), 3.4vw, var(--sp-6));
+  row-gap:var(--sp-3);
+  width:min(58rem, 92vw);
+  max-width:100%;
+  height:100%;
+  min-height:0;
+  margin-inline:auto;
+  padding:var(--sp-4) var(--sp-4);
+}
+.title-head{ grid-area:head; text-align:left; align-self:end; }
+.title-menu{ grid-area:menu; margin-top:0; gap:var(--sp-2); align-self:center; }
+/* 菜单列自己也是一列 flex，垂直居中，卡片整体不顶出屏幕 */
+.title-menu{ display:flex; flex-direction:column; justify-content:center; }
+
+/* 主标题：字距收紧，底部一条细线收住 */
+.title-main{
+  font-size:clamp(1.7rem, 5.6vh, 2.5rem);
+  letter-spacing:.1em;
+  text-indent:0;
+  line-height:1.2;
+}
+.title-eyebrow{
+  margin:0 0 var(--sp-2);
+  letter-spacing:.24em;
+  text-indent:0;
+  color:rgba(242,239,232,.42);
+}
+.title-sub{
+  margin-top:var(--sp-3);
+  padding-top:var(--sp-3);
+  letter-spacing:.16em;
+  text-indent:0;
+  color:rgba(242,239,232,.56);
+  border-top:1px solid rgba(255,255,255,.08);
+  width:fit-content;
+}
+.title-sub::before{ display:none; }
+
+/* 卡片：内容层，纯平 + 0.5px 微边框。
+   描述行不再隐藏 —— 那是玩家判断「点了会去哪」的唯一依据。 */
+.tcard{
+  padding:var(--sp-2) var(--sp-3);
+  border-radius:var(--r-md);
+  gap:var(--sp-3);
+  min-height:0;
+  background:rgba(255,255,255,.04);
+  border:1px solid rgba(255,255,255,.08);
+  box-shadow:none;
+}
+.tcard-key{
+  background:rgba(255,255,255,.07);
+  border-color:rgba(255,255,255,.14);
+}
+.tcard-ico{
+  width:2rem; height:2rem;
+  border-radius:var(--r-sm);
+  flex:0 0 auto;
+}
+.tcard-t{ letter-spacing:.02em; }
+.tcard-d{
+  display:block;
+  color:rgba(242,239,232,.46);
+  margin-top:2px;
+}
+.tcard-go{ color:rgba(242,239,232,.34); }
+.tcard-row{ gap:var(--sp-2); }
+.tcard-sm{ padding:var(--sp-2); gap:var(--sp-2); }
+.tcard-sm .tcard-ico{ width:1.7rem; height:1.7rem; }
+
+/* 悬浮入口：跟标题一组，不再压页脚 */
+.title-tools{
+  grid-area:tools;
+  display:flex;
+  gap:var(--sp-2);
+  margin-top:0;
+  position:static;
+  justify-content:flex-start;
+}
+.phone-fab,
+.ai-fab,
+.feedback-fab{
+  position:static;
+  padding:var(--sp-2) var(--sp-3);
+  border-radius:var(--r-pill);
+  background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.10);
+  box-shadow:none;
+}
+.title-note{
+  grid-area:note;
+  margin-top:0;
+  text-align:left;
+  color:rgba(242,239,232,.40);
+  align-self:start;
+}
+
+/* 页脚：单独一行，压在底部，不与任何控件重叠 */
+.title-footer{
+  padding:var(--sp-2) var(--sp-4) var(--sp-3);
+  gap:var(--sp-1) var(--sp-4);
+  font-size:var(--fs-xs);
+  color:rgba(242,239,232,.34);
+  border-top:1px solid rgba(255,255,255,.05);
+}
+.title-footer .foot-age{ line-height:1.5; }
+
+/* 适龄角标：贴左上，避开圆角 */
+.age-badge{
+  width:2.4rem;
+  top:calc(env(safe-area-inset-top, 0px) + var(--sp-2));
+  left:calc(env(safe-area-inset-left, 0px) + var(--sp-2));
+}

@@ -1,0 +1,31 @@
+/* =========================================================
+   全局 UID 终版（主人 2026-12-15 定：左下角常驻，明暗自适应，不重叠）
+   - 亮底纸面页 → 深灰字；深色遮罩/深底 → 白字
+   - 颜色由 body.uid-on-light 切换（JS 维护，见 app.js syncUidTone）
+   - 加载页/CG 加载页/标题/启动：底图暗 → 白字
+   - 终端 / 全屏子页（浅色主题）：纸面亮 → 深灰字
+   ========================================================= */
+.global-code{
+  display:block !important; visibility:visible !important; opacity:1 !important;
+  position:fixed !important;
+  left:calc(var(--pad-left) + 1.6%) !important;
+  bottom:calc(var(--pad-bottom) + 1.2%) !important;
+  right:auto !important; top:auto !important;
+  z-index:90 !important;
+  pointer-events:none !important;
+  margin:0 !important; padding:0 !important;
+  background:transparent !important;
+  border:0 !important; box-shadow:none !important;
+  -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
+  font-weight:400 !important; text-shadow:none !important;
+  -webkit-text-stroke:0 !important;
+  white-space:nowrap !important;
+  overflow:hidden !important; text-overflow:ellipsis !important;
+  max-width:calc(100vw - 24px) !important;
+  font-size:clamp(9px,.95vw,12px) !important;
+  line-height:1.4 !important; letter-spacing:.02em !important;
+  /* 默认（深色遮罩 / 深底 / 标题 / 加载 / 战斗 / CG）：白字 */
+  color:rgba(246,243,234,.92) !important;
+}
+/* 亮底纸面页（浅色主题下的终端 / 全屏子页面）：深灰字 */
+body.uid-on-light .global-code{color:#5c6470 !important;}

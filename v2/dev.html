@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>开发者测试 · 全部界面</title>
+<link rel="icon" href="data:,">
+<script>window.__ZB_GAME_ENTRY = 'index.html';</script>
+<style>
+  :root{--ink:#234a63;--sub:#5c7684;--line:#d7e3eb;--paper:#f6fafc;--blue:#356fa0}
+  *{box-sizing:border-box}
+  html,body{height:100%;overflow:auto}body{margin:0;min-height:100vh;padding:10px clamp(12px,3vw,40px) 28px;background:linear-gradient(160deg,#e8f2f7,#f8fbdd 60%,#f4e9d2);
+    color:var(--ink);font:13px/1.45 "MiSans","Microsoft YaHei",system-ui,sans-serif}
+  .wrap{max-width:1100px;margin:0 auto}
+  .head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:8px}
+  h1{margin:0;font-size:clamp(18px,2vw,24px);letter-spacing:.08em}
+  .head p{margin:2px 0 0;color:var(--sub);font-size:12px}
+  .back{display:inline-flex;align-items:center;gap:8px;min-height:32px;padding:6px 12px;border-radius:9px;cursor:pointer;
+    border:1px solid var(--line);background:rgba(255,255,255,.82);color:var(--ink);font-size:12px}
+  .back:hover{border-color:var(--blue);background:#fff}
+  .group{margin:8px 0}
+  .group h2{font-size:12px;letter-spacing:.1em;margin:0 0 5px;color:#37627d}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:5px}
+  button.item{display:flex;align-items:center;gap:8px;min-height:36px;padding:5px 10px;cursor:pointer;text-align:left;
+    border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.86);color:var(--ink);font-size:13px}
+  button.item:hover{border-color:var(--blue);background:#fff;transform:translateY(-1px)}
+  .ico{flex:none;width:22px;height:22px;border-radius:6px;display:grid;place-items:center;background:#e5f0f7;color:#2f6f9c;font-weight:800;font-size:12px}
+  .note{margin-top:8px;padding:7px 12px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.66);color:var(--sub);font-size:12px}
+  .uid{position:fixed;right:14px;bottom:10px;font-size:12px;color:#486276;opacity:.8}
+  @media (max-width:640px){.grid{grid-template-columns:1fr 1fr;gap:8px}button.item{min-height:50px;padding:8px 10px;font-size:13px}.ico{width:24px;height:24px}}
+</style>
+</head>
+<body class="dev-page">
+<div class="wrap">
+  <div class="head">
+    <div><h1>开发者测试 · 全部界面</h1><p>单独页面。点按钮打开对应界面，目标页的返回/关闭照常可用。</p></div>
+    <button class="back" id="backTitle" type="button">← 回标题页</button>
+  </div>
+
+  <section class="group"><h2>主界面 / 系统</h2><div class="grid">
+    <button class="item" data-key="hud"><span class="ico">▣</span>主界面 · 数值页</button>
+    <button class="item" data-key="terminal"><span class="ico">☰</span>终端菜单</button>
+    <button class="item" data-key="choice"><span class="ico">?</span>选项 · 答题界面</button>
+    <button class="item" data-key="side"><span class="ico">支</span>支线占位层</button>
+    <button class="item" data-key="settings"><span class="ico">设</span>设置</button>
+  </div></section>
+
+  <section class="group"><h2>弹窗 / 提示</h2><div class="grid">
+    <button class="item" data-key="itemget"><span class="ico">✦</span>获得物品弹窗</button>
+    <button class="item" data-key="affup"><span class="ico">♡</span>好感度提升弹窗</button>
+    <button class="item" data-key="notice"><span class="ico">公</span>公告</button>
+    <button class="item" data-key="update"><span class="ico">更</span>更新日志</button>
+    <button class="item" data-key="info"><span class="ico">i</span>说明</button>
+  </div></section>
+
+  <section class="group"><h2>日历 / 地图 / 人物 / 课题</h2><div class="grid">
+    <button class="item" data-key="calendar"><span class="ico">日</span>学期日历</button>
+    <button class="item" data-key="map"><span class="ico">地</span>外出 · 地点</button>
+    <button class="item" data-key="chars"><span class="ico">人</span>人物档案</button>
+    <button class="item" data-key="materials"><span class="ico">材</span>材料</button>
+    <button class="item" data-key="goal"><span class="ico">课</span>课题清单</button>
+    <button class="item" data-key="schedule"><span class="ico">程</span>日程安排</button>
+    <button class="item" data-key="monthly"><span class="ico">月</span>月度总结</button>
+    <button class="item" data-key="shop"><span class="ico">店</span>小卖部</button>
+  </div></section>
+
+  <section class="group"><h2>聊天 · 手机（互不混合）</h2><div class="grid">
+    <button class="item" data-key="chat"><span class="ico">问</span>问薄荷（独立聊天页）</button>
+    <button class="item" data-key="phone"><span class="ico">机</span>手机 · MintOS 首页</button>
+    <button class="item" data-key="phonechat"><span class="ico">聊</span>薄聊（手机里的应用）</button>
+    <button class="item" data-key="mail"><span class="ico">邮</span>邮件</button>
+    <button class="item" data-key="redeem"><span class="ico">兑</span>兑换码</button>
+    <button class="item" data-key="save"><span class="ico">存</span>存档</button>
+  </div></section>
+
+  <section class="group"><h2>回顾 / 成就</h2><div class="grid">
+    <button class="item" data-key="story"><span class="ico">剧</span>剧情回顾</button>
+    <button class="item" data-key="achieve"><span class="ico">成</span>成就</button>
+  </div></section>
+
+  <section class="group"><h2>战斗（返回上一步）</h2><div class="grid">
+    <button class="item" data-key="battle"><span class="ico">⚔</span>战斗测试 · 返回调用页</button>
+  </div></section>
+
+  <p class="note">说明：这里列出全部界面与弹窗（含好感度提升、获得物品等）。「问薄荷」是独立聊天页；「手机」是 MintOS 首页，里面只有一个能点开的「薄聊」应用；两者不再混在一起。战斗页的返回按钮回到打开它的那一页（标题页 / 剧情页 / 本调试页）。</p>
+</div>
+<div class="uid">UID:<span>1</span> 当前版本为测试版本，不代表游戏最终品质</div>
+<script>
+(function(){
+  const GAME = window.__ZB_GAME_ENTRY || 'index.html';
+  const go = key => {
+    if (key === 'battle') {
+      try { sessionStorage.setItem('zbnx.battle.return', location.href); } catch (e) {}
+      location.href = 'battle.html'; return;
+    }
+    if (key === 'storybattle') {
+      try { sessionStorage.setItem('zbnx.battle.return', GAME + '?resumeStory=1'); } catch (e) {}
+      location.href = 'battle.html'; return;
+    }
+    location.href = GAME + '?dev=' + encodeURIComponent(key);
+  };
+  document.querySelectorAll('[data-key]').forEach(b => b.addEventListener('click', () => go(b.dataset.key)));
+  document.getElementById('backTitle').addEventListener('click', () => { location.href = GAME + '?view=title'; });
+})();
+</script>
+</body>
+</html>

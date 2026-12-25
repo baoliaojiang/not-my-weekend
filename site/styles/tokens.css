@@ -1,0 +1,365 @@
+/* =========================================================
+   令牌 · 全站唯一的一份数值来源
+   ---------------------------------------------------------
+   这份文件只放数值，不放任何界面。
+   界面样式（boot.css / title.css / ui.css）只允许引用这里的变量，
+   不允许自己写死 px 颜色与曲线 —— 数值只有一个出处，才不会各写各的。
+
+   依据：UI 十律 + Ludi mobile-design-system + Ludi desktop-agent-ui
+   + glisse 液态玻璃材料规范。四套取最严的一条。
+   ========================================================= */
+
+/* ---------------------------------------------------------
+   1. 根字号：随视口高度缩放
+   ---------------------------------------------------------
+   电脑 1080 高 → 16px；手机横屏 393 高 → 约 12.7px。
+   间距、圆角、容器尺寸跟着缩，界面在手机上按同一比例小一圈，
+   而不是把 16px 的桌面界面硬塞进 393px 高的屏幕。
+
+   文字不跟着缩：下面字号令牌一律 max() 兜底，最小 12px。 */
+html{
+  font-size:clamp(11px, calc(1.2vh + 8px), 16px);
+}
+
+/* ---------------------------------------------------------
+   2. 颜色
+   ---------------------------------------------------------
+   禁纯黑。靠 1%–3% 的微明度差分层，不靠边框堆。
+   全站只有一个强调色，其余全是灰阶。 */
+:root{
+  /* 深色侧（night） */
+  --ink:#1e2228;
+  --ink-2:#3a4048;
+  --ink-3:#6b7280;
+  --paper:#f5f2ea;
+  --paper-2:#ebe6da;
+  --paper-3:#ded8c8;
+
+  /* 画面上的文字：四档灰阶，层级靠这个表达 */
+  --on-1:rgba(246,243,234,.96);   /* 标题、主要正文 */
+  --on-2:rgba(242,239,232,.78);   /* 次要正文 */
+  --on-3:rgba(242,239,232,.52);   /* 说明、标签 */
+  --on-4:rgba(242,239,232,.32);   /* 脚注、禁用 */
+
+  /* 强调色 */
+  --accent:#7c3f35;
+  --accent-soft:#a35d4f;
+  --ok:#4c6b52;
+  --warn:#8a6a2f;
+  --danger:#e07060;
+
+  /* 玻璃上的实底强调（唯一主色：暖米） */
+  --fill:#e8dcc4;
+  --on-fill:#16191f;
+}
+
+/* ---------------------------------------------------------
+   3. 间距：4 的倍数，只用这几档
+   --------------------------------------------------------- */
+:root{
+  --sp-1:.25rem;
+  --sp-2:.5rem;
+  --sp-3:.75rem;
+  --sp-4:1rem;
+  --sp-5:1.5rem;
+  --sp-6:2rem;
+}
+
+/* ---------------------------------------------------------
+   4. 圆角：同心圆角 R_inner = R_outer - padding
+   --------------------------------------------------------- */
+:root{
+  --r-sm:.5rem;
+  --r-md:.75rem;
+  --r-lg:1.125rem;
+  --r-xl:1.5rem;
+  --r-pill:999px;
+
+  /* 玻璃控件里的图标只有一个尺寸（glisse：不要在控件里给图标定尺寸）。
+     控件自己画图标，尺寸必须全站一致 —— 这里就是唯一的出处。 */
+  --ico:1.25rem;
+  /* 玻璃控件的三个尺寸档（对应 glisse 的 sm / md / lg） */
+  --ctl-sm:2rem;
+  --ctl-md:2.6rem;
+  --ctl-lg:3.1rem;
+}
+
+/* ---------------------------------------------------------
+   5. 字号：全站只有四档
+   ---------------------------------------------------------
+   层级靠字重与灰阶表达，不靠加字号。
+   max() 兜底：根字号在小屏会缩到 12.7px，但文字不许跟着缩到读不清。 */
+:root{
+  --fs-xs:max(12px, .86rem);    /* 标签、脚注 */
+  --fs-sm:max(13px, .93rem);    /* 说明、次要正文 */
+  --fs-base:max(14px, 1rem);    /* 正文 */
+  --fs-lg:max(17px, 1.29rem);   /* 小标题 */
+
+  /* 标题类单独一档，只给标题页与启动页的大字用 */
+  --fs-title:clamp(1.7rem, 5.6vh, 2.5rem);
+
+  /* 正文行宽上限：再宽眼睛要来回扫 */
+  --measure:34em;
+
+  --lh-tight:1.35;
+  --lh-body:1.85;
+
+  --w-body:400;
+  --w-mid:500;
+  --w-strong:600;
+
+  --sans:"MiSans","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+}
+
+/* ---------------------------------------------------------
+   6. 动效：三条曲线各管一件事
+   --------------------------------------------------------- */
+:root{
+  --ease-out:cubic-bezier(.215,.61,.355,1);   /* 入场与位移 */
+  --ease-spring:cubic-bezier(.2,.9,.24,1);    /* 按压回弹：过阻尼，零回弹咬死 */
+  --ease-pop:cubic-bezier(.3,1.4,.5,1);       /* 对勾：欠阻尼，微弹一下 */
+  --dur-1:.16s;
+  --dur-2:.26s;
+  --dur-3:.42s;
+}
+
+/* ---------------------------------------------------------
+   7. 液态玻璃材料（glisse 规范）
+   ---------------------------------------------------------
+   玻璃 = 磨砂 + 折射边缘光。它必须有背板（图片、视频、渐变）
+   才成立；纯色平底上的玻璃只是一条淡边，不做。
+
+   分层铁律（EP37）：
+     · 控件与导航层 → 玻璃（能点的东西）
+     · 内容层 → 纯平（文字、卡片、列表项；0.5px 微边框切分）
+   把玻璃铺满每张卡片是毛玻璃滥用 —— 玩家会分不清什么能点。
+
+   注意：这段必须挂在 body.glass 上，不能挂在 :root。
+   main.css 里已有一份 body.glass{--lg-glass:…}（拟真界面的旧玻璃），
+   它的特异性比 :root 高，会把这里的令牌整片覆盖掉 ——
+   「通透开启」看上去和「通透关闭」一模一样就是这么来的。
+   tokens.css 在 main.css 之后加载，同特异性下后者胜出。 */
+/* 玻璃底色统一写成 rgb(… / calc(var(--lg-alpha, 1) * 原本的不透明度))。
+   --lg-alpha 由 main.js 的 applyGlassMode() 写到 <html> 上（设置里的「液态玻璃透明度」），
+   默认 1 就是这套材质的原样；调小玻璃更透。
+   注意：--lg-alpha 必须写在 html 上，body 继承得到；
+   写在 body 上会晚于这些声明解析，反而拿不到。 */
+body.glass{
+  /* —— 通透模式：玻璃薄、背景透出来、磨砂重、边缘折射强 —— */
+  --lg-glass:rgb(24 29 38 / calc(var(--lg-alpha, 1) * .34));
+  --lg-glass-clear:rgb(24 29 38 / calc(var(--lg-alpha, 1) * .18));
+  --lg-glass-inner:rgb(20 25 33 / calc(var(--lg-alpha, 1) * .26));
+  --lg-blur:26px;
+  --lg-blur-inner:14px;
+  --lg-rim:.78;
+  --lg-line:rgba(255,255,255,.16);
+  --lg-sheen:linear-gradient(155deg,
+      rgba(255,255,255,.20) 0%,
+      rgba(255,255,255,.06) 26%,
+      rgba(255,255,255,0) 52%,
+      rgba(255,255,255,.04) 100%);
+  --lg-sat:1.9;                       /* 背板提饱和：玻璃后的画面更鲜 */
+  --lg-bright:1.12;                   /* 背板提亮：玻璃比周围亮一档 */
+}
+body.glass:not(.night){
+  --lg-glass:rgb(252 250 246 / calc(var(--lg-alpha, 1) * .42));
+  --lg-glass-clear:rgb(252 250 246 / calc(var(--lg-alpha, 1) * .26));
+  --lg-glass-inner:rgb(244 241 234 / calc(var(--lg-alpha, 1) * .36));
+  --lg-line:rgba(30,34,40,.12);
+  --lg-sheen:linear-gradient(155deg,
+      rgba(255,255,255,.62) 0%,
+      rgba(255,255,255,.22) 26%,
+      rgba(255,255,255,0) 52%,
+      rgba(255,255,255,.10) 100%);
+}
+
+/* —— 通透关闭要用的令牌：必须在 :root 上，两种模式都拿得到 ——
+   上面的 body.glass 只覆盖通透态；关闭态不能靠它。 */
+:root{
+  /* 通透态变量的兜底值：关闭通透时这些变量没有 body.glass 给值，
+     引用它们的声明不能整条失效，所以在这里给一套最保守的。 */
+  --lg-glass:rgb(24 29 38 / calc(var(--lg-alpha, 1) * .34));
+  --lg-glass-clear:rgb(24 29 38 / calc(var(--lg-alpha, 1) * .18));
+  --lg-glass-inner:rgb(20 25 33 / calc(var(--lg-alpha, 1) * .26));
+  --lg-blur:26px;
+  --lg-blur-inner:14px;
+  --lg-rim:.78;
+  --lg-line:rgba(255,255,255,.16);
+  --lg-sheen:none;
+  --lg-sat:1.9;
+  --lg-bright:1.12;
+
+  /* —— 通透关闭：同一套玻璃，更实、更暗、几乎不透明 —— */
+  --lg-glass-off:rgba(22,26,33,.88);
+  --lg-glass-off-inner:rgba(30,35,43,.92);
+  --lg-blur-off:6px;
+  --lg-rim-off:.32;
+  --lg-line-off:rgba(255,255,255,.07);
+
+  /* 注意：这里不能写 var(--fill) —— 自定义属性在定义处就地解析，
+     :root 上的 var(--fill) 会锁死成深色侧的暖米，body 再怎么覆盖 --fill
+     都不起作用。引用型变量一律定义在 body 上。 */
+  --lg-fill:#e8dcc4;
+  --lg-on:#16191f;
+
+  /* 浮层阴影四参数：顶部单光源（X=0, Y>0）、Blur>Y、Spread≤0、
+     单层黑不透明度 ≤20%。页面内的卡片一律不用这套。 */
+  --shadow-float:0 18px 44px rgba(0,0,0,.20),
+                 0 4px 12px rgba(0,0,0,.14);
+
+  /* 内容层的纯平底：1%–4% 微明度 */
+  --flat:rgba(255,255,255,.035);
+  --flat-hover:rgba(255,255,255,.07);
+  --flat-line:rgba(255,255,255,.08);
+}
+
+/* ---------------------------------------------------------
+   7b. 实底材质（通透关闭时用）
+   ---------------------------------------------------------
+   通透关掉不是「把模糊去掉」，那是半成品。
+   它是另一套完整的设计语言：iOS 18 / 澎湃 OS 2 那一路 ——
+   卡片是实心的，层级靠实底明度差，圆角大，没有模糊、没有边缘光。
+
+   三档实底，越靠前越亮：
+     --plate    浮层与卡片
+     --plate-2  卡片里的次级块
+     --plate-3  按下去 / 选中
+
+   命名注意：不能叫 --solid，main.css 里拟真界面（AI 聊天、政务平台）
+   已经占用了 --solid / --solid-ink，值是 #e8dcc4，撞名会让实底材质
+   整片变成暖米色。新体系一律用 --plate-*。 */
+:root{
+  --plate:#1c1e23;
+  --plate-2:#24272d;
+  --plate-3:#2d3138;
+  --plate-line:rgba(255,255,255,.06);
+}
+body:not(.night){
+  --plate:#ffffff;
+  --plate-2:#f2f1ee;
+  --plate-3:#e7e5e0;
+  --plate-line:rgba(30,34,40,.06);
+}
+
+/* 浅色主题（默认）：明亮通透
+   压在场景图上的浅色玻璃 —— 玻璃比画面亮一档，字用深色压住。
+   主行动用暖米白实底 + 深墨字（主人指定，不要明蓝）。 */
+body:not(.night){
+  --on-1:#1b2029;
+  --on-2:rgba(27,32,41,.80);
+  --on-3:rgba(27,32,41,.58);
+  --on-4:rgba(27,32,41,.38);
+  --fill:#e8dcc4;
+  --on-fill:#16191f;
+  --lg-fill:#e8dcc4;
+  --lg-on:#16191f;
+  --lg-glass:rgb(255 255 255 / calc(var(--lg-alpha, 1) * .52));
+  --lg-glass-clear:rgb(255 255 255 / calc(var(--lg-alpha, 1) * .34));
+  --lg-glass-inner:rgb(255 255 255 / calc(var(--lg-alpha, 1) * .40));
+  --lg-blur:26px;
+  --lg-blur-inner:14px;
+  --lg-rim:.9;
+  --lg-line:rgba(255,255,255,.62);
+  --lg-sheen:linear-gradient(155deg,
+      rgba(255,255,255,.78) 0%,
+      rgba(255,255,255,.26) 26%,
+      rgba(255,255,255,0) 52%,
+      rgba(255,255,255,.16) 100%);
+  --lg-sat:1.7;
+  --lg-bright:1.08;
+  --lg-glass-off:rgba(252,251,248,.92);
+  --lg-glass-off-inner:rgba(244,242,236,.94);
+  --lg-blur-off:8px;
+  --lg-rim-off:.5;
+  --lg-line-off:rgba(27,32,41,.08);
+  --shadow-float:0 18px 44px rgba(27,32,41,.18),
+                 0 4px 12px rgba(27,32,41,.10);
+  --flat:rgba(255,255,255,.46);
+  --flat-hover:rgba(255,255,255,.68);
+  --flat-line:rgba(27,32,41,.09);
+}
+/* 浅色下内容层也要压得住字：纯平块用半透明白，而不是灰 */
+body:not(.night) :is(.slot,.mat-card,.sh-card,.cont-ch,.cont-side,.char-item,.qz,.qzr,.hub-card){
+  box-shadow:0 1px 0 rgba(255,255,255,.5) inset;
+}
+
+/* 暗色字重补偿：白字显胖，整体降一档 */
+body.night{ --w-body:360; }
+body:not(.night){ --w-body:400; }
+
+/* ---------------------------------------------------------
+   8. 安全区：刘海 / 挖孔 / 水滴 + 自定义边距
+   ---------------------------------------------------------
+   四条边各一个变量，样式一律引用它，不直接写 env()：
+     · 浏览器：默认值就是 env(safe-area-inset-*)，系统给多少用多少；
+     · 安卓 APK：MainActivity 读 DisplayCutout 后经 window.__ZB_safe()
+       报上来，main.js 覆写成实测值（安卓 WebView 的 env() 恒为 0）；
+     · 玩家在设置里调的「屏幕边距」叠在上面，四边同加。
+   横屏时刘海在左右两条短边上，所以左右比上下更要紧。 */
+:root{
+  --pad-top:env(safe-area-inset-top, 0px);
+  --pad-right:env(safe-area-inset-right, 0px);
+  --pad-bottom:env(safe-area-inset-bottom, 0px);
+  --pad-left:env(safe-area-inset-left, 0px);
+}
+
+/* ---------------------------------------------------------
+   9. 通用工具类
+   --------------------------------------------------------- */
+
+/* 折叠用 Grid 0fr → 1fr，不写 JS 算高 */
+.fold{
+  display:grid;
+  grid-template-rows:0fr;
+  transition:grid-template-rows var(--dur-3) var(--ease-out);
+}
+.fold.is-open{ grid-template-rows:1fr; }
+.fold > *{ min-height:0; overflow:hidden; }
+
+/* 反馈自熄：复制成功对勾 2.5s 后淡出 */
+.is-acked{ animation:ackFade 2.5s var(--ease-out) forwards; }
+@keyframes ackFade{
+  0%,72%{ opacity:1; }
+  100%{ opacity:0; }
+}
+
+/* 流式打字：单字 90ms 从 blur(6px) 到清晰，相邻错开 30ms */
+.type-char{
+  display:inline;
+  animation:typeIn .09s var(--ease-out) both;
+  animation-delay:calc(var(--i, 0) * 30ms);
+}
+@keyframes typeIn{
+  from{ opacity:0; filter:blur(6px); }
+  to  { opacity:1; filter:blur(0); }
+}
+
+/* 数字锁等宽，宽度不随内容抖 */
+.tnum{ font-variant-numeric:tabular-nums; }
+
+/* 防孤字 */
+.tpretty{ text-wrap:pretty; }
+.tbalance{ text-wrap:balance; }
+
+/* 滚动条：细、淡、不抢戏 */
+.scroll{
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  scrollbar-color:rgba(255,255,255,.16) transparent;
+}
+.scroll::-webkit-scrollbar{ width:6px; }
+.scroll::-webkit-scrollbar-thumb{
+  background:rgba(255,255,255,.16);
+  border-radius:3px;
+}
+
+/* 动效总开关 */
+body.motion-off *,
+body.motion-off *::before,
+body.motion-off *::after{
+  animation-duration:.001ms !important;
+  animation-iteration-count:1 !important;
+  transition-duration:.001ms !important;
+}

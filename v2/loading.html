@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>加载中</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:#05070a;color:#e9e6df;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px}
+.spin{width:44px;height:44px;border:2px solid rgba(255,255,255,.14);border-top-color:#e8dcc4;border-radius:50%;
+ animation:sp .8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.t{font-size:14px;letter-spacing:.14em}p{font-size:11px;color:rgba(233,230,223,.4);margin:0}
+</style></head><body>
+<div class="spin"></div><div class="t">加载中</div><p>正在进入不属于我的周末…</p>
+<script>setTimeout(function(){location.replace('./index.html?preloaded=1');},3000+Math.floor(Math.random()*7001));</script>
+</body></html>
