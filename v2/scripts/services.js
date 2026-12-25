@@ -7,15 +7,21 @@
    ========================================================= */
 
 /* =========================================================
-   更新源配置（2026-12-25 官网部署后启用 Git 更新源）：
-   · baseUrls 指向 GitHub Pages 上的静态 version.json，只做版本比对，不上传任何用户信息。
+   更新源配置（2026-12-25 官网部署后启用多 Git 镜像）：
+   · baseUrls 按顺序逐个尝试，第一个成功返回 version.json 的镜像即为本次更新源；
+     国内优先 jsDelivr CDN，海外可直连 GitHub Pages / raw。
+   · 只做版本比对，不上传任何用户信息；全部失败按离线处理，不卡启动。
    · releaseUrl 指向 GitHub Releases 最新页，供更新提示与「关于」跳转。
-   · 界面与启动链一行不用改；要换托管位置只改这里。
    ========================================================= */
 const CONFIG_UPDATE = {
   repo: 'baoliaojiang/not-my-weekend',
   releaseUrl: 'https://github.com/baoliaojiang/not-my-weekend/releases/latest',
-  baseUrls: ['https://baoliaojiang.github.io/not-my-weekend/update/']
+  baseUrls: [
+    'https://cdn.jsdelivr.net/gh/baoliaojiang/not-my-weekend@gh-pages/update/',
+    'https://baoliaojiang.github.io/not-my-weekend/update/',
+    'https://fastly.jsdelivr.net/gh/baoliaojiang/not-my-weekend@gh-pages/update/',
+    'https://raw.githubusercontent.com/baoliaojiang/not-my-weekend/gh-pages/update/'
+  ]
 };
 /* 源码页在 v2/：先读 ../dist/version.json；打包页在 www 根：直接读 ./version.json。
    顺序选错会先发一个必定 404 的请求，控制台一片红。 */
@@ -23,7 +29,7 @@ const PACKAGED = (typeof window !== 'undefined') && (window.__ZB_ASSET_PREFIX ==
 const LOCAL_VERSION_PATHS = PACKAGED ? ['./version.json'] : ['../dist/version.json', './version.json'];
 
 /* ---------- 更新 / 热更新接口 ----------
-   真检查：三个源并发取远端 version.json，谁先回用谁；全失败=离线，不卡启动。
+   真检查：多个 Git 镜像按顺序逐个取 version.json，第一个成功即用；全失败=离线，不卡启动。
    返回字段同时兼容 boot.js 的检查流程：
      { ok, kind:'none'|'content'|'shell'|'both', current, latest, shell, shellMin,
        notes, size, www, url, remote } */
@@ -51,21 +57,16 @@ function fetchJson(url, ms) {
     .finally(() => clearTimeout(t));
 }
 
-function raceVersion(bases, ms) {
-  if (!bases.length) return Promise.resolve(null);
-  return new Promise((resolve) => {
-    let settled = false, pending = bases.length;
-    const done = (val) => { if (!settled) { settled = true; resolve(val); } };
-    const hard = setTimeout(() => done(null), ms + 500);
-    for (const base of bases) {
-      fetchJson(base + 'version.json', ms).then((got) => {
-        pending--;
-        if (settled) return;
-        if (got && got.content) { clearTimeout(hard); done({ data: got, base }); return; }
-        if (pending === 0) { clearTimeout(hard); done(null); }
-      }).catch(() => { pending--; if (!settled && pending === 0) { clearTimeout(hard); done(null); } });
-    }
-  });
+/* 按顺序逐个试镜像：第一个拿到有效 version.json 的即为本次更新源，
+   之后不再请求其余镜像；全部失败返回 null（离线处理，不卡启动）。 */
+async function firstWorkingVersion(bases, ms) {
+  for (const base of bases) {
+    try {
+      const got = await fetchJson(base + 'version.json', ms);
+      if (got && got.content) return { data: got, base };
+    } catch (e) {}
+  }
+  return null;
 }
 
 /** 版本比较：a>b 返回正数，相等 0，a<b 负数。只看数字段。 */
@@ -95,7 +96,7 @@ export const UpdateService = {
     const cur = local?.content || '0.7.3.0';
     const curShell = local?.shell || cur;
 
-    const picked = await raceVersion(CONFIG_UPDATE.baseUrls, 3500);
+    const picked = await firstWorkingVersion(CONFIG_UPDATE.baseUrls, 1500);
     if (!picked) {
       return { ok: false, kind: 'none', current: cur, latest: cur,
         notes: [], url: CONFIG_UPDATE.releaseUrl, offline: true };

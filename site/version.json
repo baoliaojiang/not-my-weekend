@@ -1,0 +1,13 @@
+{
+  "content": "0.7.1",
+  "shell": "0.7.3.1",
+  "shellMin": "0.7.3.1",
+  "www": "./www-0.7.1.zip",
+  "sha256": "",
+  "size": 0,
+  "notes": [
+    "旧版 V1 客户端无法直接热更到 0.7.3.1，请前往 GitHub Releases 下载新的内测包",
+    "当前处于测试阶段，内测码 mint2027，官网：https://baoliaojiang.github.io/not-my-weekend/"
+  ],
+  "releasedAt": "2026-12-25T15:55:00.000Z"
+}

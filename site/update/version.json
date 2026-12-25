@@ -1,14 +1,14 @@
 {
-  "content": "0.7.3.0",
-  "shell": "0.7.3.0",
-  "shellMin": "0.7.3.0",
-  "www": "./www-0.7.3.0.zip",
+  "content": "0.7.3.1",
+  "shell": "0.7.3.1",
+  "shellMin": "0.7.3.1",
+  "www": "./www-0.7.3.1.zip",
   "sha256": "",
   "size": 0,
   "notes": [
-    "当前处于测试阶段：界面、引擎、开发入口与战斗测试可运行，剧情正文尚未放入",
-    "启动器协议更新确认弹窗与真实反馈渠道（GitHub Issues）",
-    "官网已上线：https://baoliaojiang.github.io/not-my-weekend/"
+    "更新检查改为多个 Git 镜像按顺序逐个尝试，哪个成功用哪个",
+    "兼容旧版 V1 客户端的版本检测，提示前往 GitHub Releases 下载新内测包",
+    "当前处于测试阶段，内测码 mint2027，官网：https://baoliaojiang.github.io/not-my-weekend/"
   ],
-  "releasedAt": "2026-12-25T14:00:00.000Z"
+  "releasedAt": "2026-12-25T15:55:00.000Z"
 }

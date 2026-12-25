@@ -82,7 +82,8 @@ copy('styles', 'styles');
 copy('assets', 'assets');
 // 版本信息：loadVersion() 打包后回退读 ./version.json，放到 www 根即可（不再依赖 ../dist）。
 let versionJsonText = '{}';
-for (const rel of ['dist/version.json', 'version.json', 'v2/version.json']) {
+// 根 version.json 是当前版本唯一真源；dist/version.json 仅为旧 V1 客户端兼容文件，不可优先
+for (const rel of ['version.json', 'dist/version.json', 'v2/version.json']) {
   const src = path.join(ROOT, rel);
   if (fs.existsSync(src)) {
     fs.copyFileSync(src, path.join(OUT, 'version.json'));
