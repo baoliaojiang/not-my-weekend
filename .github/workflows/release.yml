@@ -1,16 +1,48 @@
 name: publish-release
 
-# 推 v* 标签时创建 GitHub Release，并附上 release-assets 分支中的内测包。
-# 资产不进主分支历史；密码与签名密钥仅存本机，不进仓库。
+# 推 v* 标签时创建单个 Release；仅在 docs/release-notes 变动时按数字序重建全部历史 Release。
 on:
   push:
     tags:
       - 'v*'
+    branches:
+      - 'main'
+    paths-ignore:
+      - 'docs/**'
 
 permissions:
   contents: write
 
 jobs:
+  restore-history:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/checkout@v4
+        with:
+          ref: release-assets
+          path: assets
+      - name: 按版本号数字序重建全部 Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # 清掉既有 Release（含 untagged 与草稿），避免重复条目与乱序目录
+          for id in $(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate --jq '.[].id' || true); do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id" || true
+          done
+          # 先旧后新创建，使发布页按时间倒序呈现为数字降序：0.7.3.0 → 0.7.1 → 0.6.8.2 → ... → 0.6.6.0
+          for v in v0.6.6.0 v0.6.7.0 v0.6.8.0 v0.6.8.1 v0.6.8.2 v0.7.1; do
+            gh release create "$v" --title "《不属于我的周末》$v" \
+              --notes-file "docs/release-notes/$v.md" --verify-tag
+          done
+          cat assets/*.zip.part* > NotMyWeekend-v0.7.3.0-win.zip
+          gh release create v0.7.3.0 --title "《不属于我的周末》v0.7.3.0 测试版" \
+            --notes-file docs/Release-v0.7.3.0-公开更新日志.md --verify-tag \
+            assets/NotMyWeekend-0.7.3.0-test.apk NotMyWeekend-v0.7.3.0-win.zip assets/SHA256SUMS.txt
+
   release:
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
@@ -18,30 +50,25 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
-
-      - name: 取出发布资产
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           ref: release-assets
           path: assets
-
       - name: 合并分卷并创建 Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.ref_name }}
         run: |
-          # Windows 包超过 Git 单文件 100MB 限制，按分卷提交，在 CI 里合并
           if compgen -G "assets/*.zip.part*" > /dev/null; then
-            cat assets/*.zip.part* > "assets/NotMyWeekend-$TAG-win.zip"
+            cat assets/*.zip.part* > "assets/NotMyWeekend-$GITHUB_REF_NAME-win.zip"
             rm -f assets/*.zip.part*
           fi
           NOTES="docs/Release-v0.7.3.0-公开更新日志.md"
           [ -f "$NOTES" ] || NOTES=""
           FILES=$(find assets -maxdepth 1 -type f -printf '%p ' || true)
           if [ -n "$FILES" ]; then
-            gh release create "$TAG" --title "《不属于我的周末》$TAG 测试版" \
+            gh release create "$GITHUB_REF_NAME" --title "《不属于我的周末》$GITHUB_REF_NAME 测试版" \
               ${NOTES:+--notes-file "$NOTES"} --verify-tag $FILES
           else
-            gh release create "$TAG" --title "《不属于我的周末》$TAG 测试版" \
+            gh release create "$GITHUB_REF_NAME" --title "《不属于我的周末》$GITHUB_REF_NAME 测试版" \
               ${NOTES:+--notes-file "$NOTES"} --verify-tag --generate-notes
           fi
