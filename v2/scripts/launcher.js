@@ -191,6 +191,12 @@ function closeLauncherSub() {
 
 /* 启动器设置：三个真功能，全部走游戏内确认，不用原生弹窗。
    APK 里 ZBMain 是壳层桥（修复/关闭/清缓存）；网页版没有桥就明确说明，不假装成功。 */
+const LAUNCHER_CONFIRM = {
+  repair: { title: '确定要重新解包资源吗？', desc: '正在游玩的页面会重载，存档和设置不会丢。', ok: '确认修复' },
+  cache:  { title: '确定要清理缓存吗？', desc: '只清空浏览器临时缓存，不碰存档、设置与已下载内容。', ok: '确认清理' },
+  quit:   { title: '确定要关闭游戏吗？', desc: '退出当前应用，回到桌面。', ok: '确认关闭' }
+};
+
 function openLauncherSettings() {
   const hasBridge = !!(window.ZBMain && typeof window.ZBMain.repair === 'function');
   openLauncherSub({ title: '设置', body: `
@@ -208,61 +214,51 @@ function openLauncherSettings() {
         <button class="sub-pill" type="button" data-lact="quit" ${hasBridge ? '' : 'disabled'}>关闭</button></div>
     </div>
     ${hasBridge ? '' : '<p class="sub-doc">当前为网页版，以上功能仅 APK 内可用。</p>'}
-    <div class="sub-card" id="lsConfirm" hidden>
-      <div class="sub-row"><div><b id="lsConfirmTitle">确定要清理缓存吗？</b><p id="lsConfirmDesc">只清空浏览器临时缓存，不碰存档、设置与已下载内容。</p></div></div>
-      <div class="sub-row" style="margin-top:3%;justify-content:flex-end;gap:8px;">
-        <button class="sub-pill" type="button" id="lsConfirmCancel">取消</button>
-        <button class="sub-pill primary" type="button" id="lsConfirmOk" data-lconfirm="cache">确认清理</button>
-      </div>
-    </div>
     <div id="lsActMsg" class="sub-doc" aria-live="polite"></div>` });
-  const msg = $('#lsActMsg');
-  const confirmBox = $('#lsConfirm');
-  const confirmOk = $('#lsConfirmOk');
-  const say = t => { if (msg) msg.textContent = t; };
-  const hideConfirm = () => { if (confirmBox) confirmBox.hidden = true; };
-  const CONFIRM_TEXT = {
-    repair: { title: '确定要重新解包资源吗？', desc: '正在游玩的页面会重载，存档和设置不会丢。', ok: '确认修复' },
-    cache:  { title: '确定要清理缓存吗？', desc: '只清空浏览器临时缓存，不碰存档、设置与已下载内容。', ok: '确认清理' },
-    quit:   { title: '确定要关闭游戏吗？', desc: '退出当前应用，回到桌面。', ok: '确认关闭' }
-  };
-  $('#lsConfirmCancel')?.addEventListener('click', () => { hideConfirm(); say(''); });
-  confirmOk?.addEventListener('click', () => {
-    const act = confirmOk.dataset.lconfirm;
-    hideConfirm();
-    if (!act) return;
+  $$('#lsBody [data-lact]').forEach(btn => {
+    btn.addEventListener('click', () => openLauncherConfirm(btn.dataset.lact));
+  });
+}
+
+/* 独立确认弹窗：点「清理 / 修复 / 关闭」后另起一屏居中确认，不挤在设置页底部 */
+function openLauncherConfirm(act) {
+  const t = LAUNCHER_CONFIRM[act];
+  if (!t) return;
+  openLauncherSub({
+    title: t.title,
+    body: `<div class="sub-card" style="max-width:440px;margin:8% auto;">
+      <p class="sub-doc" style="text-align:center;">${t.desc}</p>
+      <div class="sub-row" style="margin-top:6%;justify-content:center;gap:10px;">
+        <button class="sub-pill" type="button" id="lcCancel">取消</button>
+        <button class="sub-pill primary" type="button" id="lcOk">${t.ok}</button>
+      </div>
+    </div>`
+  });
+  document.getElementById('lcCancel')?.addEventListener('click', openLauncherSettings);
+  document.getElementById('lcOk')?.addEventListener('click', () => {
+    let result = '';
     try {
       if (act === 'repair') {
         const r = window.ZBMain.repair();
-        if (r === 'ok' || r === 'repairing') {
-          say('正在重新解包修复资源，完成后会自动进入游戏（存档和设置不会丢）…');
-          const b = $('#lsBody [data-lact="repair"]'); if (b) b.disabled = true;
-        } else {
-          say('修复失败：' + r);
-        }
+        result = (r === 'ok' || r === 'repairing')
+          ? '正在重新解包修复资源，完成后会自动进入游戏（存档和设置不会丢）…'
+          : '修复失败：' + r;
       } else if (act === 'cache') {
         const r = window.ZBMain.clearCache();
-        say(r === 'ok' ? '缓存已清理。' : '清理失败：' + r);
+        result = r === 'ok' ? '缓存已清理。' : '清理失败：' + r;
       } else {
-        say('正在关闭…');
+        openLauncherSettings();
+        const m = $('#lsActMsg'); if (m) m.textContent = '正在关闭…';
         window.ZBMain.quit();
+        return;
       }
-    } catch (e) { say('操作失败：' + e); }
-  });
-  $$('#lsBody [data-lact]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const act = btn.dataset.lact;
-      const t = CONFIRM_TEXT[act];
-      if (!t || !confirmBox) return;
-      $('#lsConfirmTitle').textContent = t.title;
-      $('#lsConfirmDesc').textContent = t.desc;
-      confirmOk.dataset.lconfirm = act;
-      confirmOk.textContent = t.ok;
-      confirmBox.hidden = false;
-      say('');
-      // 确认条在「关闭游戏」下方，滚动到可见位置，避免小屏看不见
-      confirmBox.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    });
+    } catch (e) { result = '操作失败：' + e; }
+    openLauncherSettings();
+    const m = $('#lsActMsg');
+    if (m) m.textContent = result;
+    if (act === 'repair') {
+      const b = $('#lsBody [data-lact="repair"]'); if (b) b.disabled = true;
+    }
   });
 }
 

@@ -3,12 +3,12 @@
   "shell": "0.7.3.1",
   "shellMin": "0.7.3.1",
   "www": "./www-0.7.3.1.zip",
-  "sha256": "",
-  "size": 0,
+  "sha256": "d3000c7fe2d2c421ca88a30a18c2e32d3422d80a223ffe5e86eae5e927b2a2ab",
+  "size": 44295777,
   "notes": [
     "更新检查改为多个 Git 镜像按顺序逐个尝试，哪个成功用哪个",
     "兼容旧版 V1 客户端的版本检测，提示前往 GitHub Releases 下载新内测包",
     "当前处于测试阶段，内测码 mint2027，官网：https://baoliaojiang.github.io/not-my-weekend/"
   ],
-  "releasedAt": "2026-12-25T15:55:00.000Z"
+  "releasedAt": "2026-12-25T16:05:27.479Z"
 }
