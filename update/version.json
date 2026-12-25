@@ -1,0 +1,14 @@
+{
+  "content": "0.7.3.1",
+  "shell": "0.7.3.1",
+  "shellMin": "0.7.3.1",
+  "www": "./www-0.7.3.1.zip",
+  "sha256": "18a683c0c686acbb3f8a34d92fd1a8ecfa74329a8f2c922ff7957fd0d979eef3",
+  "size": 44298600,
+  "notes": [
+    "更新检查改为多个 Git 镜像按顺序逐个尝试，哪个成功用哪个",
+    "兼容旧版 V1 客户端的版本检测，提示前往 GitHub Releases 下载新内测包",
+    "当前处于测试阶段，内测安装包定向发放，进入游戏前需输入作者提供的内测码，官网：https://baoliaojiang.github.io/not-my-weekend/"
+  ],
+  "releasedAt": "2026-12-25T16:42:33.913Z"
+}
