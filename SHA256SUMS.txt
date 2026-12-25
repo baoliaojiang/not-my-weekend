@@ -1,0 +1,2 @@
+9989fa8e572b42aa1f45a8e5d884a89280a197f1f560751f44d2ac1e8977522f *NotMyWeekend-0.7.3.1-test.apk
+04acc30202eb69060f4582a991711d0cbe20c9f6cb7e6c9eda3fcee08312ae0a *E:/workbuddy/Baoliaojiang/ui-liquid-glass-worktree/build/out/不属于我的周末-v0.7.3.1-win.zip
