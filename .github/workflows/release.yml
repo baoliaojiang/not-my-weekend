@@ -32,6 +32,8 @@ jobs:
           [ -f "$NOTES" ] || NOTES="docs/Release-v0.7.3.0-公开更新日志.md"
           [ -f "$NOTES" ] || NOTES=""
           FILES=$(find assets -maxdepth 1 -type f -printf '%p ' || true)
+          # 同版本修订时先删旧 Release 再重建，保证资产与更新日志都是最新（幂等）
+          gh release delete "$GITHUB_REF_NAME" --yes || true
           if [ -n "$FILES" ]; then
             gh release create "$GITHUB_REF_NAME" --title "《不属于我的周末》$GITHUB_REF_NAME 测试版" \
               ${NOTES:+--notes-file "$NOTES"} --verify-tag $FILES
