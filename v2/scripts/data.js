@@ -338,6 +338,10 @@ const CODES = {
   'WEEKEND2026': { reward: '线索 ×3', mail: { from: '系统', title: '兑换码奖励', body: '兑换成功，奖励已发放。' } },
   'MINT0421':    { reward: '证据 ×2', mail: { from: '系统', title: '兑换码奖励', body: '兑换成功，奖励已发放。' } }
 };
+/* ---------- 内测码表（真实校验，不写死在界面） ----------
+   改这里即可增删/更换内测码；启动器进入游戏前按此表校验。 */
+export const BETA_CODES = ['MINT2027'];   // 校验时不区分大小写，统一转大写比对
+
 export function redeem(code) {
   const key = 'zbnx.redeemed';
   const done = readJSON(key, []);

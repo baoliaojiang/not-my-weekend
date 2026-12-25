@@ -24,12 +24,17 @@ jobs:
           ref: release-assets
           path: assets
 
-      - name: 创建 Release
+      - name: 合并分卷并创建 Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
         run: |
-          NOTES="docs/Release-v0.7.3.0-更新日志.md"
+          # Windows 包超过 Git 单文件 100MB 限制，按分卷提交，在 CI 里合并
+          if compgen -G "assets/*.zip.part*" > /dev/null; then
+            cat assets/*.zip.part* > "assets/不属于我的周末-$TAG-win.zip"
+            rm -f assets/*.zip.part*
+          fi
+          NOTES="docs/Release-v0.7.3.0-公开更新日志.md"
           [ -f "$NOTES" ] || NOTES=""
           FILES=$(find assets -maxdepth 1 -type f -printf '%p ' || true)
           if [ -n "$FILES" ]; then

@@ -1,5 +1,5 @@
 /* v2 启动器：接真实数据源（version.json + V1 公告 NOTICES + localStorage），与游戏本体分离 */
-import { loadVersion, getProgress, getResources, getPlayerIdentity } from './data.js';
+import { loadVersion, getProgress, getResources, getPlayerIdentity, BETA_CODES } from './data.js';
 import { iconSvg } from './icons.js';
 /* 公告统一走 notice-source：启动器和游戏内公告页同一数据源、同一 md 渲染器。
    之前启动器直接读 NOTICES 并把 md 塞进 <pre>，加粗变成裸星号、两边内容也对不上。 */
@@ -25,6 +25,45 @@ const needsAgreementUpdate = agreed => {
   const rev = agreementRev();
   return !!(agreed && rev && savedAgreementRev() !== rev);
 };
+
+/* 内测码确认：界面沿用兑换码样式，码值只从 data.js 的 BETA_CODES 读，不写死在界面 */
+const BETA_CODE_KEY = 'zbnx.beta.code';
+const betaApproved = () => {
+  try { return BETA_CODES.includes(localStorage.getItem(BETA_CODE_KEY)); } catch (e) { return false; }
+};
+
+function openBetaCodeGate() {
+  openLauncherSub({
+    title: '内测码确认',
+    body: `<div class="redeem-box">
+      <p class="redeem-lead">请输入作者发放的内测码后再进入游戏。</p>
+      <input class="redeem-input" id="betaCodeInput" type="text" placeholder="请输入内测码" autocomplete="off" spellcheck="false" aria-label="内测码">
+      <p class="redeem-tip" id="betaCodeMsg" role="status"></p>
+      <div class="redeem-btns"><button class="ok" id="betaCodeOk" type="button">确认进入</button></div>
+    </div>`
+  });
+  setTimeout(() => document.getElementById('betaCodeInput')?.focus(), 60);
+  const submit = () => {
+    const input = document.getElementById('betaCodeInput');
+    const msg = document.getElementById('betaCodeMsg');
+    if (!input || !msg) return;
+    const c = String(input.value || '').trim().toUpperCase();
+    if (!c) { msg.textContent = '请输入内测码'; return; }
+    if (!BETA_CODES.includes(c)) { msg.textContent = '内测码无效，请核对后重试'; input.select(); return; }
+    try { localStorage.setItem(BETA_CODE_KEY, c); } catch (e) {}
+    closeLauncherSub();
+    enterGame();
+  };
+  document.getElementById('betaCodeOk')?.addEventListener('click', submit);
+  document.getElementById('betaCodeInput')?.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); submit(); }
+  });
+}
+
+function enterGame() {
+  const game = location.pathname.endsWith('launcher.html') ? './index.html' : './game.html';
+  location.href = game + '?stage=intro';
+}
 
 function openAgreementUpdate() {
   const notes = AGREEMENT_UPDATE_NOTES.map(t => `<li>${t}</li>`).join('');
@@ -257,10 +296,12 @@ function bind() {
     const ok = e.target.closest('[data-agree-update]');
     if (ok) {
       saveAgreementRev(agreementRev());
+      agreed = true;
       if (agree) agree.checked = true;
       try { localStorage.setItem('zbnx.agreed', '1'); } catch (err) {}
       syncEnter();
       closeLauncherSub();
+      if (!betaApproved()) setTimeout(openBetaCodeGate, 260);
     }
   });
   $('#btnEnter')?.addEventListener('click', () => {
@@ -270,8 +311,8 @@ function bind() {
       return;
     }
     saveAgreementRev(agreementRev());
-    const game = location.pathname.endsWith('launcher.html') ? './index.html' : './game.html';
-    location.href = game + '?stage=intro';
+    if (!betaApproved()) { openBetaCodeGate(); return; }
+    enterGame();
   });
   $('#lsClose')?.addEventListener('click', closeLauncherSub);
   $('#launcherSub')?.addEventListener('click', e => {
