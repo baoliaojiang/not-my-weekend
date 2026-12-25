@@ -1387,12 +1387,28 @@ public class MainActivity extends Activity {
 
         @android.webkit.JavascriptInterface
         public String clearCache() {
+            // JS 桥运行在 JavaBridge 线程，WebView 方法必须在主线程（Looper main）调用，
+            // 否则抛 "A WebView method was called on thread 'JavaBridge'"。
+            final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
+            final String[] result = new String[] { "ok" };
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    try {
+                        web.clearCache(true);
+                        result[0] = "ok";
+                    } catch (Throwable t) {
+                        result[0] = String.valueOf(t.getMessage());
+                    } finally {
+                        latch.countDown();
+                    }
+                }
+            });
             try {
-                web.clearCache(true);
-                return "ok";
-            } catch (Throwable t) {
-                return String.valueOf(t.getMessage());
+                if (!latch.await(5, java.util.concurrent.TimeUnit.SECONDS)) return "清理超时，请重试";
+            } catch (InterruptedException e) {
+                return "清理被中断，请重试";
             }
+            return result[0];
         }
     }
 
