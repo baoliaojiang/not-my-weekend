@@ -78,3 +78,11 @@ node_modules/
 dist/**/*.bak
 
 tools/_*.html
+
+# 例外：Git 发布规范需要的版本清单与热更包（旧 V1 客户端靠 dist/ 检测更新）
+!dist/
+dist/*
+!dist/version.json
+!dist/www-*.zip
+!dist/release-notes.md
+!dist/versions.json
