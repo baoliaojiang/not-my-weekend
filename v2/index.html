@@ -37,7 +37,7 @@
   <!-- 左下：六条主角数值 + 关键材料小字（照 V1：sub 由 statRailHTML 拼进 rail、整栏贴左下角） -->
   <div class="stat-rail" id="statRail"></div>
 
-  <!-- 右上：阶段目标卡 + 关系卡 -->
+  <!-- 右上：阶段目标卡（照鸣潮参考图：右上只放阶段目标，关系入口改到左侧竖排角色档案） -->
   <div class="stat-side">
     <div class="goal-card" data-app="goal" role="button" tabindex="0" aria-label="查看任务目标">
       <div class="goal-k">阶段目标</div>
@@ -45,20 +45,18 @@
       <div class="goal-bar"><i id="hudGoalBar"></i></div>
       <div class="goal-note" id="hudGoalNote">完成当前阶段的调查以推进目标</div>
     </div>
-    <div class="rel-card">
-      <div class="rel-k"><span class="gk-ico" data-icon="people"></span>关系</div>
-      <p class="rel-empty" id="hudRel">还没有和谁说上话</p>
-      <button class="rel-more" data-app="chars" aria-label="人物档案">查看人物档案 ›</button>
-    </div>
   </div>
 
-  <!-- 右下：按「大主行动 + 小功能钮」层次，功能保留我们自己的：
-       个人背包(材料 B) / 手机(P) 两个小钮 + 外出(G) 大主钮。绑定不变。 -->
+  <!-- 左侧竖排小钮：照鸣潮参考图的「角色档案 / 个人背包」位置，薄聊并排；键位绑定不变 -->
+  <div class="hud-side-btns">
+    <button class="side-btn" data-app="chars" aria-label="角色档案" title="角色档案"><span class="sb-ico" data-icon="people"></span><span class="sb-t">角色档案</span></button>
+    <button class="side-btn" data-app="materials" aria-label="个人背包 / 材料" title="个人背包 · B"><span class="sb-ico" data-icon="materials"></span><span class="sb-t">个人背包</span><i class="sb-key">B</i></button>
+    <button class="side-btn" data-app="phone" aria-label="薄聊" title="薄聊 · P"><span class="sb-ico" data-icon="phone"></span><span class="sb-t">薄聊</span><i class="sb-key">P</i></button>
+  </div>
+
+  <!-- 右下：只留「外出」大主行动钮（照鸣潮参考图） -->
   <div class="hud-fabs">
-    <button class="round-fab" data-app="materials" aria-label="个人背包 / 材料" title="个人背包 · B"><span class="rf-ico" data-icon="materials"></span><span class="rf-t">个人背包</span><i class="rf-key">B</i></button>
-    <button class="round-fab" data-app="phone" aria-label="薄聊" title="薄聊 · P"><span class="rf-ico" data-icon="phone"></span><span class="rf-t">薄聊</span><i class="rf-key">P</i></button>
-    <button class="round-fab" id="btnGoOut" aria-label="外出" title="外出 · G"><span class="rf-ico" data-icon="go"></span><span class="rf-t">外出</span><i class="rf-key">G</i></button>
-    <button class="round-fab is-go" id="btnContinueStory" aria-label="继续剧情" title="回到当前剧情，接着往下看"><span class="rf-ico">▶</span><span class="rf-t">继续剧情</span></button>
+    <button class="round-fab is-go" id="btnGoOut" aria-label="外出" title="外出 · G"><span class="rf-ico" data-icon="go"></span><span class="rf-t">外出</span><i class="rf-key">G</i></button>
   </div>
 
   <!-- 保留 v2 的进度/证据/活动入口：小钉子，不抢 v1 骨架 -->

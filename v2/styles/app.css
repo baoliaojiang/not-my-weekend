@@ -101,7 +101,10 @@ body.v2.v2-game, body.v2.v2-launcher{
 .age-badge:focus-visible{outline:2px solid var(--fill);outline-offset:3px;}
 .brand{display:flex;flex-direction:column;line-height:1.05;}
 .brand-zh{font-size:1.15rem;font-weight:700;letter-spacing:.08em;color:var(--on);}
-.brand-en{font-size:.52rem;letter-spacing:.26em;color:var(--dim);margin-top:2px;}
+.brand-meta{display:flex;align-items:baseline;gap:.65em;margin-top:2px;}
+.brand-en{font-size:.52rem;letter-spacing:.26em;color:var(--dim);}
+.brand-ver{font-size:.52rem;letter-spacing:.08em;color:var(--fill);opacity:.92;
+  padding:.1em .45em;border:1px solid currentColor;border-radius:.3em;line-height:1.2;}
 /* 参考图 ref_01：logo 后紧跟一排功能图标，窗口按钮单独推到最右。
    只能有一个 margin-left:auto（给 win-btns），否则图标列被挤到中间。 */
 .launcher-nav{display:flex;gap:1.1em;margin-left:1.8em;}
@@ -911,6 +914,23 @@ body #launcherSub .sub-panel.g{--lg-glass-off:rgba(10,14,20,.96);
    · 主人 2026-12-12 定：主题色是暖白（--fill #e8dcc4），不是青色；
      三钮图标+文字必须看得清，不许糊成一坨。
    ============================================================ */
+/* 左侧竖排小钮：照鸣潮参考图「角色档案 / 个人背包」贴在六维栏右侧，纸面方钮 */
+.hud-side-btns{position:absolute;left:20.4%;bottom:calc(var(--pad-bottom,0px) + 9%);
+  display:flex;flex-direction:column;gap:1.75em;z-index:11;}
+.hud-side-btns .side-btn{position:relative;width:clamp(40px,3.8vw,54px);height:clamp(40px,3.8vw,54px);
+  border-radius:12px;background:rgba(246,243,232,.94);color:#283d4a;
+  border:1px solid rgba(47,95,133,.28);display:grid;place-items:center;
+  box-shadow:0 4px 12px rgba(18,48,68,.22);
+  transition:transform var(--dur-1) var(--ease-spring),filter var(--dur-1);}
+.hud-side-btns .side-btn:hover{filter:brightness(1.06);transform:translateY(-2px);}
+.sb-ico{font-size:clamp(18px,1.7vw,24px);color:#2f7cba;line-height:1;}
+.sb-ico svg{width:1em;height:1em;stroke:currentColor;}
+.sb-t{position:absolute;top:100%;margin-top:.3em;left:50%;transform:translateX(-50%);
+  font-size:clamp(9px,.85vw,12px);color:#fff;background:rgba(14,17,22,.82);
+  padding:.12em .5em;border-radius:var(--r-sm);white-space:nowrap;}
+.sb-key{position:absolute;left:-.2em;top:-.2em;min-width:1.35em;height:1.35em;border-radius:5px;
+  background:rgba(47,95,133,.94);color:#fff;font-size:.7em;font-style:normal;font-weight:800;
+  display:grid;place-items:center;box-shadow:0 0 0 1px rgba(255,255,255,.7);}
 .hud-fabs{position:absolute;right:2.6%;bottom:calc(var(--pad-bottom,0px) + 6%);
   display:flex;align-items:flex-end;gap:.85em;z-index:11;}
 .v2 .round-fab{position:relative;width:clamp(42px,4.2vw,60px);height:clamp(42px,4.2vw,60px);

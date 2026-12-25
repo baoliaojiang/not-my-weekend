@@ -116,15 +116,42 @@ export const UpdateService = {
       ok: true, kind,
       current: cur, latest: data.content, shell: data.shell, shellMin,
       notes: Array.isArray(data.notes) ? data.notes.join('\n') : (data.notes || ''),
-      size: data.size, www: absWww, url: CONFIG_UPDATE.releaseUrl,
+      size: data.size, www: absWww, sha256: data.sha256 || '', url: CONFIG_UPDATE.releaseUrl,
       remote: data
     };
   },
-  /** 热更新：外壳有桥就真下载；网页环境如实返回"刷新即可"，不假装成功 */
+  /** 热更新：安卓桥 ZBUpdate.download(json) 只收一个 JSON 字符串（含 www/sha256），
+      异步完成后回调 window.__ZB_update_done(resultJson)；旧实现误传两个参数且直接 await
+      void 返回值，导致加载页「立即更新」永远失败＝走过场。这里按桥契约真下载并等回调。
+      网页环境如实返回 no-shell，由界面提示刷新，不假装成功。 */
   async applyHotUpdate(pkg) {
     try {
       if (window.ZBUpdate && typeof window.ZBUpdate.download === 'function') {
-        const r = await window.ZBUpdate.download(pkg.www, pkg.sha256);
+        const payload = JSON.stringify({ www: pkg.www, sha256: pkg.sha256 || '' });
+        const raw = window.ZBUpdate.download(payload);
+        let r = null;
+        if (raw && typeof raw.then === 'function') {
+          r = await raw;
+        } else {
+          r = await new Promise((resolve) => {
+            const prev = window.__ZB_update_done;
+            let settled = false;
+            const timer = setTimeout(() => {
+              if (settled) return;
+              settled = true;
+              window.__ZB_update_done = prev;
+              resolve(null);
+            }, 90000);
+            window.__ZB_update_done = (txt) => {
+              if (settled) return;
+              settled = true;
+              clearTimeout(timer);
+              window.__ZB_update_done = prev;
+              try { resolve(typeof txt === 'string' ? JSON.parse(txt) : txt); }
+              catch (e) { resolve(null); }
+            };
+          });
+        }
         return r && r.ok ? { ok: true } : { ok: false, reason: (r && r.reason) || 'download-failed' };
       }
     } catch (e) {}

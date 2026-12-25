@@ -4,6 +4,7 @@ import { iconSvg } from './icons.js';
 /* 公告统一走 notice-source：启动器和游戏内公告页同一数据源、同一 md 渲染器。
    之前启动器直接读 NOTICES 并把 md 塞进 <pre>，加粗变成裸星号、两边内容也对不上。 */
 import { feedOf, allNotices, noticeById, md } from './notice-source.js';
+import { UpdateService } from './services.js';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -66,6 +67,7 @@ function enterGame() {
 }
 
 function openAgreementUpdate() {
+  subReturnTo = null;
   const notes = AGREEMENT_UPDATE_NOTES.map(t => `<li>${t}</li>`).join('');
   openLauncherSub({
     title: '协议更新确认',
@@ -79,6 +81,70 @@ function openAgreementUpdate() {
         <button class="sub-pill primary" type="button" data-agree-update="1">我已阅读并同意更新后的协议</button>
       </div>
     </div>`
+  });
+}
+
+/* ---------- 静默检查更新：启动器显示版本号，有新版本弹窗分流 ----------
+   静默：不弹加载提示、不卡启动，网络失败按离线处理；
+   弹窗时机：必须协议已确认、内测码已通过、当前无其他弹窗，避免覆盖协议确认导致跳过。
+   · 大更新 shell/both：展示更新日志 → 跳浏览器 GitHub Releases 下载新客户端；
+   · 热更新 content：展示更新日志 → 提示进入游戏后在加载页完成更新。 */
+let pendingUpdate = null;
+let updatePrompted = false;
+const escHtml = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+async function silentCheckUpdate() {
+  try {
+    const pkg = await UpdateService.check();
+    if (!pkg || pkg.offline || pkg.kind === 'none') return;
+    pendingUpdate = pkg;
+    tryShowUpdatePrompt();
+  } catch (e) { /* 静默失败，不打扰启动 */ }
+}
+
+function tryShowUpdatePrompt() {
+  if (!pendingUpdate || updatePrompted) return;
+  const box = $('#launcherSub');
+  if (!box || !box.hidden) return;
+  let agreedFlag = false;
+  try { agreedFlag = localStorage.getItem('zbnx.agreed') === '1'; } catch (e) {}
+  if (needsAgreementUpdate(agreedFlag) || !betaApproved()) return;
+  updatePrompted = true;
+  const pkg = pendingUpdate;
+  pendingUpdate = null;
+  openUpdatePrompt(pkg);
+}
+
+function openUpdatePrompt(pkg) {
+  const isHot = pkg.kind === 'content';
+  const notes = String(pkg.notes || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  const notesHtml = notes.length
+    ? `<ul class="md-ul">${notes.map(t => `<li>${escHtml(t)}</li>`).join('')}</ul>`
+    : '<p class="sub-doc">本次更新以稳定性改进为主。</p>';
+  openLauncherSub({
+    title: isHot ? '发现新版本（可热更新）' : '发现新版本（需要安装）',
+    body: `<div class="sub-doc" style="white-space:normal">
+      <p><strong>当前 v${escHtml(pkg.current)} → 新版本 v${escHtml(pkg.latest)}</strong></p>
+      <p>${isHot
+        ? '这次是内容更新，进入游戏后会在加载页提示并下载，不必重装客户端。'
+        : '这次更新涉及客户端程序，热更新覆盖不到，请前往下载页获取新安装包；存档保存在本机，不会丢失。'}</p>
+      ${notesHtml}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+        <button class="sub-pill" type="button" id="updLater">稍后</button>
+        <button class="sub-pill primary" type="button" id="updAction">${isHot ? '进入游戏后更新' : '前往下载'}</button>
+      </div>
+    </div>`
+  });
+  document.getElementById('updLater')?.addEventListener('click', closeLauncherSub);
+  document.getElementById('updAction')?.addEventListener('click', () => {
+    if (isHot) {
+      closeLauncherSub();
+      $('#btnEnter')?.click();
+    } else {
+      const url = pkg.url || UpdateService.config.releaseUrl;
+      if (url) window.open(url, '_blank', 'noopener,noreferrer');
+      closeLauncherSub();
+    }
   });
 }
 
@@ -127,6 +193,8 @@ async function fillData() {
   if (bar) bar.style.width = Math.min(100, p.xp / p.xpMax * 100) + '%';
   const btn = $('#btnEnter');
   if (btn && p.hasSave) btn.textContent = '继续游戏';
+  const verEl = $('#launcherVer');
+  if (verEl) verEl.textContent = 'v' + (v.content || v.shell || '0.7.3.0');
   bindTabs();
 }
 
@@ -158,9 +226,13 @@ function bindTabs() {
 
 /* 启动器级弹层：公告正文 / 更新日志 / 设置 / 适龄说明 */
 let subCloseTimer = null;
-function openLauncherSub({ title, body }) {
+/* 从「协议更新确认」钻进协议全文时记住来源页：协议页的 ❌ / 点遮罩返回更新确认，
+   而不是直接关窗跳过确认；正常从启动器看协议时不设此值，❌ 照旧返回启动器。 */
+let subReturnTo = null;
+function openLauncherSub({ title, body, keepReturn }) {
   const box = $('#launcherSub');
   if (!box) return;
+  if (!keepReturn) subReturnTo = null;
   if (subCloseTimer) { clearTimeout(subCloseTimer); subCloseTimer = null; }
   $('#lsTitle').textContent = title;
   const bodyEl = $('#lsBody');
@@ -186,7 +258,18 @@ function closeLauncherSub() {
     box.hidden = true;
     box.classList.remove('is-closing');
     subCloseTimer = null;
+    tryShowUpdatePrompt();
   }, 220);
+}
+/* 协议页的关闭统一走这里：有来源页就返回来源页，没有才真正关闭弹窗 */
+function dismissLauncherSub() {
+  if (subReturnTo) {
+    const back = subReturnTo;
+    subReturnTo = null;
+    openLauncherSub({ ...back, keepReturn: true });
+    return;
+  }
+  closeLauncherSub();
 }
 
 /* 启动器设置：三个真功能，全部走游戏内确认，不用原生弹窗。
@@ -307,12 +390,21 @@ function bind() {
     const a = e.target.closest('[data-open-agreement]');
     if (a) {
       e.preventDefault();
+      const box = $('#launcherSub');
+      // 仅从「协议更新确认」点进协议全文时记下来源，保证 ❌ 退回确认页而非跳过
+      const fromUpdate = (!box.hidden && $('#lsTitle').textContent === '协议更新确认')
+        ? { title: $('#lsTitle').textContent, body: $('#lsBody').innerHTML }
+        : null;
       const n = noticeById(a.dataset.openAgreement);
-      if (n) openLauncherSub({ title: n.title, body: `<div class="sub-doc">${n.html}</div>` });
+      if (n) {
+        openLauncherSub({ title: n.title, body: `<div class="sub-doc">${n.html}</div>` });
+        if (fromUpdate) subReturnTo = fromUpdate;
+      }
       return;
     }
     const ok = e.target.closest('[data-agree-update]');
     if (ok) {
+      subReturnTo = null;
       saveAgreementRev(agreementRev());
       agreed = true;
       if (agree) agree.checked = true;
@@ -332,9 +424,9 @@ function bind() {
     if (!betaApproved()) { openBetaCodeGate(); return; }
     enterGame();
   });
-  $('#lsClose')?.addEventListener('click', closeLauncherSub);
+  $('#lsClose')?.addEventListener('click', dismissLauncherSub);
   $('#launcherSub')?.addEventListener('click', e => {
-    if (e.target === $('#launcherSub')) closeLauncherSub();  // 点遮罩关闭，同样有淡出
+    if (e.target === $('#launcherSub')) dismissLauncherSub();  // 点遮罩同样先返回来源页
   });
   $('#ageBadge')?.addEventListener('click', openAgeNote);
   document.querySelectorAll('[data-app]').forEach(b => {
@@ -343,5 +435,6 @@ function bind() {
   $('.launcher-triple')?.addEventListener('click', () => openApp('settings'));
   if (needsAgreementUpdate(agreed)) openAgreementUpdate();
   fillData();
+  silentCheckUpdate();
 }
 bind();

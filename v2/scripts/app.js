@@ -1608,10 +1608,11 @@ function applyPlayerSprite() {
   const me = getPlayerIdentity();
   const female = me?.gender === 'female';
   const sprite = female ? 'lin_female.webp' : 'lin_male.webp';
+  const bg = female ? 'bg_scene_female.webp' : 'bg_scene_male.webp';
   const pre = (typeof window !== 'undefined' && window.__ZB_ASSET_PREFIX) || '../';
   $$('.vn-sprite.is-self, .dlg-sprite.is-self').forEach(img => { img.src = pre + 'assets/characters/' + sprite; });
-  // 主界面背景使用空场景图（不再用主角怼脸 CG 铺满屏幕），保持纸面信息可读
-  $$('.game-bg').forEach(img => { img.src = pre + 'assets/backgrounds/bg_classroom_dusk.webp'; });
+  // 主界面背景照鸣潮参考图：主角专属沙发场景，随主角性别切换（16db1c6 曾强行改空教室，已纠正）
+  $$('.game-bg, .event-bg').forEach(img => { img.src = pre + 'assets/backgrounds/' + bg; });
 }
 /* AI 字段统一写入：data-set* 上的 aiXxx 前缀 → V1 s.ai.xxx 真字段。
    V1 aiChat/薄荷人格读的就是这些字段名，写错前缀就等于没配。返回是否命中。 */
@@ -2509,17 +2510,7 @@ function bind() {
     else go();
   });
   $('#titleContinue')?.addEventListener('click', () => { continueGame(0); });
-  // 主界面「继续剧情」与「外出」直达
-  $('#btnContinueStory')?.addEventListener('click', () => {
-    if (vn && vn.chapter && !vn._destroyed && $('#vnChoices')) {
-      hide('#game');
-      show('#vnLayer');
-      vn.setPaused(false);
-      maybeResumeVN();
-      try { v2Audio.play('calm'); } catch (e) {}
-    } else if (readSaveSlot(0)?.snapshot) continueGame(0);
-    else startNewGame();
-  });
+  // 主界面只保留「外出」大主行动（0.7.2.9 权威版式）；剧情接通期间塞进来的「继续剧情」大钮已撤回
   // 标题页「菜单」→ 直接复用游戏内菜单页（存档/剧情/手机/设置/关于/更新日志都在里面）
   $('#titleMenuBtn')?.addEventListener('click', async () => { await fillTerminal(); openLayer('#terminal', '#titleScreen'); });
   $('#sideClose')?.addEventListener('click', () => closeLayer('#sideLayer'));

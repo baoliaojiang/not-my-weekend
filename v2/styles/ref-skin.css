@@ -993,8 +993,12 @@ body.v2 #terminal .sys-pins .pin{
   min-height:32px !important; padding:5px 13px !important; border-radius:99px !important;
   background:var(--ui-l1) !important; border:1px solid var(--ui-line-strong) !important; box-shadow:none !important;
 }
-body.v2 #terminal .sys-pins .pin svg{ width:15px; height:15px; color:var(--ui-accent); }
-body.v2 #terminal .sys-pins .pin .pin-label{ font-size:12.5px !important; color:var(--ui-t1) !important; font-weight:600; }
+/* 图标容器与 SVG、文字同一视觉尺度：容器不再是 2.2rem 大留白把 15px 图标缩成小点 */
+body.v2 #terminal .sys-pins .pin [data-icon]{
+  width:16px !important; height:16px !important; display:grid !important; place-items:center !important;
+}
+body.v2 #terminal .sys-pins .pin svg{ width:16px !important; height:16px !important; color:var(--ui-accent); }
+body.v2 #terminal .sys-pins .pin .pin-label{ font-size:12.5px !important; color:var(--ui-t1) !important; font-weight:600; line-height:1; }
 
 /* —— 设置页：左导航图标+中文标签，右侧独立滚动，滑块与分段统一青蓝 —— */
 body.v2 #subBody .set-wrap{ display:flex; flex:1; height:100%; min-height:0; gap:14px !important; padding:0 !important; color:var(--ui-t1) !important; }
@@ -1189,6 +1193,11 @@ body.v2 #titleScreen #titleMenuBtn{
   background:rgba(22,30,35,.68) !important; color:#f4f3ee !important; border:1px solid rgba(255,255,255,.2) !important;
 }
 body.v2 #titleScreen #titleMenuBtn .rail-t{ font-size:12.5px !important; }
+/* 胶囊按钮内不再叠 .rail-ico 的深色方块底（禁框套框，一层底收口） */
+body.v2 #titleScreen #titleMenuBtn .rail-ico{
+  width:auto !important;height:auto !important;background:none !important;
+  border-radius:0 !important;font-size:15px !important;color:inherit !important;
+}
 body.v2 #titleScreen .title-footer{ font-size:10.5px !important; color:rgba(244,243,238,.78) !important; text-shadow:0 1px 3px rgba(0,0,0,.65); }
 
 /* —— 主界面整备 HUD：纸面小卡统一尺寸与字号，数值评级分离成徽章，右下主次分明 —— */
@@ -1519,9 +1528,9 @@ body.v2 #terminal .sys-pins .pin{
   border:1px solid var(--ui-line) !important; box-shadow:none !important; color:var(--ui-t1) !important;
   display:inline-flex !important; align-items:center !important;
 }
-body.v2 #terminal .sys-pins .pin span,
-body.v2 #terminal .sys-pins .pin .pin-label{ font-size:12px !important; color:var(--ui-t1) !important; writing-mode:horizontal-tb !important; white-space:nowrap; }
-body.v2 #terminal .sys-pins .pin svg{ width:15px !important; height:15px !important; }
+body.v2 #terminal .sys-pins .pin .pin-label{ font-size:12.5px !important; color:var(--ui-t1) !important; writing-mode:horizontal-tb !important; white-space:nowrap; line-height:1; }
+body.v2 #terminal .sys-pins .pin [data-icon]{ width:16px !important; height:16px !important; display:grid !important; place-items:center !important; }
+body.v2 #terminal .sys-pins .pin svg{ width:16px !important; height:16px !important; }
 body.v2 #terminal .sys-close{
   top:12px !important; right:16px !important; width:32px !important; height:32px !important;
   background:var(--ui-l1) !important; color:var(--ui-t1) !important; border:1px solid var(--ui-line) !important;
