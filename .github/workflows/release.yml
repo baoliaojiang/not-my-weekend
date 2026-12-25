@@ -1,0 +1,41 @@
+name: publish-release
+
+# 推 v* 标签时创建 GitHub Release，并附上 release-assets 分支中的内测包。
+# 资产不进主分支历史；密码与签名密钥仅存本机，不进仓库。
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: 取出发布资产
+        uses: actions/checkout@v4
+        with:
+          ref: release-assets
+          path: assets
+
+      - name: 创建 Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          NOTES="docs/Release-v0.7.3.0-更新日志.md"
+          [ -f "$NOTES" ] || NOTES=""
+          FILES=$(find assets -maxdepth 1 -type f -printf '%p ' || true)
+          if [ -n "$FILES" ]; then
+            gh release create "$TAG" --title "《不属于我的周末》$TAG 测试版" \
+              ${NOTES:+--notes-file "$NOTES"} --verify-tag $FILES
+          else
+            gh release create "$TAG" --title "《不属于我的周末》$TAG 测试版" \
+              ${NOTES:+--notes-file "$NOTES"} --verify-tag --generate-notes
+          fi
