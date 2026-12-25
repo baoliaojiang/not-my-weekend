@@ -6,12 +6,31 @@ on:
   push:
     tags:
       - 'v*'
+    branches:
+      - 'main'
 
 permissions:
   contents: write
 
 jobs:
+  fix-asset-name:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: release-assets
+          path: assets
+      - name: 修正已发布 Release 的 Windows 包文件名
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cat assets/*.zip.part* > NotMyWeekend-v0.7.3.0-win.zip
+          gh release upload v0.7.3.0 NotMyWeekend-v0.7.3.0-win.zip --clobber
+          gh release delete-asset v0.7.3.0 "-v0.7.3.0-win.zip" --yes || true
+
   release:
+    if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -31,7 +50,7 @@ jobs:
         run: |
           # Windows 包超过 Git 单文件 100MB 限制，按分卷提交，在 CI 里合并
           if compgen -G "assets/*.zip.part*" > /dev/null; then
-            cat assets/*.zip.part* > "assets/不属于我的周末-$TAG-win.zip"
+            cat assets/*.zip.part* > "assets/NotMyWeekend-$TAG-win.zip"
             rm -f assets/*.zip.part*
           fi
           NOTES="docs/Release-v0.7.3.0-公开更新日志.md"
