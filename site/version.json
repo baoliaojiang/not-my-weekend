@@ -8,7 +8,7 @@
   "notes": [
     "更新检查改为多个 Git 镜像按顺序逐个尝试，哪个成功用哪个",
     "兼容旧版 V1 客户端的版本检测，提示前往 GitHub Releases 下载新内测包",
-    "当前处于测试阶段，内测码 mint2027，官网：https://baoliaojiang.github.io/not-my-weekend/"
+    "当前处于测试阶段，内测安装包定向发放，进入游戏前需输入作者提供的内测码，官网：https://baoliaojiang.github.io/not-my-weekend/"
   ],
   "releasedAt": "2026-12-25T16:05:27.479Z"
 }
