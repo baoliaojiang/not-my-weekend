@@ -23,7 +23,7 @@
 
 - **项目官网**：https://baoliaojiang.github.io/not-my-weekend/ —— 公告、玩法介绍、常见问题、协议与适龄说明；下载按钮目前为「敬请期待」。
 - **更新检查**：Android 与 Windows 包均接入官网静态更新检查，启动时只比对版本号，不上传设备信息或存档，检查失败按离线处理。
-- **反馈渠道**：[GitHub Issues](https://github.com/baoliaojiang/not-my-weekend/issues) 或官网常见问题中的问卷链接。本版游戏内没有反馈入口，也没有运行日志导出（设置里只有「导出存档」备份），提交问题时请附截图、操作步骤与设备型号。
+- **反馈渠道**：[GitHub Issues](https://github.com/baoliaojiang/not-my-weekend/issues) 。本版游戏内没有反馈入口，也没有运行日志导出（设置里只有「导出存档」备份），提交问题时请附截图、操作步骤与设备型号。
 
 ## 文件与校验
 

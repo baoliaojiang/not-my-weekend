@@ -29,17 +29,15 @@
 
 - **项目官网**：https://baoliaojiang.github.io/not-my-weekend/ —— 公告、玩法介绍、常见问题、协议与适龄说明；下载按钮目前为「敬请期待」。
 - **更新检查**：Android、Windows 与 Linux beta 均接入多镜像静态更新检查，只比对版本号，不上传设备信息或存档。
-- **反馈渠道**：[GitHub Issues](https://github.com/baoliaojiang/not-my-weekend/issues) 或官网常见问题中的问卷链接。游戏内「设置 → 数据与日志 → 导出运行日志」可生成脱敏日志，导出后按提示找到文件再提交。
+- **反馈渠道**：[GitHub Issues](https://github.com/baoliaojiang/not-my-weekend/issues) 。游戏内「设置 → 数据与日志 → 导出运行日志」可生成脱敏日志，导出后按提示找到文件再提交。
 
 ## 文件与校验
 
-> 下表 SHA-256 与大小在主人确认并正式重打后填入真值。
-
 | 文件 | 大小 | SHA-256 |
 |---|---|---|
-| `NotMyWeekend-0.7.3.2-test.apk` | 待重打后填 | 待重打后填 |
-| `不属于我的周末-v0.7.3.2-win.zip` | 待重打后填 | 待重打后填 |
-| `NotMyWeekend-0.7.3.2-linux-x64-beta.tar.gz` | 待按 0.7.3.2 重打后填 | 待按 0.7.3.2 重打后填 |
+| `NotMyWeekend-0.7.3.2-test.apk` | 42,709,925 B（约 40.7 MB） | `08d011579711874188a7ceb1f259e802297a7ed00242f068477daa0558c4eb49` |
+| `不属于我的周末-v0.7.3.2-win.zip` | 147,408,674 B（约 140.6 MB） | `a4a59dd3ed026c6902fbc7ca57077a1216cab40748535a581f1c56a341565c80` |
+| `NotMyWeekend-0.7.3.2-linux-x64-beta.tar.gz` | 139,134,806 B（约 132.7 MB） | `3a6e015a0b9cef7a6bc2bfb0f6262c8a9bd7c22892b14f97ab6e2024d34b3c95` |
 
 ---
 

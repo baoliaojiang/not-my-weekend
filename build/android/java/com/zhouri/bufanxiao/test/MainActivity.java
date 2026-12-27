@@ -1336,9 +1336,9 @@ public class MainActivity extends Activity {
         }
 
         /**
-         * 用系统自带浏览器打开外部链接（问卷反馈页）。
+         * 用系统自带浏览器打开外部链接（GitHub Issues 反馈页）。
          * 游戏内 WebView 里上传附件在部分安卓机型上会被拦，
-         * 所以问卷一律交给系统浏览器——用户也能顺手截图、转发。
+         * 所以外部链接一律交给系统浏览器——用户也能顺手截图、转发。
          */
         @android.webkit.JavascriptInterface
         public void openUrl(final String url) {

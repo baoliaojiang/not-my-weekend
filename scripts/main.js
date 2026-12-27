@@ -1107,8 +1107,8 @@ if (aiFab) aiFab.addEventListener('click', () => {
   ui.openAssistant();
 });
 
-/* 反馈问题：打开面板说明 + 跳转问卷（腾讯问卷） */
-const FEEDBACK_URL = 'https://wj.qq.com/s2/28441084/m5z9';
+/* 反馈问题：统一走 GitHub Issues（旧问卷已废弃） */
+const FEEDBACK_URL = 'https://github.com/baoliaojiang/not-my-weekend/issues/new';
 const feedbackFab = document.querySelector('#feedbackFab');
 if (feedbackFab) feedbackFab.addEventListener('click', () => {
   audio.unlock();
@@ -1117,64 +1117,15 @@ if (feedbackFab) feedbackFab.addEventListener('click', () => {
     title: '反馈问题',
     narrow: true,
     body: `
-      <p>《不属于我的周末》还在打磨中，遇到的任何问题都欢迎提给我。下面这份问卷分四类，
-      挑最接近的一项填就行——<b>填错类别也没关系</b>，我照内容看。</p>
-
-      <div class="fb-types">
-        <div class="fb-type"><b>反馈 BUG</b><span>功能不正常、卡住、显示错乱、报错等</span></div>
-        <div class="fb-type"><b>提建议</b><span>玩法、剧情、界面、体验上的改进想法</span></div>
-        <div class="fb-type"><b>支线内容投稿</b><span>你想写的故事、想扩写的支线、想补充的设定</span></div>
-        <div class="fb-type"><b>其他</b><span>上面都不太合适，或者只是想聊聊</span></div>
-      </div>
-
-      <p class="fb-need"><b>必填</b>：QQ 号（用回复你的，只有这一项是联系方式）</p>
-      <p class="fb-need"><b>选填</b>：附件、邮箱、平台与版本号、你玩到哪儿了</p>
-
-      <details class="fb-help">
-        <summary>问卷里每一项是干什么的？</summary>
-        <div class="fb-help-body">
-          <ul>
-            <li><b>反馈类型</b>——决定我优先看哪一堆反馈，也是后面几道追问要不要填的开关。</li>
-            <li><b>QQ 号</b>——唯一的必填项。我用它回复你；实在不想留真号，填个你记得住的小号也行，我不追问。</li>
-            <li><b>一句话概括</b>——一句话说清是什么事，60 字以内。看反馈列表时先扫的就是这一栏。</li>
-            <li><b>详细描述</b>——最重要的。写清你当时在做什么、点哪里、看到什么、原本期望什么，我照着这个去复现。</li>
-            <li><b>BUG 追问（能不能复现 / 影响多大）</b>——只填 BUG 时才需要。偶尔才出现的问题，写清楚大概多久出现一次，比写「偶现」有用得多。</li>
-            <li><b>建议追问（想改什么 / 有多想要）</b>——写你脑子里的原话就行，不用讲究措辞；「有多想要」只是帮我排优先级。</li>
-            <li><b>投稿追问（想写什么故事 / 多长）</b>——哪怕只有几句话我也能帮你展开。说清背景、人物、走向、想让人想想什么就行。</li>
-            <li><b>平台 / 版本号</b>——填了我好确认是不是最新版的问题，尤其是界面显示类的。</li>
-            <li><b>你玩到哪儿了</b>——卡关了就写卡在哪一步，我可以直接给你提示，不用另开一封邮件。</li>
-            <li><b>附件</b>——BUG 反馈强烈建议附一张截图，能省掉好几轮来回描述。</li>
-            <li><b>联系方式 / 还有什么想说的</b>——除了 QQ 号之外的联系方式，以及任何吐槽、夸夸、你觉得哪里别扭。</li>
-          </ul>
-        </div>
-      </details>
-
-      <p class="fb-tip">填完直接提交，答案会直接进到我的反馈表里。<b>小号可能会被陌生人搜到</b>，介意的话在最后一项里说明一下。</p>
-
-      <p style="margin-top:16px"><button class="btn btn-primary" id="feedbackGo" type="button">去填写问卷 →</button></p>
-      <p class="fb-tip-mini" id="feedbackHint"></p>
+      <p>《不属于我的周末》还在打磨中，遇到的任何问题都欢迎通过 GitHub Issues 反馈。</p>
+      <p>建议附上界面截图、操作步骤与设备型号；请勿在公开 Issue 中贴出个人 API Key 或其他敏感信息。游戏内「设置 → 数据与日志 → 导出运行日志」可生成脱敏日志，按提示找到文件后再提交。</p>
+      <p style="margin-top:16px"><button class="btn btn-primary" id="feedbackGo" type="button">前往 GitHub Issues →</button></p>
     `
   });
-
-  /* 问卷一律交给系统浏览器：
-     1) 游戏内 WebView 里上传附件在部分安卓机型上会被系统拦掉，
-        换成自带浏览器就能正常选文件、拍照上传；
-     2) 用户还能顺手截图、转发、收藏；
-     3) 桌面端没有这个桥，退化成普通新标签页打开。 */
   const goBtn = document.querySelector('#feedbackGo');
-  const hint = document.querySelector('#feedbackHint');
-  if (hint) {
-    hint.textContent = window.ZBApp && typeof window.ZBApp.openUrl === 'function'
-      ? '会用系统自带浏览器打开（方便上传截图）。'
-      : '将在新标签页打开。';
-  }
   if (goBtn) goBtn.addEventListener('click', () => {
     audio.unlock();
     audio.sfx('click');
-    const bridge = window.ZBApp;
-    if (bridge && typeof bridge.openUrl === 'function') {
-      try { bridge.openUrl(FEEDBACK_URL); return; } catch (e) { /* 退回网页方式 */ }
-    }
     window.open(FEEDBACK_URL, '_blank', 'noopener');
   });
 });

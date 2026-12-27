@@ -68,7 +68,10 @@ const manifest = {
   releasedAt: new Date().toISOString()
 };
 
+/* 玩家向发布说明优先用「更新说明简版」（进启动更新弹窗、旧版静态 release-notes.md）；
+   GitHub 详版 Release-v<ver>-公开更新日志.md 只放 GitHub Release，不混进游戏端。 */
 const notesPath = [
+  path.join(ROOT, 'docs', `Release-v${content}-更新说明简版.md`),
   path.join(ROOT, 'docs', `Release-v${content}-公开更新日志.md`),
   path.join(ROOT, 'docs', `Release-${content}-公开更新日志.md`)
 ].find(p => fs.existsSync(p));

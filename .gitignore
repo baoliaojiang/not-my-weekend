@@ -87,3 +87,17 @@ dist/*
 !dist/www-*.zip
 !dist/release-notes.md
 !dist/versions.json
+
+# 内部工作文档与交接手册（仅本机给 AI/作者看，不上传公开仓库）
+.workbuddy/
+docs/项目接手手册.md
+docs/项目接手手册.html
+docs/*待确认稿.md
+docs/UI与合规优化行动方案.md
+docs/官网合规检查报告.md
+docs/V2界面触发端口文档.md
+docs/ui-redesign-preview.html
+docs/Release-*-内部留档.md
+docs/site-preview/
+build/render-manual.mjs
+assets/icons/hyperos/

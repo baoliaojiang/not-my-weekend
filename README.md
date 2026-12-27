@@ -28,21 +28,20 @@
 
 ## 下载与运行
 
-当前公开下载暂未开放，官网按钮为「敬请期待」。内测安装包通过定向渠道提供，不在此仓库或 Releases 分发。**本作没有网页端，只有项目官网**（https://baoliaojiang.github.io/not-my-weekend/）用于公告、玩法介绍与协议查阅；下面的「开发预览」仅指本地构建流程，不是对外网页版。
+当前处于定向内测阶段，公开下载暂未开放，官网按钮为「敬请期待」。**内测安装包通过本仓库 GitHub Releases 分发**（进入游戏前需输入作者发放的内测码，不区分大小写），官网只发布公告与资料、不直接挂安装包。**本作没有网页端，只有项目官网**（https://baoliaojiang.github.io/not-my-weekend/）；下面的「开发预览」仅指本地构建流程，不是对外网页版。
 
-- Windows：Electron 便携版（解压运行 `不属于我的周末.exe`）
-- Android：系统 WebView 壳（横屏，minSdk 21 / targetSdk 34）
-- Linux x64（beta）：Electron 便携 tar.gz，解压后运行 `start-linux-beta.sh`；仅作兼容性测试，未做系统安装与代码签名，macOS 暂无测试包
+- Windows：Electron 便携版（解压运行 `不属于我的周末.exe`，`不属于我的周末-v0.7.3.2-win.zip`）
+- Android：系统 WebView 壳（横屏，minSdk 21 / targetSdk 34，`NotMyWeekend-0.7.3.2-test.apk`）
+- Linux x64（beta）：Electron 便携 tar.gz（`NotMyWeekend-0.7.3.2-linux-x64-beta.tar.gz`），解压后运行 `start-linux-beta.sh`；仅作兼容性测试，未做系统安装与代码签名，macOS 暂无测试包
 - 开发预览：先跑 `node build/make-www.mjs` 生成 `build/www`，再启动本地静态服务
 
 ## 文档
 
 | 文档 | 内容 |
 |---|---|
-| [项目接手手册](docs/项目接手手册.md) / [深色阅读版](docs/项目接手手册.html) | 唯一技术真源：启动链、界面调用契约、打包顺序铁律、过时信息清单 |
-| [用户协议](docs/用户协议.md) / [隐私政策](docs/隐私政策.md) | 游戏与官网共用的协议全文 |
+| [用户协议](docs/用户协议.md) / [隐私政策](docs/隐私政策.md) / [小范围测试保密协议](docs/测试保密协议.md) | 游戏与官网共用的协议全文 |
 | [许可协议](docs/许可协议.md) / [适龄提示](docs/适龄提示.md) | 分层许可 + MITNC-1.1 附加条款、16+ 适龄说明 |
-| [官网合规检查报告](docs/官网合规检查报告.md) | 四维度合规审查与改进路线 |
+| [0.7.3.2 公开更新日志](docs/Release-v0.7.3.2-公开更新日志.md) | 测试版更新说明与文件校验 |
 
 ## 技术栈
 
@@ -51,7 +50,7 @@
 - **渲染**：原生 HTML / CSS / ES Modules
 - **音乐**：场景配乐 23 段为 Kevin MacLeod 授权曲（CC BY 4.0，见「音乐来源与授权」）；`home.mp3` 与 UI 音效由 `tools/make_music_sf2.py` 等脚本合成，标题曲由 AI 音乐模型生成
 - **图像**：`tools/sprite_cut.py`（泛洪去白底）、`tools/bg_tone.py`（场景昼夜调色）
-- **Windows**：Electron 便携包；**Android**：纯 Java WebView 壳（aapt2 + d8 + apksigner）
+- **Windows / Linux x64（beta）**：Electron 便携包；**Android**：纯 Java WebView 壳（aapt2 + d8 + apksigner）
 - **资源加密**：APK 与 EXE 不直接放明文网页资源，统一打成 `www.pkg`（SHA-256 计数器流加密的 tar 容器），首次启动时由客户端流式解密解包；只用于防止随手扒包，不防专业逆向
 - **更新源**：APK 与 EXE 共用 `v2/scripts/services.js` 的 `CONFIG_UPDATE`，启动时请求项目官网静态 `update/version.json` 比对版本，不上传设备信息或存档，失败按离线处理；更新页指向 GitHub Releases
 
@@ -63,8 +62,9 @@
 node build/make-www.mjs     # 网页产物 → build/www（必做，build-apk.sh 不自动跑）
 bash build/build-apk.sh     # Android APK → build/out/
 bash build/pack-exe.sh      # Windows 便携版 + zip → build/out/
+VER=0.7.3.2 bash build/build-linux-beta.sh   # Linux x64 beta 便携 tar.gz → build/out/
+node tools/make-dist.mjs    # 版本清单与热更包镜像（dist/、site/ 三处，供旧版检测更新）
 node build/gen-agreements.mjs   # 从协议真源同步官网与 docs/*.md
-node build/render-manual.mjs    # 从手册 MD 生成深色 HTML 阅读版
 ```
 
 ## 反馈问题
@@ -72,7 +72,6 @@ node build/render-manual.mjs    # 从手册 MD 生成深色 HTML 阅读版
 当前游戏内**没有**独立的「反馈问题」提交入口，但**支持导出运行日志**：在「设置 → 数据与日志 → 导出运行日志」可保存本机最近 200 条告警/报错、环境/视口摘要、本机 `zbnx.*` 存储键名清单与脱敏后的设置摘要（仅内存环形缓冲、不自动上传；API Key、搜索 Key、接口地址查询凭据与自定义提示词正文自动打码，不记录对话正文、请求体与存档内容）。导出文件默认保存到设备/浏览器的「下载」文件夹（Windows 便携版会先弹出保存对话框，默认同为「下载」文件夹、可另选路径），导出后会明确提示文件保存位置。导出日志后可通过下列官方渠道提交。反馈请用以下渠道：
 
 1. **提 Issue**：[新建 Issue](https://github.com/baoliaojiang/not-my-weekend/issues/new) —— 适合能描述清楚的问题。建议附界面截图、操作步骤与设备型号。
-2. **填问卷**：用系统浏览器打开 [问卷](https://wj.qq.com/s2/28441084/m5z9) —— 适合不方便用 GitHub 的情况，可以带截图。
 
 ## 声明
 
@@ -80,22 +79,22 @@ node build/render-manual.mjs    # 从手册 MD 生成深色 HTML 阅读版
 - 故事中的学校、人物、组织、地名与事件均为虚构，如有雷同纯属巧合，请勿与现实对号入座。
 - 涉及就学安排、家校沟通与程序性表达的情节仅为叙事与思辨之用，**不构成任何法律意见**。
 - 全部角色立绘与场景背景由 **AI 生成**；**标题曲由 AI 音乐模型生成**，**场景配乐 24 段中的 23 段为 Kevin MacLeod 作品、以 CC BY 4.0 授权使用**（逐首署名见下方「音乐来源与授权」），另 1 段 `home.mp3` 与 UI 音效由本项目程序合成。
-- 手机界面里的**图标**来自小米**澎湃 OS 4 默认图标集**，**字体**为 MiSans 与钉钉进步体（详见下一节）。它们是本作唯一使用的第三方图形资源，版权归各自权利人，本项目仅在虚构手机界面中作示意性使用。
+- 界面图标为**本项目自绘白线 SVG**（`v2/scripts/icons.js`，沿用本项目旧 `hudicons.js` / `statsui.js` 图标表），**不使用任何第三方图标集**；**字体**为 MiSans 与钉钉进步体（详见下一节），是本项目唯一使用的第三方图形资源，版权归各自权利人。
 - 本作含闪烁与快速切换的画面（如闪回、故障效果），如感不适可在「设置 · 界面动画」中关闭动效。
 
-## 手机图标与字体
+## 图标与字体
 
-游戏里的手机（MintOS 4）是虚构系统，但界面外观照着真实系统来做，所以用了两套现成的图形资源，这里说明来源与用途：
+V2 界面图标全部由本项目自绘（白线 SVG 表 `v2/scripts/icons.js`），字体使用两款第三方字体；下表说明来源与用途：
 
 | 资源 | 来源 | 用途 | 权利 |
 |---|---|---|---|
-| 桌面与应用图标（约 21 枚：薄聊、校园通、浏览器、相机、时钟、天气、相册、音乐、应用商店、游戏中心、文件管理、设置、更新、关于等） | **小米澎湃 OS 4（HyperOS 4）默认图标集**，由作者从自己的设备上取用 | 仅作为虚构手机 MintOS 4 的桌面图标 | 版权归小米科技有限责任公司，本项目不主张任何权利 |
-| MiSans | 小米开源字体（OFL） | 全局正文字体 | 依 OFL 授权使用 |
-| 钉钉进步体（DingTalk JinBuTi） | 钉钉（中国）信息技术有限公司，官方声明永久免费商用 | 仅用于标题级文字：手机栏目名、版本号、章节名、歌名、跳过摘要卡 | 依钉钉官方的免费商用声明使用，字体文件版权归钉钉 |
+| 界面图标（菜单、导航、设置、邮件、日历等） | **本项目自绘 SVG**（`v2/scripts/icons.js`，沿用本项目旧 `hudicons.js` / `statsui.js`） | 全站控件与导航图标 | 随本项目分层许可 |
+| MiSans | 小米开源字体（OFL） | 全局正文、按钮与数值字体 | 依 OFL 授权使用 |
+| 钉钉进步体（DingTalk JinBuTi） | 钉钉（中国）信息技术有限公司，官方声明永久免费商用 | 仅用于标题级展示文字 | 依钉钉官方的免费商用声明使用，字体文件版权归钉钉 |
 
 几点说明：
 
-- 以上资源仅出现在「手机」这个虚构界面里，是**为了让玩家一眼认出这是一台真实的手机**，不代表与小米或钉钉有任何关联、合作或背书。
+- MiSans 与钉钉进步体不代表与小米或钉钉有任何关联、合作或背书。
 - 如果权利人认为使用方式不妥，通过 [B 站私信](https://space.bilibili.com/525298385) 告知，会立刻替换掉。
 - 本项目不提供、也不再分发这些图标与字体的原始资源包。
 
@@ -107,7 +106,7 @@ node build/render-manual.mjs    # 从手册 MD 生成深色 HTML 阅读版
 |---|---|
 | **引擎代码**（`scripts/core`、`scripts/ui`、`build/`、`tools/`） | 当前测试阶段可学习、修改、非商业复用与再分发；需保留署名与原仓库链接，当前阶段不得商用；未来商业许可另行公布 |
 | **故事与素材**（`scripts/data/` 的剧情文本、`assets/` 的立绘 / 背景 / 音频、作品名称与标识） | 保留所有权利。未经许可不得复制、转载、改编、二次创作或商用；第三方 CC BY 4.0 配乐另按署名条款使用 |
-| **第三方图形**（`assets/icons/` 的澎湃 OS 4 图标、`assets/fonts/` 的 MiSans 与钉钉进步体） | 不属于本项目，版权归小米 / 钉钉；按各自授权条款使用，不随本项目的分层许可转授 |
+| **第三方字体**（`assets/fonts/` 的 MiSans 与钉钉进步体） | 不属于本项目，版权归小米 / 钉钉；按各自授权条款使用，不随本项目的分层许可转授 |
 | **AI 抓取与训练**（`LICENSE` 第六节） | 叠加 MITNC-1.1（MIT + No Capture，`LicenseRef-MITNC-1.1`，source-available，非 OSI 开源）的排除与文本数据挖掘权保留：禁止「用公开作品训练模型却限制公众研究 / VIP 门控前沿能力」的排除方抓取、训练、评测或再分发受覆盖成果；独立用户使用自选 AI 编程工具不受限制 |
 
 一句话：**引擎可以拿去学，故事和画面不能拿走；公开作品不许被攫取训练。**
