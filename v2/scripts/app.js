@@ -1691,28 +1691,35 @@ function setSettingBool(key, val) {
   else if (key === 'aiOn') { const s = getSettings(); setSetting('ai', { ...(s.ai||{}), on: val }); }
   else setSetting(key, val);
 }
+const EXPORT_TOAST_MS = 5200;
 function fallbackHtmlDownload(json, fname, label='文件') {
   const blob = new Blob([json], {type:'application/json'});
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a'); a.href = url; a.download = fname;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  v2Toast(label + '已导出');
+  v2Toast(label + '已保存到「下载」文件夹：' + fname, EXPORT_TOAST_MS);
 }
-function v2Toast(t) {
-  const h = $('#vnHint') || $('#gameHint');
-  if (h) { h.textContent = t; h.hidden = false; clearTimeout(h._t); h._t = setTimeout(()=>{ h.hidden = true; }, 2400); }
+function v2Toast(t, ms=2400) {
+  const h = $('#uiToast') || $('#vnHint') || $('#gameHint');
+  if (h) { h.textContent = t; h.hidden = false; clearTimeout(h._t); h._t = setTimeout(()=>{ h.hidden = true; }, ms); }
 }
-/* 三端统一的文本导出：Android 原生桥 → Electron 保存对话框 → 浏览器 Blob 下载 */
+/* 三端统一的文本导出：Android 写「下载」目录 → Electron 保存对话框默认「下载」→ 浏览器 Blob 下载；
+   三端导出后都明确提示文件保存位置。 */
 function saveTextFile(fname, text, label='文件') {
   const bridge = window.ZBApp || window.zbApp;
   if (bridge && typeof bridge.saveText === 'function') {
     const path = bridge.saveText(fname, text);
-    if (path) { v2Toast(label + '已导出到：' + path); return; }
+    if (path) {
+      const where = path.startsWith('下载/') ? '已保存到「下载」文件夹：' + path.slice(3) : '已保存到：' + path;
+      v2Toast(label + where, EXPORT_TOAST_MS);
+      return;
+    }
   }
   if (window.zbUpdate && typeof window.zbUpdate.saveText === 'function') {
     window.zbUpdate.saveText(fname, text).then(r => {
-      if (r && r.ok) v2Toast(label + '已导出：' + (r.path || fname));
+      if (r && r.canceled) { v2Toast('已取消保存', 2400); return; }
+      if (r && r.ok) v2Toast(label + '已保存到：' + (r.path || fname), EXPORT_TOAST_MS);
       else fallbackHtmlDownload(text, fname, label);
     }).catch(() => fallbackHtmlDownload(text, fname, label));
     return;

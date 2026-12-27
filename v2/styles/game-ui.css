@@ -469,3 +469,8 @@ body.v2-game button, body.v2-game input, body.v2-game select{font-family:var(--g
   #subLayer .ui-mo-foot .ui-btn{padding:6px 16px;font-size:12px;}
   #subLayer .ui-cal-cell{height:24px;font-size:12px;}
 }
+
+/* ============ 全局导出位置提示（全页面可见，纯色实底，不用玻璃） ============ */
+.ui-toast{position:fixed;top:calc(var(--pad-top,0px) + 10px);left:50%;transform:translateX(-50%);z-index:9999;max-width:min(92vw,700px);padding:9px 18px;border-radius:10px;background:var(--gui-term-bg);border:1px solid var(--gui-term-line);color:var(--gui-term-text);font-family:var(--gui-sans);font-size:13px;line-height:1.5;box-shadow:0 6px 22px rgba(0,0,0,.28);text-align:center;word-break:break-all;pointer-events:none;}
+.ui-toast[hidden]{display:none;}
+@media (max-height:460px){.ui-toast{padding:6px 14px;font-size:11.5px;max-width:min(86vw,620px);}}

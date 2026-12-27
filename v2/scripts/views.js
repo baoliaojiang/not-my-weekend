@@ -514,12 +514,12 @@ export function renderSettings(){
       ${setRow('恢复默认设置','只重置设置，不动存档与已读',`<button class="ui-btn" data-setact="resetSettings" type="button">恢复默认</button>`)}
       ${setRow('清除已读记录','所有剧情重新标为未读',`<button class="ui-btn" data-setact="clearRead" type="button">清除已读</button>`)}
       ${setRow('一键清档','删全部存档/进度/已读，不可恢复；设置与 Key 保留',`<button class="ui-btn danger" data-setact="wipeSave" type="button">一键清档</button>`)}
-      <p class="ui-set-foot">清档前建议先导出存档备份。删除会经过二次确认；导出的文本会自动打码 API Key。</p>`,
+      <p class="ui-set-foot">导出文件默认保存到「下载」文件夹（EXE 下可在保存对话框另选路径），导出后会提示具体位置。清档前建议先导出存档备份；删除会经过二次确认，导出的文本会自动打码凭据。</p>`,
     save: () => `
       <h4 class="ui-set-gt">存档备份</h4>
       ${setRow('导出存档','下载一份 zbnx.* 本地数据备份（Key 自动脱敏）',`<button class="ui-btn" data-setact="exportSave" type="button">导出</button>`)}
       ${setRow('导入存档','从备份文件恢复，导入前二次确认',`<button class="ui-btn" data-setact="importSave" type="button">导入</button>`)}
-      <p class="ui-set-foot">主线与支线各用一套槽位；导入不会互相顶掉。备份里的 API Key 会被清空，导入后保留本机原 Key。</p>`,
+      <p class="ui-set-foot">默认保存到「下载」文件夹并提示具体位置（EXE 下可另选路径）。主线与支线各用一套槽位；导入不会互相顶掉。备份里的 API Key 会被清空，导入后保留本机原 Key。</p>`,
     update: () => `
       <h4 class="ui-set-gt">更新与公告</h4>
       ${setRow('检查更新',`当前版本 v${window.__ZB_VERSION__?.content || window.__ZB_VERSION__?.shell || '0.7.3.0'}`,`<button class="ui-btn primary" data-setact="checkUpdate" type="button">检查更新</button>`)}

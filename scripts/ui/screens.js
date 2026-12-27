@@ -2936,7 +2936,7 @@ export class UI {
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 4000);
-        this.toast('已导出：' + name, 2600);
+        this.toast('已保存到「下载」文件夹：' + name, 3600);
         return true;
       } catch (e) {
         this.toast('导出失败：这个环境不允许下载文件', 2800);

@@ -276,7 +276,7 @@ ipcMain.handle('zb:save-text', async (_e, payload) => {
     const { dialog } = require('electron');
     const name = payload && payload.name || 'export.json';
     const content = payload && payload.content || '';
-    const r = await dialog.showSaveDialog({ defaultPath: name, filters: [{ name: 'JSON', extensions: ['json'] }, { name: '文本', extensions: ['txt'] }] });
+    const r = await dialog.showSaveDialog({ defaultPath: path.join(app.getPath('downloads'), name), filters: [{ name: 'JSON', extensions: ['json'] }, { name: '文本', extensions: ['txt'] }] });
     if (r.canceled || !r.filePath) return { ok: false, canceled: true };
     fs.writeFileSync(r.filePath, content, 'utf8');
     return { ok: true, path: r.filePath };
