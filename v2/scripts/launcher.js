@@ -307,7 +307,7 @@ function openLauncherSettings() {
       <div class="sub-row"><div><b>关闭游戏</b><p>退出当前应用，回到桌面。</p></div>
         <button class="sub-pill" type="button" data-lact="quit" ${hasBridge ? '' : 'disabled'}>关闭</button></div>
     </div>
-    ${hasBridge ? '' : '<p class="sub-doc">当前为网页版，以上功能仅 APK 内可用。</p>'}
+    ${hasBridge ? '' : '<p class="sub-doc">当前环境无原生外壳桥，以上功能仅完整安装包内可用。</p>'}
     <div id="lsActMsg" class="sub-doc" aria-live="polite"></div>` });
   $$('#lsBody [data-lact]').forEach(btn => {
     btn.addEventListener('click', () => openLauncherConfirm(btn.dataset.lact));

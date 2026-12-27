@@ -28,10 +28,11 @@
 
 ## 下载与运行
 
-当前公开下载暂未开放，官网按钮为「敬请期待」。内测安装包通过定向渠道提供，不在此仓库或 Releases 分发。
+当前公开下载暂未开放，官网按钮为「敬请期待」。内测安装包通过定向渠道提供，不在此仓库或 Releases 分发。**本作没有网页端，只有项目官网**（https://baoliaojiang.github.io/not-my-weekend/）用于公告、玩法介绍与协议查阅；下面的「开发预览」仅指本地构建流程，不是对外网页版。
 
 - Windows：Electron 便携版（解压运行 `不属于我的周末.exe`）
 - Android：系统 WebView 壳（横屏，minSdk 21 / targetSdk 34）
+- Linux x64（beta）：Electron 便携 tar.gz，解压后运行 `start-linux-beta.sh`；仅作兼容性测试，未做系统安装与代码签名，macOS 暂无测试包
 - 开发预览：先跑 `node build/make-www.mjs` 生成 `build/www`，再启动本地静态服务
 
 ## 文档

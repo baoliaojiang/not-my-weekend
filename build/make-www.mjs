@@ -71,11 +71,19 @@ copy('styles', 'styles');
   fs.mkdirSync(path.dirname(dst), { recursive: true });
   fs.writeFileSync(dst, src.replace(/\.\.\/\.\.\/assets\//g, '../assets/'));
 }
-// v2 的 ref-skin.css（参考图皮肤、手机/问薄荷/战斗外的所有界面样式）也必须一起复制。
-// 之前漏掉 → 打包版 game.html 里 <link ref-skin.css> 404，界面裸奔无样式。
+// v2 的 ref-skin.css（旧参考图皮肤，保留供历史页面兼容）也一起复制。
 {
   const src = fs.readFileSync(path.join(ROOT, 'v2/styles/ref-skin.css'), 'utf8');
   const dst = path.join(OUT, 'styles/ref-skin.css');
+  fs.mkdirSync(path.dirname(dst), { recursive: true });
+  fs.writeFileSync(dst, src.replace(/\.\.\/\.\.\/assets\//g, '../assets/'));
+}
+// 【唯一干净样式真源】v2/styles/game-ui.css 必须一起复制！
+// 2026-12-27 起 v2/index.html 已停加载 ref-skin.css，改挂 game-ui.css；
+// 之前漏掉这一行 → 打包版 game.html 里 styles/game-ui.css 404，整套 V2 界面裸奔。
+{
+  const src = fs.readFileSync(path.join(ROOT, 'v2/styles/game-ui.css'), 'utf8');
+  const dst = path.join(OUT, 'styles/game-ui.css');
   fs.mkdirSync(path.dirname(dst), { recursive: true });
   fs.writeFileSync(dst, src.replace(/\.\.\/\.\.\/assets\//g, '../assets/'));
 }

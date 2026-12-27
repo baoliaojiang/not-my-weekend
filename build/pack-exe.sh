@@ -10,7 +10,7 @@
 # 用户那份一律不碰存档。
 set -euo pipefail
 
-ROOT="E:/workbuddy/Baoliaojiang/ui-liquid-glass-worktree"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && (pwd -W 2>/dev/null || pwd))"
 OUT="$ROOT/build/out"
 NAME="不属于我的周末"
 VER="$(grep -oE "version: *'[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?'" "$ROOT/scripts/config/game.js" | head -1 | grep -oE "[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?")"
@@ -62,8 +62,15 @@ else
   echo "    用户目录：$USER_APP"
   mkdir -p "$USER_APP/resources/app"
   cp "$ROOT/build/electron/main.js" "$USER_APP/resources/app/main.js"
+  cp "$ROOT/build/electron/preload.js" "$USER_APP/resources/app/preload.js"
   cp "$ROOT/build/electron/package.json" "$USER_APP/resources/app/package.json"
-  node "$ROOT/build/sync-dir.mjs" "$ROOT/build/www" "$USER_APP/resources/app/www"
+  # 发布版用加密 www.pkg（不是明文 www 目录）。build-exe.sh 已按最新 build/www 现打
+  # build/pkg/www.pkg，这里必须同步过去，否则用户那份一直跑旧资源。
+  cp "$ROOT/build/pkg/www.pkg" "$USER_APP/resources/app/www.pkg"
+  # 清掉旧版残留的明文 www，避免与 www.pkg 并存造成混淆
+  if [ -d "$USER_APP/resources/app/www" ]; then
+    rm -rf "$USER_APP/resources/app/www"
+  fi
   # exe 名字保持用户原来那个，只更新版本信息——桌面快捷方式不会失效
   UEXE="$(find "$USER_APP" -maxdepth 1 -name '*.exe' | head -1)"
   if [ -n "$UEXE" ]; then

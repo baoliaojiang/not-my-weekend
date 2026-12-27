@@ -3,6 +3,7 @@ build/out/
 build/www/
 build/apk-work/
 build/_font/
+build/electron-linux/
 
 # 素材生成过程中的中间图
 generated-images/

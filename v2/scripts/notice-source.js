@@ -56,7 +56,10 @@ export function allNotices() {
       const items = (s.items || []).map(it => `- ${it.text}`).join('\n');
       return s.title ? `## ${s.title}\n${items}` : items;
     }).filter(Boolean).join('\n\n');
-    const body = [logIntro(v.intro), secs].filter(Boolean).join('\n\n');
+    // plain 条目（2026-12-27 起新格式）逐字照录 intro/footer，不套旧版 logIntro 开场壳
+    const body = v.plain
+      ? [String(v.intro || '').trim(), secs, v.footer ? `重要提示\n${v.footer}` : ''].filter(Boolean).join('\n\n')
+      : [logIntro(v.intro), secs].filter(Boolean).join('\n\n');
     return { id: 'ver' + v.version, title: `${v.version} 版本更新公告`,
       date: verDate(v.date), kind: '更新日志', body, src: 'log' };
   });
@@ -77,7 +80,7 @@ export function allNotices() {
    之前「公告 = 全部」，前三条必然和「活动 = 版本调整+剧情」一模一样；
    现在活动 / 新闻 / 公告按 kind 各取各的，三条互不重复，也不新增任何编造内容。 */
 const EVENT_KINDS = ['剧情', '版本调整'];
-const NEWS_KINDS = ['更新日志'];
+const NEWS_KINDS = ['更新日志', '新闻'];
 
 export function feedOf(which) {
   const all = allNotices();
