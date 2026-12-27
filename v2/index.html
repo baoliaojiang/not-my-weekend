@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="../styles/tokens.css">
 <link rel="stylesheet" href="../styles/glass.css">
 <link rel="stylesheet" href="styles/app.css">
-<link rel="stylesheet" href="styles/ref-skin.css">
+<link rel="stylesheet" href="styles/game-ui.css">
 </head>
 <body class="v2 v2-game">
 <!-- ============ 启动序列（精简：作者信息 → 警告 → 游戏 logo → 点继续；之后进异环式加载页） ============ -->
@@ -19,53 +19,40 @@
 <!-- ============ 主界面 HUD（v1 六维骨架 + v2 深墨暖米皮囊） ============ -->
 <section id="game" class="game-scene" hidden>
   <img class="game-bg" data-glisse-backdrop src="../assets/backgrounds/bg_scene_male.webp" alt="">
-  <div class="game-scrim"></div>
-
-  <!-- 左上：章节胶囊（照 V1 = 整块可点开顶部菜单，三个圆点是章节进度装饰） -->
-  <button class="hud-island" id="btnSystem" type="button" aria-label="展开顶部菜单" aria-controls="terminal">
-    <span class="hud-chapter" id="hudChapter">第一章</span>
-    <span class="hud-day" id="hudDate">九月一日—三日</span>
-    <span class="hud-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-  </button>
-
-  <!-- 顶中：存档提示胶囊（闪现数秒后淡出，不常驻——主人明确要求） -->
-  <div class="hud-saved" id="hudSaved">这一段结束了 · 已自动存档</div>
-
-  <!-- 右上：今日行动胶囊（圆点 + 分数） -->
-  <div class="ap-bar"><span class="ap-label">今日行动</span><span class="ap-dots" id="apDots"></span><b id="hudAp">2 / 4</b></div>
-
-  <!-- 左下：六条主角数值 + 关键材料小字（照 V1：sub 由 statRailHTML 拼进 rail、整栏贴左下角） -->
-  <div class="stat-rail" id="statRail"></div>
-
-  <!-- 右上：阶段目标卡（照鸣潮参考图：右上只放阶段目标，关系入口改到左侧竖排角色档案） -->
-  <div class="stat-side">
-    <div class="goal-card" data-app="goal" role="button" tabindex="0" aria-label="查看任务目标">
-      <div class="goal-k">阶段目标</div>
-      <div class="goal-t" id="hudGoalTitle">弄清周末上课是怎么定下来的</div>
-      <div class="goal-bar"><i id="hudGoalBar"></i></div>
-      <div class="goal-note" id="hudGoalNote">完成当前阶段的调查以推进目标</div>
-    </div>
+  <div class="ui-hud-date">
+    <button class="ui-date-card" id="btnSystem" type="button" aria-label="打开菜单" title="菜单">
+      <span class="d-big" id="hudDateBig">09/01</span>
+      <span class="d-side"><b id="hudWeek">周一</b><span id="hudChapter">第一章</span></span>
+    </button>
+    <div class="ui-thumb-card"><img src="../assets/backgrounds/bg_classroom_dusk.webp" alt=""><span>校园</span></div>
   </div>
-
-  <!-- 左侧竖排小钮：照鸣潮参考图的「角色档案 / 个人背包」位置，薄聊并排；键位绑定不变 -->
-  <div class="hud-side-btns">
-    <button class="side-btn" data-app="chars" aria-label="角色档案" title="角色档案"><span class="sb-ico" data-icon="people"></span><span class="sb-t">角色档案</span></button>
-    <button class="side-btn" data-app="materials" aria-label="个人背包 / 材料" title="个人背包 · B"><span class="sb-ico" data-icon="materials"></span><span class="sb-t">个人背包</span><i class="sb-key">B</i></button>
-    <button class="side-btn" data-app="phone" aria-label="薄聊" title="薄聊 · P"><span class="sb-ico" data-icon="phone"></span><span class="sb-t">薄聊</span><i class="sb-key">P</i></button>
+  <div id="hudSaved" class="hud-saved">这一段结束了 · 已自动存档</div>
+  <div class="ui-hud-res">
+    <span class="r-item"><i class="r-dot"></i>行动 <b id="hudAp">4 / 4</b></span>
+    <span class="ap-dots" id="apDots" hidden></span>
+    <span class="r-item">材料 <b id="hudMat">0</b></span>
+    <button class="ui-res-ico" data-app="settings" aria-label="设置" title="设置">⚙</button>
   </div>
-
-  <!-- 右下：只留「外出」大主行动钮（照鸣潮参考图） -->
-  <div class="hud-fabs">
-    <button class="round-fab is-go" id="btnGoOut" aria-label="外出" title="外出 · G"><span class="rf-ico" data-icon="go"></span><span class="rf-t">外出</span><i class="rf-key">G</i></button>
+  <div class="ui-hud-goal" data-app="goal" role="button" tabindex="0" aria-label="查看课题清单">
+    <span class="ui-goal-tag">阶段目标</span>
+    <div class="ui-goal-dash"></div>
+    <div class="ui-goal-title" id="hudGoalTitle">弄清周末上课是怎么定下来的</div>
+    <div class="ui-goal-meta"><span id="hudGoalPctTxt">0%</span><span>查看 ›</span></div>
+    <div class="ui-goal-bar" hidden><i id="hudGoalBar"></i></div>
+    <div class="ui-goal-note" id="hudGoalNote">把事实查清楚，把纸留好</div>
   </div>
-
-  <!-- 保留 v2 的进度/证据/活动入口：小钉子，不抢 v1 骨架 -->
-  <div class="hud-mini">
-    <span class="hm-label">学期进度</span>
-    <span class="hm-pct" id="hudPct">0%</span><i class="hm-bar"><b id="hudProgBar"></b></i>
-    <span class="hm-ev"><span data-icon="evidence"></span>证据 <b id="hudEvidence">0</b></span>
-    <button id="btnEvent" aria-label="学期首页" title="学期首页" data-icon="update"></button>
-    <button data-app="settings" aria-label="设置" title="设置" data-icon="gear"></button>
+  <div class="ui-hud-stats"><div id="statRail" style="display:contents"></div></div>
+  <div class="ui-hud-side">
+    <div class="ui-side-wrap"><button class="ui-side-card" data-app="materials" aria-label="个人背包" title="个人背包 · B"><span data-icon="pack"></span></button><span class="ui-side-txt">个人背包</span></div>
+    <div class="ui-side-wrap"><button class="ui-side-card" data-app="chars" aria-label="角色档案" title="角色档案"><span data-icon="people"></span></button><span class="ui-side-txt">角色档案</span></div>
+  </div>
+  <div class="ui-hud-go">
+    <button class="ui-go-btn" type="button" data-app="schedule" title="日程安排"><span class="ui-go-key">T</span><span data-icon="clock"></span><span class="ui-go-txt">日程</span></button>
+    <button class="ui-go-btn main" type="button" id="btnGoOut" aria-label="外出" title="外出 · G"><span class="ui-go-key">G</span><span data-icon="go"></span><span class="ui-go-txt">外出</span></button>
+  </div>
+  <div class="ui-hud-mini-pin">
+    <span>学期 <b id="hudPct">0%</b></span><i id="hudProgBar" hidden></i><span>证据 <b id="hudEvidence">0</b></span>
+    <button type="button" id="btnEvent" data-app="calendar">学期日历</button>
   </div>
 </section>
 
@@ -181,7 +168,7 @@
 <section id="charArchive" class="archive-layer" hidden>
   <img class="arc-bg" data-glisse-backdrop src="../assets/backgrounds/bg_classroom_dusk.webp" alt="">
   <div class="arc-frame">
-    <header class="arc-top"><b id="arcTitle">学生证</b><button id="arcClose" aria-label="关闭"><span data-icon="close"></span><span>关闭</span></button></header>
+    <header class="arc-top"><b id="arcTitle">学生证</b><button id="arcClose" class="ui-arc-close" aria-label="关闭" title="关闭">×</button></header>
     <nav class="arc-rail">
       <button class="arc-rail-btn is-on" data-page="stats" title="学生证" aria-label="学生证" data-icon="evidence"></button>
       <button class="arc-rail-btn" data-page="friends" title="好友簿" aria-label="好友簿" data-icon="people"></button>
@@ -277,59 +264,44 @@
 <!-- ============ 系统主菜单（全屏页：场景底图 + 左竖卡 + 右 4×3 图标 + 底部工具钉） ============ -->
 <section id="terminal" class="system" hidden>
   <img class="system-bg" data-glisse-backdrop src="../assets/backgrounds/bg_town_day.webp" alt="">
-  <div class="page-scrim"></div>
-  <div class="system-panel">
-    <button class="sys-close" aria-label="关闭">×</button>
-
-    <!-- 左：竖版玩家卡 + 信息并排 -->
-    <aside class="sys-profile">
-      <div class="pf-card">
-        <div class="pf-card-top"><span class="pf-diamond">◆</span><span>菜单</span></div>
-        <div class="pf-disc"></div>
-        <div class="pf-avatar"><img src="../assets/characters/lin_male_avatar.webp" alt=""></div>
-        <div class="pf-menu"><i></i><i></i><i></i></div>
-      </div>
-      <div class="pf-info">
-        <div class="pf-title">旁观者</div>
-        <div class="pf-name">我 <span class="pf-pen">✎</span></div>
-        <div class="pf-sign">「我只是想知道，<br>这件事到底是怎么定下来的。」</div>
-        <dl class="pf-stats">
-          <div><dt>生日</dt><dd id="tpBirth">九月一日</dd></div>
-          <div><dt>学期阶段</dt><dd id="tpStage">第一学期</dd></div>
-          <div><dt>调查等级</dt><dd id="tpRank">1 阶</dd></div>
-        </dl>
-        <div class="pf-xp"><span>调查经验</span><span id="tpXp">0 / 2400</span></div>
-        <div class="pf-xpbar"><i id="tpBar"></i></div>
-      </div>
-      <button class="pf-power" aria-label="退出到启动" title="退出到启动"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3.5v8"/><path d="M7.2 6.2a7.5 7.5 0 1 0 9.6 0"/></svg><span>退出到启动</span></button>
-    </aside>
-
-    <!-- 右：4×3 图标网格 -->
-    <div class="sys-grid" id="termGrid">
-      <button class="sg-item" data-app="calendar"><span class="sg-ico" data-icon="calendar"></span><span class="sg-label">日历</span></button>
-      <button class="sg-item" data-app="map"><span class="sg-ico" data-icon="map"></span><span class="sg-label">外出</span></button>
-      <button class="sg-item" data-app="chars"><span class="sg-ico" data-icon="chars"></span><span class="sg-label">人物</span></button>
-      <button class="sg-item" data-app="redeem"><span class="sg-ico" data-icon="redeem"></span><span class="sg-label">兑换码</span></button>
-
-      <button class="sg-item" data-app="save"><span class="sg-ico" data-icon="save"></span><span class="sg-label">存档</span></button>
-      <button class="sg-item" data-app="materials"><span class="sg-ico" data-icon="materials"></span><span class="sg-label">材料</span></button>
-      <button class="sg-item" data-app="story"><span class="sg-ico" data-icon="story"></span><span class="sg-label">剧情回顾</span></button>
-      <button class="sg-item" data-app="chat"><span class="sg-ico" data-icon="chat"></span><span class="sg-label">问薄荷</span></button>
-
-      <button class="sg-item" data-app="achieve"><span class="sg-ico" data-icon="achieve"></span><span class="sg-label">成就</span></button>
-      <button class="sg-item" data-app="notice"><span class="sg-ico" data-icon="notice"></span><span class="sg-label">公告</span></button>
-      <!-- 手机：本轮只留入口，内部模拟手机系统后面单独重做 -->
-      <button class="sg-item" data-app="phone"><span class="sg-ico" data-icon="phone"></span><span class="sg-label">薄聊</span></button>
-      <button class="sg-item" data-app="schedule"><span class="sg-ico" data-icon="calendar"></span><span class="sg-label">日程</span></button>
+  <div class="ui-menu-panel">
+    <div class="ui-menu-head">
+      <div class="ui-menu-title"><i></i>菜单</div>
+      <button class="ui-close sys-close" type="button" aria-label="关闭菜单">×</button>
     </div>
-
-    <!-- 底部工具钉 -->
-    <div class="sys-pins">
-      <button data-app="side" class="pin" aria-label="支线"><span data-icon="story"></span><span class="pin-label">支线</span></button>
-      <button data-app="mail" class="pin" aria-label="邮件"><span data-icon="mail"></span><span class="pin-label">邮件</span></button>
-      <button data-app="settings" class="pin" aria-label="设置"><span data-icon="settings"></span><span class="pin-label">设置</span></button>
-      <!-- 回标题是状态出口，必须全场景可用（带二次确认）；放底部工具钉，图标网格保持 4×3 不被挤成 13 个 -->
-      <button data-app="title" class="pin" aria-label="回标题"><span data-icon="back"></span><span class="pin-label">回标题</span></button>
+    <div class="ui-menu-line"></div>
+    <div class="ui-menu-grid">
+      <aside class="ui-menu-side">
+        <div class="pf-avatar ui-menu-face"><img id="uiMenuFaceImg" src="../assets/faces/lin_male.webp" alt="头像"></div>
+        <span class="ui-menu-badge" id="tpStage">九月一日</span>
+        <div class="ui-menu-name" id="uiMenuName">林知序</div>
+        <div class="ui-menu-code" id="uiMenuCode">档案号 0928001</div>
+        <p class="ui-menu-sign">「我只是想知道，这件事到底是怎么定下来的。」</p>
+        <button class="pf-power" type="button" aria-label="退出到启动器" title="退出到启动器"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg><span>退出到启动器</span></button>
+      </aside>
+      <div class="ui-menu-main">
+        <div class="ui-menu-cells" id="termGrid">
+        <button class="ui-mcell" type="button" data-app="chars" aria-label="角色"><span data-icon="people"></span><span>角色</span></button>
+        <button class="ui-mcell" type="button" data-app="materials" aria-label="背包"><span data-icon="pack"></span><span>背包</span></button>
+        <button class="ui-mcell" type="button" data-app="goal" aria-label="课题"><span data-icon="flag"></span><span>课题</span></button>
+        <button class="ui-mcell" type="button" data-app="map" aria-label="外出"><span data-icon="go"></span><span>外出</span></button>
+        <button class="ui-mcell" type="button" data-app="schedule" aria-label="日程"><span data-icon="clock"></span><span>日程</span></button>
+        <button class="ui-mcell" type="button" data-app="calendar" aria-label="日历"><span data-icon="calendar"></span><span>日历</span></button>
+        <button class="ui-mcell" type="button" data-app="monthly" aria-label="月结"><span data-icon="record"></span><span>月结</span></button>
+        <button class="ui-mcell" type="button" data-app="achieve" aria-label="成就"><span data-icon="award"></span><span>成就</span></button>
+        <button class="ui-mcell" type="button" data-app="phone" aria-label="手机"><span data-icon="phone"></span><span>手机</span></button>
+        <button class="ui-mcell" type="button" data-app="mail" aria-label="邮件"><span data-icon="mail"></span><span>邮件</span></button>
+        <button class="ui-mcell" type="button" data-app="settings" aria-label="设置"><span data-icon="gear"></span><span>设置</span></button>
+        <button class="ui-mcell" type="button" data-app="save" aria-label="存档"><span data-icon="save"></span><span>存档</span></button>
+        </div>
+        <div class="ui-menu-foot">
+          <button class="ui-mtool" type="button" data-app="notice" aria-label="公告" title="公告"><span data-icon="log"></span></button>
+          <button class="ui-mtool" type="button" data-app="redeem" aria-label="兑换码" title="兑换码"><span data-icon="ticket"></span></button>
+          <button class="ui-mtool" type="button" data-app="story" aria-label="剧情回顾" title="剧情回顾"><span data-icon="record"></span></button>
+          <button class="ui-mtool" type="button" data-app="chat" aria-label="问薄荷" title="问薄荷"><span data-icon="eye"></span></button>
+          <button class="ui-mtool" type="button" data-app="title" aria-label="回标题画面" title="回标题画面"><span data-icon="back"></span></button>
+        </div>
+      </div>
     </div>
   </div>
 </section>
@@ -416,20 +388,16 @@
 </section>
 
 <!-- ============ 全屏子页面（全屏页：场景底图 + 返回 + 标题 + 内容；不是居中弹窗） ============ -->
-<section id="subLayer" class="sub-layer page-full" hidden>
-  <img class="page-bg" data-glisse-backdrop src="../assets/backgrounds/bg_town_day.webp" alt="">
-  <div class="page-scrim"></div>
-  <div class="sub-panel">
-    <header class="sub-head">
-      <button id="subBack" class="page-back" type="button" aria-label="返回"><span data-icon="back"></span></button>
-      <h2 id="subTitle">界面</h2>
-      <div class="sub-head-icos">
-        <button id="mailInfo" class="mail-only" aria-label="邮件说明" title="邮件说明" hidden>ⓘ</button>
-        <button id="mailExpand" class="mail-only" aria-label="全屏显示" title="全屏显示" hidden>⛶</button>
-        <button id="subClose" aria-label="关闭">×</button>
-      </div>
+<section id="subLayer" class="ui-sub-layer" data-pmode="dark" hidden>
+  <img class="ui-page-bg" data-glisse-backdrop src="../assets/backgrounds/bg_town_day.webp" alt="">
+  <div class="ui-page-mask"></div>
+  <div class="ui-sub-box">
+    <header class="ui-p-head">
+      <div class="ui-p-title"><span class="ui-p-diamond"></span><h2 id="subTitle">界面</h2><button id="subBack" type="button" aria-label="返回上一级" title="返回上一级" hidden><span data-icon="back"></span></button></div>
+      <div class="ui-p-right" id="subHeadRight"><button id="mailInfo" class="mail-only ui-p-pill" type="button" aria-label="邮件说明" title="邮件说明" hidden>ⓘ</button><button id="mailExpand" class="mail-only ui-p-pill" type="button" aria-label="全屏显示" title="全屏显示" hidden>⛶</button><button id="subClose" type="button" aria-label="关闭">×</button></div>
     </header>
-    <div class="sub-body" id="subBody"></div>
+    <div class="ui-p-head-line"></div>
+    <div class="ui-sub-body" id="subBody"></div>
   </div>
 </section>
 

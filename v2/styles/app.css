@@ -3118,3 +3118,14 @@ body.v2.v2-game.night #choiceLayer .choice-item{background:rgba(255,255,255,.07)
 body.v2.v2-game.night #choiceLayer .choice-item::after{color:#fff !important;}
 body.v2.v2-game.night #choiceLayer .choice-nav button{background:rgba(18,22,28,.8) !important;color:#eef2f0 !important;}
 body.v2.v2-game.night #choiceLayer .choice-nav span{color:rgba(242,239,232,.85) !important;}
+
+/* ============ 全局 UID 声明：唯一位置 = 右下角（主人铁令，任何页面都不许换边） ============
+   旧 ref-skin.css 用右下角；本次换 game-ui.css 后本文件较早的 left 规则让它跳回左下角。
+   这里钉死右下角、只随明暗换字色（由 syncUidTone 维护 uid-on-light），不换位置。 */
+body.v2 .global-code{
+  left:auto !important;
+  right:calc(var(--pad-right,0px) + 1.2%) !important;
+  bottom:calc(var(--pad-bottom,0px) + .7%) !important;
+  top:auto !important;
+}
+body.v2.uid-on-light .global-code{color:#5c6470 !important;}

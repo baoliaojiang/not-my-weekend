@@ -2,7 +2,7 @@
    v2 子界面内容生成器
    骨架照 ref_03..13，内容换成我方游戏数据（先占位，剧情文本不动）
    ========================================================= */
-import { getProgress, getSelfStats, getGoalTimeline, getNoticeRead, getSettings } from './data.js';
+import { getProgress, getSelfStats, getGoalTimeline, getNoticeRead, getSettings, getCharacters } from './data.js';
 /* 公告源与启动器共用同一份（notice-source.js）：NOTICES + CHANGELOG + V1 md 渲染器。
    之前两边各写一份 allNotices，改一边漏一边；现在只有这一处数据源。 */
 import { allNotices, md } from './notice-source.js';
@@ -16,7 +16,7 @@ export function assetP(rel = '') {
 const escHtmlSafe = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 export const APP_TITLES = {
-  calendar:'学期日历', map:'外出 · 地点', chars:'人物档案', materials:'材料',
+  calendar:'学期日历', map:'外出 · 地点', chars:'角色档案', materials:'个人背包',
   chat:'问薄荷', mail:'邮件', redeem:'兑换码', save:'存档', story:'剧情回顾',
   achieve:'成就', notice:'公告', settings:'设置', goal:'课题清单', schedule:'日程安排', monthly:'月度总结', shop:'小卖部',
   info:'说明', update:'更新日志', phone:'手机 · MintOS', phonechat:'薄聊（手机内）', hub:'外出调查'
@@ -41,36 +41,27 @@ export const mails = [
 
 export function renderMail(){
   const list = mails.map(m=>`
-    <div class="mail-row${m.id===renderMail.sel?' is-on':''}${m.read?' is-read':''}" data-mail="${m.id}">
-      <span class="mail-ico" data-icon="mail"></span>
-      <div class="mail-meta"><b>${m.title}</b><small>${m.from} · ${m.date.slice(5)}</small></div>
-      ${m.star?'<span class="mail-star">★</span>':''}
-    </div>`).join('');
+    <button type="button" class="ui-mail-row mail-row${m.id===renderMail.sel?' is-on':''}${m.read?' is-read':''}" data-mail="${m.id}">
+      <span class="m-ico" data-icon="mail"></span>
+      <span class="ui-mail-meta"><span class="ui-mail-subject">${escapeHtml(m.title)}</span><span class="ui-mail-sub">${escapeHtml(m.from)} · ${escapeHtml(m.date.slice(5))}</span></span>
+    </button>`).join('');
   const cur = mails.find(m=>m.id===renderMail.sel) || mails[0];
   const hasReward = !!(cur && cur.reward && !cur.claimed);
   const detail = cur ? `
-    <div class="mail-detail">
-      <h3 class="mail-title">${cur.title}</h3>
-      <div class="mail-from"><span class="mail-from-tag" data-icon="mail"></span><span>${cur.from}</span></div>
-      <div class="mail-time"><span>${cur.date}　${cur.time||'09:00'}</span><span class="mail-expire">${cur.expire||'30 天后自动删除'}</span></div>
-      <div class="mail-body">${(cur.body||'').split('\n').map(s=>`<span>${s||'&nbsp;'}</span>`).join('')}</div>
-      ${cur.reward?`      <div class="mail-reward-box${cur.claimed?' is-claimed':''}">
-        <span class="mail-reward-ico" data-icon="pack"></span>
-        <span class="mail-reward-txt">${cur.reward}</span>
-        <span class="mail-reward-state">${cur.claimed?'已领取':'可领取'}</span>
-      </div>`:''}
-    </div>` : '<p>选择一封邮件查看</p>';
-  return `<div class="mail-wrap">
-    <div class="mail-list">
-      <div class="mail-filter"><span data-icon="mail"></span><span>全部邮件　${mails.length}/200</span><span class="mail-filter-arrow">▾</span></div>
-      <div class="mail-rows">${list}</div>
-    </div>
+    <div class="ui-mail-detail">
+      <h3>${escapeHtml(cur.title)}</h3>
+      <div class="ui-mail-from">${escapeHtml(cur.from)}</div>
+      <div class="ui-mail-time">${escapeHtml(cur.date)}　${escapeHtml(cur.time || '09:00')} · 保存在本机</div>
+      <div class="ui-mail-text">${(cur.body || '').split('\n').map(s=>`<p>${escapeHtml(s) || '&nbsp;'}</p>`).join('')}</div>
+    </div>` : '<div class="ui-mail-detail">选择一封邮件查看</div>';
+  return `<div class="ui-mail-wrap">
+    <div class="ui-mail-list"><div class="ui-mail-rows">${list}</div></div>
     ${detail}
   </div>
-  <div class="mail-ft">
-    <button class="sub-pill" id="mailClaimAll">全部领取</button>
-    <button class="sub-pill" id="mailDelRead">删除已读</button>
-    <button class="sub-pill primary" id="mailClaim"${hasReward?'':' disabled'}>领取</button>
+  <div class="ui-mail-ft">
+    <button class="ui-btn" id="mailClaimAll" type="button">全部领取</button>
+    <button class="ui-btn" id="mailDelRead" type="button">删除已读</button>
+    ${cur && cur.reward ? `<button class="ui-btn primary" id="mailClaim" type="button"${hasReward?'':' disabled'}>${cur.claimed?'已领取':'领取奖励'}</button>` : ''}
   </div>`;
 }
 renderMail.sel = 'm1';
@@ -90,21 +81,16 @@ export function renderCalendar(){
   const m = /(\d+)月/.exec(p.dayLabel || '');
   const month = m ? Number(m[1]) : 9;
   const dim = new Date(2026, month, 0).getDate();
+  const lead = (new Date(2026, month - 1, 1).getDay() + 6) % 7;
   const curDay = Number(/(\d+)日/.exec(p.dayLabel || '')?.[1] || 0);
-  // 有存档才点亮「已到当天」；无存档不点亮，不造进度
-  const goalLine = getGoalTimeline().find(g => g.progress > 0) || getGoalTimeline()[0];
-  return `<h3>${p.hasSave ? '第一学期 · ' + month + '月' : '第一学期'}</h3>
-    <div class="week-grid">${days.map(d=>`<span>${d}</span>`).join('')}</div>
-    <div class="cal-days">${Array.from({length:dim},(_,i)=>{
-      const d=i+1, reached=p.hasSave && d<=curDay;
-      return `<div class="cal-cell${reached?' is-on':''}">${d}${d===curDay&&p.hasSave?'<i></i>':''}</div>`;
+  return `<div style="margin-bottom:8px;font-weight:700">${p.hasSave ? '第一学期 · ' + month + '月' : '第一学期 · 九月'}</div>
+    <div class="ui-cal-week">${days.map(d=>`<span>${d}</span>`).join('')}</div>
+    <div class="ui-cal-grid">${Array.from({length:lead},()=>'<div class="ui-cal-cell blank"></div>').join('')}${Array.from({length:dim},(_,i)=>{
+      const d=i+1, on=p.hasSave && d===curDay;
+      return `<div class="ui-cal-cell${on?' on':''}">${d}</div>`;
     }).join('')}</div>
-    <div class="sub-card" style="margin-top:4%"><b>当前目标</b>
-      <p>${p.goalTitle || (p.hasSave ? '暂无阶段目标' : '尚无存档 · 开始游戏后显示真实进度')}</p>
-      <div class="sub-row"><span class="sub-pill">进度 ${p.hasSave?p.goalProgress:0}%</span>${goalLine&&p.hasSave?'<span class="sub-pill">'+ (goalLine.note||'进行中') +'</span>':''}</div>
-    </div>`;
+    <div class="ui-card" style="margin-top:10px"><b>当前目标：</b>${escapeHtml(p.goalTitle || (p.hasSave ? '暂无阶段目标' : '开始游戏后显示真实进度'))}</div>`;
 }
-
 /* 真实地点：深遍历 V1 ch1.js 的 bg 节点（id + place），地点与贴图一一对应。
    贴图走 scripts/config/assets.js 的 BACKGROUNDS 注册表（单一数据源），
    不再手写第二份图片路径；剧情脚本一改地图自动跟着变。
@@ -460,9 +446,7 @@ const VAL = {
   speedLabel:{slow:'慢',normal:'标准',fast:'快'}
 };
 /* 一行设置：左标签+说明，右控件。控件全部带 data-set 键，由 bindSettings 统一写回。 */
-function setRow(label, hint, ctl){ return `<div class="set-item flat">
-  <div class="set-copy"><b>${label}</b>${hint?`<small>${hint}</small>`:''}</div>
-  <div class="set-ctl">${ctl}</div></div>`; }
+function setRow(label, hint, ctl){ return `<div class="ui-set-row"><div class="ui-set-copy"><b>${label}</b>${hint ? `<small>${hint}</small>` : ''}</div><div class="ui-set-ctl">${ctl}</div></div>`; }
 const segSet = (key, opts, cur) => `<div class="seg set-seg" data-setseg="${key}">${opts.map(([v,l])=>
   `<button data-val="${v}" class="${cur===v?'on':''}">${l}</button>`).join('')}</div>`;
 const rangeSet = (key, min, max, step, cur, unit='') => {
@@ -473,12 +457,10 @@ const toggleSet = (key, on) => `<button class="set-toggle g-inner${on?' is-on':'
 /* V1 同款试读框：文字速度/字号改完当场能看效果。试读句逐字照录 V1（screens.js）。 */
 const PV_LINE = '早自习的铃刚响过，走廊里还飘着食堂的味道。';
 function previewBox(s) {
-  const pct = Math.round((s.dlgScale || 1) * 100);
-  return `<div class="pv-box">
-    <span class="pv-name">试读</span>
-    <p class="pv-text" id="pvText" style="font-size:${Math.round(14 * pct / 100)}px">${PV_LINE}</p>
-    <div class="pv-bar"><button class="btn btn-sm" type="button" id="pvPlay">按当前速度试读</button>
-      <span class="pv-meta" id="pvMeta"></span></div>
+  return `<div class="ui-pv-terminal">
+    <div class="ui-pv-top"><span class="ui-pv-name">我</span><button type="button" id="pvPlay">试读一句</button></div>
+    <p id="pvText">这次，与我一起……为故事写下新的篇章吧♪</p>
+    <span id="pvMeta"></span>
   </div>`;
 }
 
@@ -487,19 +469,19 @@ export function renderSettings(){
   const cur = renderSettings.group || SET_NAV[0][0];   // 默认打开左侧导航第一项
   const g = {
     read: () => `
-      <h4 class="set-gt">阅读</h4>
+      <h4 class="ui-set-gt">阅读</h4>
       ${previewBox(s)}
       ${setRow('文字显示速度','点对话框可立刻显示整句；改完点上方试读当场看效果',segSet('textSpeed',[['slow','慢'],['normal','标准'],['fast','快']],s.textSpeed||'normal'))}
       ${setRow('对话字号','只影响对话正文，界面字号不动',rangeSet('dlgScale',80,160,1,Math.round((s.dlgScale||1)*100),'%'))}
       ${setRow('自动播放速度','整句显示完后的停顿',rangeSet('autoSpeed',0.5,2.5,0.25,s.autoSpeed||1,'x'))}`,
     sound: () => `
-      <h4 class="set-gt">声音</h4>
+      <h4 class="ui-set-gt">声音</h4>
       ${setRow('音乐','切换场景时不会重头播放同一首曲子',toggleSet('bgmOn',s.bgmOn!==false))}
       ${setRow('背景音乐音量','',rangeSet('bgmVolume',0,100,1,Math.round((s.bgmVolume??0.55)*100),'%'))}
       ${setRow('音效音量','',rangeSet('sfxVolume',0,100,1,Math.round((s.sfxVolume??0.5)*100),'%'))}
       ${setRow('后台运行自动静音','切到后台时挂起音频',toggleSet('muteOnBg',s.muteOnBg!==false))}`,
     ui: () => `
-      <h4 class="set-gt">界面</h4>
+      <h4 class="ui-set-gt">界面</h4>
       ${setRow('深色模式','默认白色；开启后同一套界面换成深墨配色',toggleSet('nightMode',!!s.nightMode))}
       ${setRow('字体','测试阶段默认新字体；可切回 MiSans',segSet('fontFamily',[['h7gbk','测试字体'],['misans','MiSans']],s.fontFamily||'h7gbk'))}
       ${setRow('液态玻璃透明度','调高玻璃更透，字会变难读',rangeSet('glassAlpha',0,100,1,s.glassAlpha||0,'%'))}
@@ -510,39 +492,39 @@ export function renderSettings(){
       ${setRow('显示地点标签','',toggleSet('showPlaceTag',s.showPlaceTag!==false))}
       ${setRow('跳过前先看本节摘要','',toggleSet('skipUnreadAsk',s.skipUnreadAsk!==false))}`,
     ai: () => `
-      <h4 class="set-gt">AI 接口（可选）</h4>
+      <h4 class="ui-set-gt">AI 接口（可选）</h4>
       ${setRow('启用 AI 接口','用于「问薄荷」与政务答复；剧情不依赖它',toggleSet('aiOn',!!s.ai?.on))}
-      ${setRow('接口地址','OpenAI 兼容 Base URL',`<input class="set-input" data-setinput="aiBaseUrl" value="${s.ai?.baseUrl||'https://api.deepseek.com/v1'}" aria-label="接口地址">`)}
-      ${setRow('模型名','',`<input class="set-input" data-setinput="aiModel" value="${s.ai?.model||'deepseek-chat'}" aria-label="模型名">`)}
-      ${setRow('API Key','只存本机，不上传。发出截图前请打码',`<input class="set-input" type="password" data-setinput="aiApiKey" value="${s.ai?.apiKey||''}" aria-label="API Key">`)}
+      ${setRow('接口地址','OpenAI 兼容 Base URL',`<input class="set-input ui-input" data-setinput="aiBaseUrl" value="${s.ai?.baseUrl||'https://api.deepseek.com/v1'}" aria-label="接口地址">`)}
+      ${setRow('模型名','',`<input class="set-input ui-input" data-setinput="aiModel" value="${s.ai?.model||'deepseek-chat'}" aria-label="模型名">`)}
+      ${setRow('API Key','只存本机，不上传。发出截图前请打码',`<input class="set-input ui-input" type="password" data-setinput="aiApiKey" value="${s.ai?.apiKey||''}" aria-label="API Key">`)}
       ${setRow('温度','0 稳定，越高越发散',rangeSet('aiTemperature',0,1.5,0.05,Number(s.ai?.temperature??0.9),''))}
       ${setRow('最大回复长度','单次回复的 token 上限',rangeSet('aiMaxTokens',64,4096,64,Number(s.ai?.maxTokens??1000),''))}
       ${setRow('超时','请求超过这个秒数就放弃',rangeSet('aiTimeout',2000,30000,1000,Number(s.ai?.timeout??8000)/1000,'s'))}
-      ${setRow('全局补充提示词','追加在所有 AI 请求的 system 末尾',`<input class="set-input" data-setinput="aiSystemPrompt" value="${s.ai?.systemPrompt||''}" aria-label="全局补充提示词">`)}
-      ${setRow('薄荷自定义提示词','只影响「问薄荷」的人设',`<input class="set-input" data-setinput="aiChatPrompt" value="${s.ai?.chatPrompt||''}" aria-label="薄荷自定义提示词">`)}
+      ${setRow('全局补充提示词','追加在所有 AI 请求的 system 末尾',`<input class="set-input ui-input" data-setinput="aiSystemPrompt" value="${s.ai?.systemPrompt||''}" aria-label="全局补充提示词">`)}
+      ${setRow('薄荷自定义提示词','只影响「问薄荷」的人设',`<input class="set-input ui-input" data-setinput="aiChatPrompt" value="${s.ai?.chatPrompt||''}" aria-label="薄荷自定义提示词">`)}
       ${setRow('搜索模式','先检索再回答（需填搜索接口）',toggleSet('aiSearchMode',!!s.ai?.searchMode))}
-      ${setRow('搜索接口地址','地址里用 {q} 占位',`<input class="set-input" data-setinput="aiSearchApi" value="${s.ai?.searchApi||''}" aria-label="搜索接口地址">`)}
-      ${setRow('搜索接口 Key','只存本机',`<input class="set-input" type="password" data-setinput="aiSearchKey" value="${s.ai?.searchKey||''}" aria-label="搜索接口 Key">`)}
-      <p class="set-footnote">不填也能玩：所有答复走内置文案，失败自动回退。V1 的 AI 设置全部通用。</p>`,
+      ${setRow('搜索接口地址','地址里用 {q} 占位',`<input class="set-input ui-input" data-setinput="aiSearchApi" value="${s.ai?.searchApi||''}" aria-label="搜索接口地址">`)}
+      ${setRow('搜索接口 Key','只存本机',`<input class="set-input ui-input" type="password" data-setinput="aiSearchKey" value="${s.ai?.searchKey||''}" aria-label="搜索接口 Key">`)}
+      <p class="ui-set-foot">不填也能玩：所有答复走内置文案，失败自动回退。V1 的 AI 设置全部通用。</p>`,
     data: () => `
-      <h4 class="set-gt">数据</h4>
+      <h4 class="ui-set-gt">数据</h4>
       ${setRow('恢复默认设置','只重置设置，不动存档与已读',`<button class="btn btn-sm g-inner" data-setact="resetSettings">恢复默认</button>`)}
       ${setRow('清除已读记录','所有剧情重新标为未读',`<button class="btn btn-sm g-inner" data-setact="clearRead">清除已读</button>`)}
       ${setRow('一键清档','删全部存档/进度/已读，不可恢复；设置与 Key 保留',`<button class="btn btn-sm g-inner danger" data-setact="wipeSave">一键清档</button>`)}
-      <p class="set-footnote">清档前建议先导出存档备份。删除会经过二次确认。</p>`,
+      <p class="ui-set-foot">清档前建议先导出存档备份。删除会经过二次确认。</p>`,
     save: () => `
-      <h4 class="set-gt">存档与设置</h4>
+      <h4 class="ui-set-gt">存档与设置</h4>
       ${setRow('导出存档','下载一份备份到本地',`<button class="btn btn-sm g-inner" data-setact="exportSave">导出</button>`)}
       ${setRow('导入存档','从备份文件恢复',`<button class="btn btn-sm g-inner" data-setact="importSave">导入</button>`)}
-      <p class="set-footnote">主线与支线各用一套槽位，导入不会互相顶掉。</p>`,
+      <p class="ui-set-foot">主线与支线各用一套槽位，导入不会互相顶掉。</p>`,
     update: () => `
-      <h4 class="set-gt">更新</h4>
+      <h4 class="ui-set-gt">更新</h4>
       ${setRow('检查更新',`当前版本 v${window.__ZB_VERSION__?.content || window.__ZB_VERSION__?.shell || '0.7.3.0'}`,`<button class="btn btn-sm g-inner" data-setact="checkUpdate">检查更新</button>`)}
-      <p class="set-footnote">公告页可查看全部历史版本更新日志。</p>`
+      <p class="ui-set-foot">公告页可查看全部历史版本更新日志。</p>`
   };
-  return `<div class="set-wrap">
-    <nav class="set-nav g-inner">${SET_NAV.map(([k,l,ico])=>`<button class="set-nav-btn${k===cur?' is-on':''}" data-setgroup="${k}" aria-label="${l}" title="${l}"><span class="sn-ico" data-icon="${ico}"></span><span class="sn-label">${l}</span></button>`).join('')}</nav>
-    <div class="set-main">${g[cur]()}</div>
+  return `<div class="ui-set-wrap">
+    <nav class="ui-set-rail">${SET_NAV.map(([k,l,ico])=>`<button type="button" class="set-nav-btn${k===cur?' is-on':''}" data-setgroup="${k}" aria-label="${l}" title="${l}"><span class="sn-ico" data-icon="${ico}"></span><span class="sn-label">${l}</span></button>`).join('')}</nav>
+    <div class="ui-set-list">${g[cur]()}</div>
   </div>`;
 }
 export function setSettingsGroup(k){ renderSettings.group = k; }
@@ -563,48 +545,32 @@ export function renderGoal() {
   const steps = GOAL_STEPS();
   const gp = Math.max(0, Math.min(100, p.goalProgress || 0));
   const cur = steps.reduce((acc, x, i) => (x.pct <= gp ? i : acc), -1);
-  const target = p.goalTitle || steps[0]?.title || '弄清周末上课是怎么定下来的';
-  const win = (typeof innerHeight === 'number' && innerHeight < 480) ? 4 : 5;
-  const maxStart = Math.max(0, steps.length - win);
-  const start = Math.max(0, Math.min(maxStart, cur <= 1 ? 0 : cur - 1));
+  const win = 4;
+  const start = Math.max(0, Math.min(Math.max(0, steps.length - win), cur <= 1 ? 0 : cur - 1));
   const shown = steps.slice(start, start + win);
   const rows = shown.map((x, k) => {
     const idx = start + k;
     const st = idx <= cur ? 'done' : (idx === cur + 1 ? 'now' : 'lock');
-    const label = st === 'done' ? '已达成' : st === 'now' ? '当前目标' : '待推进';
-    const pctLabel = st === 'done' ? '100%' : st === 'now' ? `${gp}%` : `目标 ${x.pct}%`;
-    const sub = st === 'done' ? `记录达成线 ${x.pct}%` : st === 'now' ? `达成线 ${x.pct}% · 正在推进` : `达成线 ${x.pct}% 时解锁`;
-    return `<div class="task-ticket${st === 'now' ? ' is-now' : ''}${st === 'done' ? ' is-done' : ''}">
-      <div class="tk-ico" aria-hidden="true">${st === 'done' ? '✓' : String(idx + 1).padStart(2, '0')}</div>
-      <div class="tk-body"><b>${escapeHtml(x.note || target)}</b><small>${escapeHtml(sub)}</small></div>
-      <div class="tk-pct">${pctLabel}</div>
-      <div class="tk-state">${label}</div>
+    const label = st === 'done' ? '已达成' : st === 'now' ? '当前目标' : `目标 ${x.pct}%`;
+    const sub = st === 'done' ? '已完成的调查记录' : st === 'now' ? `正在推进 · 当前 ${gp}%` : `推进至 ${x.pct}% 后达成`;
+    return `<div class="ui-ticket${st === 'now' ? ' now' : ''}">
+      <div class="ui-tk-ico"><span data-icon="flag"></span></div>
+      <div class="ui-tk-body"><b>${escapeHtml(x.note || x.title || '阶段目标')}</b><div class="ui-tk-dash"></div><span class="ui-tk-sub">${escapeHtml(sub)}</span></div>
+      <div class="ui-tk-state">${label}</div>
     </div>`;
   }).join('');
-  const save = readSaveRaw();
-  const mats = Array.isArray(save?.state?.materials) ? save.state.materials.length : 0;
-  const need = Math.max(0, 100 - gp);
-  return `<div class="task-board">
-    <aside class="task-overview">
-      <span class="to-k">当前阶段目标</span>
-      <h3>${escapeHtml(target)}</h3>
-      <p class="to-note">${escapeHtml(p.goalNote || '把事实查清楚，把纸留好。')}</p>
-      <div class="to-big"><b>${gp}</b><span>%</span></div>
-      <div class="to-bar"><i style="width:${gp}%"></i></div>
-      <div class="to-facts">
-        <div><span>已收集材料</span><b>${mats} 份</b></div>
-        <div><span>今日行动点</span><b>${p.ap} / ${p.apMax}</b></div>
-        <div><span>当前日期</span><b>${escapeHtml(p.dayLabel || '九月一日')}</b></div>
-      </div>
-    </aside>
-    <div class="task-right">
-      <div class="task-head"><b>调查里程碑</b><small>按剧情推进自动记录，共 ${steps.length} 个记录节点</small></div>
-      <div class="task-list">${rows}</div>
-      <div class="task-award">
-        <div class="ta-ico" aria-hidden="true">◆</div>
-        <div class="ta-main"><b>继续推进调查</b><small>${need ? `距离完整厘清还差 ${need}%，进度随剧情与调查自动更新` : '这条线已经全部走完'}</small>
-          <div class="ta-bar"><i style="width:${gp}%"></i></div></div>
-        <div class="ta-state">${gp >= 100 ? '已达成' : '推进中'}</div>
+  return `<div class="ui-goal-wrap">
+    <div class="ui-goal-stage">
+      <div class="ui-goal-bubble">${gp > 0 ? '这一步已经记下来了，接着往下查。' : '别急着信纸面上写的，先留好证据。'}</div>
+      <img class="ui-mint-sprite" src="${assetP('assets/ui/mint/main.webp')}" alt="薄荷">
+      <div class="ui-mint-name">薄荷</div>
+      <div class="ui-goal-mini-ticket"><b>阶段目标 ${gp}%</b><div class="ui-mini-bar"><i style="width:${gp}%"></i></div></div>
+    </div>
+    <div class="ui-goal-list">${rows}
+      <div class="ui-ticket award">
+        <div class="ui-tk-ico"><span data-icon="award"></span></div>
+        <div class="ui-tk-body"><b>关键材料与阶段调查</b><div class="ui-tk-dash"></div><span class="ui-tk-sub">完成阶段目标后自动记录到个人档案</span></div>
+        <div class="ui-tk-state">${gp >= 100 ? '已完成' : '推进中'}</div>
       </div>
     </div>
   </div>`;
@@ -618,34 +584,28 @@ export function renderMaterials(){
   const save = readSaveRaw();
   const held = Array.isArray(save?.state?.materials) ? save.state.materials : [];
   const tab = renderMaterials.tab || 'all';
-  const tabs = [['all','随身材料'],['gift','可送出的东西'],['key','关键材料']];
+  const tabs = [['all','随身材料'],['gift','可送出'],['key','关键材料']];
   const defs = held.map(id => ({ id, m: getMaterial ? getMaterial(id) : null }))
     .filter(x => tab !== 'key' || /关键|M203|M305|M404|M502|M504/.test(x.id + (x.m?.type || '')))
     .filter(x => tab !== 'gift' || (x.m && !/公告|名单|表/.test(x.m.type || '')));
   const curId = renderMaterials.sel && defs.some(x => x.id === renderMaterials.sel) ? renderMaterials.sel : defs[0]?.id;
   const cur = defs.find(x => x.id === curId);
   const grid = defs.length ? defs.map(x => `
-    <button class="bag-cell${x.id === curId ? ' is-on' : ''}" data-mid="${escapeHtml(x.id)}" type="button">
-      <span class="bag-cell-ico" aria-hidden="true">▤</span>
-      <span class="bag-cell-n">${escapeHtml((x.m?.title || x.id).replace(/^关于/, '').replace(/的通知$/, '').slice(0, 8))}</span>
-      <span class="bag-cell-num">×1</span>
+    <button type="button" class="bag-cell${x.id === curId ? ' is-on' : ''}" data-mid="${escapeHtml(x.id)}">
+      <span data-icon="record"></span>
+      <span class="b-name">${escapeHtml((x.m?.title || x.id).replace(/^关于/, '').slice(0, 6))}</span>
     </button>`).join('')
-    : '<div class="bag-empty bag-empty-state"><i>▤</i><b>这里还空着</b><span>剧情里拿到的通知、表格和记录会放在这里。</span></div>';
+    : '<div class="ui-card" style="grid-column:1/-1;display:flex;flex-direction:column;justify-content:center;align-items:center;color:var(--gui-ink-sub)">这里还空着 · 剧情里拿到的材料会放在这里</div>';
   const detail = cur && cur.m ? `
-    <h3 class="bag-title">${escapeHtml(cur.m.title || cur.id)}</h3>
-    <div class="bag-meta"><span>${escapeHtml(cur.m.type || '材料')}</span><span>${escapeHtml(cur.m.time || '')}</span></div>
-    <div class="bag-stats">
-      <div><span>来源</span><b>${escapeHtml(cur.m.source || '剧情中获得')}</b></div>
-      <div><span>核实</span><b>${escapeHtml(({verified:'已核实',corroborated:'有印证',hearsay:'单方陈述',conflict:'存在矛盾',pending:'待核实'})[cur.m.status] || cur.m.status || '待核实')}</b></div>
-    </div>
-    <div class="bag-desc">${escapeHtml((cur.m.content || '').replace(/\s+/g, ' ').slice(0, 120))}${((cur.m.content || '').length > 120 ? '…' : '')}</div>
-    <div class="bag-own">已拥有 ×1</div>
-    <button class="bag-use" data-use="${escapeHtml(cur.id)}" type="button">查看原文</button>`
-    : '<div class="bag-detail-empty bag-empty-state"><i>✎</i><b>选择一份材料</b><span>看看它说明了什么、又不能证明什么。</span></div>';
-  return `<div class="bag-wrap">
-    <div class="bag-tabs">${tabs.map(([k, l]) => `<button class="bag-tab${k === tab ? ' is-on' : ''}" data-bagtab="${k}" type="button">${l}</button>`).join('')}</div>
-    <div class="bag-main"><div class="bag-grid">${grid}</div><div class="bag-detail">${detail}</div></div>
-    <div class="bag-foot"><span>薄荷中学 · 高一（2）班</span><span>材料 ${held.length} 份</span></div>
+    <div class="ui-bag-d-name">${escapeHtml(cur.m.title || cur.id)}</div>
+    <div class="ui-bag-d-tags"><span class="ui-bag-d-tag">${escapeHtml(cur.m.type || '材料')}</span><span class="ui-bag-d-tag">${escapeHtml(cur.m.time || '')}</span></div>
+    <div class="ui-bag-d-desc">${escapeHtml((cur.m.content || '').replace(/\s+/g, ' ').slice(0, 110))}</div>
+    <div class="ui-bag-d-foot"><span class="ui-bag-d-tag">已拥有 ×1</span><button class="ui-btn primary" data-use="${escapeHtml(cur.id)}" type="button">查看原文</button></div>`
+    : '<div class="ui-bag-d-desc">选择左侧一份材料查看它说明了什么。</div>';
+  return `<div class="ui-bag-book">
+    <img class="ui-bag-mint" src="${assetP('assets/ui/mint/main.webp')}" alt="薄荷">
+    <div class="ui-pill-tabs">${tabs.map(([k, l]) => `<button type="button" class="bag-tab${k === tab ? ' is-on' : ''}" data-bagtab="${k}">${l}</button>`).join('')}</div>
+    <div class="ui-bag-body"><div class="ui-bag-cells">${grid}</div><div class="ui-bag-detail">${detail}</div></div>
   </div>`;
 }
 renderMaterials.tab = 'all';
@@ -767,57 +727,53 @@ export function renderMonthly() {
   </div>`;
 }
 
-/* ============ 小卖部（地点内页面）============
-   货架来自 renderShop.gifts（礼物数据注入点），与 state.materials 无关；
-   赠送只改信赖度，不消耗材料、不改剧情标记。 */
+const SHOP_GIFTS = [
+  { id:'g_note', name:'横线便签本', trust:8, icon:'record', desc:'封面是浅色格纹的便签本，课间记作业或者随手抄下通知都很顺手。' },
+  { id:'g_candy', name:'薄荷糖', trust:8, icon:'pack', desc:'铁盒装的小颗薄荷糖，清清爽爽，聊天分一颗正好。' },
+  { id:'g_pen', name:'蓝黑中性笔', trust:8, icon:'log', desc:'出水很稳的一支笔，桌上多备一支可以借给同桌。' },
+  { id:'g_card', name:'空白明信片', trust:8, icon:'mail', desc:'画着校园银杏道的明信片，背面还是空白。' },
+  { id:'g_clips', name:'长尾夹', trust:8, icon:'pack', desc:'小号金属长尾夹，把通知和讲义边角对齐夹好。' },
+  { id:'g_label', name:'错题标签贴', trust:8, icon:'flag', desc:'可手撕的标签纸，贴在错题旁边一眼就能找到。' }
+];
 export function renderShop(){
   const gifts = Array.isArray(renderShop.gifts) ? renderShop.gifts : [];
+  const shelf = [...gifts];
+  while (shelf.length < 6) shelf.push(null);
   const sel = renderShop.sel && gifts.some(g => g.id === renderShop.sel) ? renderShop.sel : (gifts[0]?.id || null);
   const cur = gifts.find(g => g.id === sel) || null;
-  const shelf = [...gifts];
-  while (shelf.length < 8) shelf.push(null);
-  const cells = shelf.slice(0, 8).map(g => {
-    if (!g) return `<div class="shop-cell is-empty" aria-hidden="true"><span class="sc-ico">✧</span><span class="sc-n">空位</span><span class="sc-price">—</span></div>`;
-    return `<button class="shop-cell${g.id === sel ? ' is-on' : ''}" data-shop-id="${escHtmlSafe(g.id)}" type="button">
-      <span class="sc-ico">▤</span>
-      <span class="sc-n">${escHtmlSafe(String(g.name || g.id).slice(0, 7))}</span>
-      <span class="sc-price"><i>♥</i>信赖 +${Number(g.trust) || 0}</span></button>`;
-  }).join('');
+  const cells = shelf.slice(0, 6).map(g => g
+    ? `<button type="button" class="shop-cell${g.id === sel ? ' is-on' : ''}" data-shop-id="${escHtmlSafe(g.id)}"><span data-icon="${escHtmlSafe(g.icon || 'record')}"></span><span class="s-name">${escHtmlSafe(String(g.name || g.id).slice(0, 7))}</span><span class="s-tag">信赖 +${Number(g.trust) || 0}</span></button>`
+    : `<div class="shop-cell is-empty" aria-hidden="true"><span class="s-name">空位</span></div>`).join('');
   const people = ['shen','zhou','chen','xu','zheng'].map(id => CHAR_MAP[id]).filter(Boolean);
   const pIdx = Math.max(0, (renderShop.charIdx || 0)) % people.length;
-  const target = people[pIdx];
-  const tSprite = assetP('assets/characters/' + (target.id === 'shen' ? 'shen_yuan.webp' : target.id === 'zhou' ? 'zhou_yuqing.webp' : target.id === 'chen' ? 'teacher_chen.webp' : target.id === 'xu' ? 'classmate_xu.webp' : 'classmate_zheng.webp'));
-  const detail = cur
-    ? `<div class="shop-d-head"><b>${escHtmlSafe(cur.name || cur.id)}</b></div>
-       <span class="shop-tag">♥ 信赖 +${Number(cur.trust) || 0}</span>
-       <p class="shop-d-desc">${escHtmlSafe(cur.desc || '')}</p>
-       <div class="shop-rec-h">送给：${escHtmlSafe(target.name)}</div>
-       <button class="shop-give" data-shop-give type="button">送给${escHtmlSafe(target.name)}</button>`
-    : `<div class="shop-d-head"><b>小卖部柜台</b></div>
-       <span class="shop-tag">小卖部</span>
-       <p class="shop-d-desc"></p>
-       <div class="shop-rec-h"></div>
-       <button class="shop-give" disabled data-shop-give type="button">先选一份</button>`;
-  return `<div class="shop-wrap">
-    <div class="shop-top"><b>薄荷小卖部</b><small>礼物提升信赖</small></div>
-    <div class="shop-keeper"><img src="${assetP('assets/characters/classmate_xu.webp')}" alt="值日生"><span class="shop-say">要点什么？</span><i>值日生 · 许小满</i></div>
-    <div class="shop-board">
-      <div class="shop-sign"><b>货架</b><i></i></div>
-      <div class="shop-grid">${cells}</div>
-      <div class="shop-target-bar">
-        <span class="stb-label">送给谁</span>
-        <button class="sr-arrow" data-shop-char="-1" type="button" aria-label="上一位">‹</button>
-        <span class="shop-ava"><img src="${escHtmlSafe(tSprite)}" alt=""><em>${escHtmlSafe(target.name)}</em></span>
-        <button class="sr-arrow" data-shop-char="1" type="button" aria-label="下一位">›</button>
+  const target = people[pIdx] || { name:'同学', sprite:'shen_yuan.webp' };
+  const targetFile = assetP('assets/characters/' + (/^[a-z_]+\.webp$/.test(target.sprite || '') ? target.sprite : 'shen_yuan.webp'));
+  const targetName = target.name || '同学';
+  const detail = cur ? `
+      <div class="ui-si-name">${escHtmlSafe(cur.name || cur.id)}</div>
+      <span class="ui-si-tag">课间小礼物 · 信赖 +${Number(cur.trust) || 0}</span>
+      <p class="ui-si-desc">${escHtmlSafe(cur.desc || '')}</p>
+      <div class="ui-si-target-h">送给谁</div>
+      <div class="ui-si-targets">
+        <button type="button" class="ui-si-arrow" data-shop-char="-1" aria-label="上一位">‹</button>
+        <div class="ui-si-ava"><img src="${targetFile}" alt=""><span>${escHtmlSafe(targetName)}</span></div>
+        <button type="button" class="ui-si-arrow" data-shop-char="1" aria-label="下一位">›</button>
       </div>
+      <div class="ui-si-foot"><div class="ui-si-own">小礼物 · 不消耗背包材料</div><button class="ui-si-give" data-shop-give type="button">送给${escHtmlSafe(targetName)}</button></div>`
+    : `<div class="ui-si-name">薄荷小卖部</div><p class="ui-si-desc">先挑一份小礼物，再选送给谁。</p>`;
+  return `<div class="ui-shop-wrap">
+    <div class="ui-shop-keeper">
+      <img class="ui-keeper-img" src="${assetP('assets/characters/classmate_xu.webp')}" alt="许小满">
+      <div class="ui-keeper-say">课间刚进的小玩意儿，挑挑看？</div>
+      <div class="ui-keeper-name">值日生 · 许小满</div>
     </div>
-    <div class="shop-detail">${detail}</div>
+    <div class="ui-shop-counter"><div class="ui-counter-sign">薄荷小卖部 · 货架</div><div class="ui-shop-grid">${cells}</div></div>
+    <div class="ui-shop-info">${detail}</div>
   </div>`;
 }
 renderShop.sel = null;
 renderShop.charIdx = 0;
-renderShop.gifts = [];
-
+renderShop.gifts = SHOP_GIFTS.slice();
 
 /* 剧情 hub 节点：调查中枢子页（真实 hubActions 行动点 + 离开继续主线） */
 export function renderHub(){

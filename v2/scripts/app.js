@@ -949,27 +949,32 @@ async function fillHud() {
   setVersionNotes(ver);
   const p = getProgress(), r = getResources(), s = getSelfStats();
   const set = (s, t) => { const el = $(s); if (el) el.textContent = t; };
-  // 左上章节胶囊：第一章 · 九月一日—三日
+  // 左上日期牌：09/01 + 周一 + 第一章
   set('#hudChapter', `第${['一','二','三','四','五'][Math.min(p.chapters,4)] || '一'}章`);
-  // 日期完整可读：去掉「周X」但保留日期主体，不留下悬空的破折号
-  set('#hudDate', (p.dayLabel || '').replace(/周[一二三四五六日]/g,'').replace(/[·—\s]+$/,'').trim() || '九月一日—三日');
+  set('#hudDateBig', p.dayShort || '09/01');
+  set('#hudWeek', p.week || '周一');
   // 右上今日行动：圆点 + 分数
   set('#hudAp', `${p.ap} / ${p.apMax}`);
   const dots = $('#apDots');
   if (dots) dots.innerHTML = Array.from({length:p.apMax}, (_,i) => `<i class="${i < p.ap ? 'is-on' : ''}"></i>`).join('');
-  // 左下六条数值（证据/核实/记录/分寸/压力/立场）
+  // 左下六条数值（证据/核实/记录/分寸/压力/立场）——新壳子 .ui-s-row
+  const statIcon = { evidence:'evidence', verify:'verify', record:'record', tact:'shield', pressure:'update', stance:'flag' };
   const rail = $('#statRail');
-  if (rail) rail.innerHTML = s.rows.map(x =>
-    `<div class="sr-row${x.key ? ' is-key' : ''}${x.inverse ? ' is-inverse' : ''}">
-       <span class="sr-ico">${x.icon}</span><span class="sr-name">${x.name}</span>
-       <span class="sr-val">${x.val}</span><em class="sr-g g-${x.grade.cls}">${x.grade.g}</em>
-     </div>`).join('') +
-    `<p class="stat-sub">关键材料 <b>${s.keyMats}/${s.keyMax}</b> · 材料 <b>${s.materials}</b> 份</p>`;
+  if (rail) {
+    rail.innerHTML = s.rows.map((x, i) =>
+      `<div class="ui-s-row${i === 0 ? ' first' : ''}" title="${x.inverse ? '越低越好' : '越高越好'}">
+         <span class="ui-s-ico"><span data-icon="${statIcon[x.id] || 'record'}"></span></span>
+         <span class="ui-s-name">${x.name}</span>
+         <span class="ui-s-num">${x.val}</span><em class="ui-s-grade">${x.grade.g}</em>
+       </div>`).join('');
+    paintIcons(rail);
+  }
   set('#hudKeyMat', `${s.keyMats}/${s.keyMax}`);
   set('#hudMat', s.materials);
   // 右上阶段目标（真实 state.goal；无则占位说明）
   set('#hudGoalTitle', p.goalTitle || '弄清周末上课是怎么定下来的');
-  set('#hudGoalNote', p.goalNote || '完成当前阶段的调查以推进目标');
+  set('#hudGoalNote', p.goalNote || '把事实查清楚，把纸留好');
+  set('#hudGoalPctTxt', (p.goalProgress || 0) + '%');
   const gb = $('#hudGoalBar'); if (gb) gb.style.width = (p.goalProgress || 0) + '%';
   set('#hudRel', p.hasSave ? '已与几位同学说过话，详见人物档案。' : '还没有和谁说上话');
   // 保留 v2 的进度/证据小钉子
@@ -1020,7 +1025,11 @@ function openAvatarLayer() {
 
 async function fillTerminal() {
   const p = getProgress();
+  const set = (sel, t) => { const el = $(sel); if (el) el.textContent = t; };
   refreshMenuAvatar();                            // 头像按真实选择渲染，不写死
+  set('#uiMenuName', '林知序');
+  set('#uiMenuCode', `档案号 ${p.code || '0928001'}`);
+  set('#tpStage', p.dayShort ? `${(p.dayLabel || '').split('·')[0].trim()} · ${p.week}` : p.dayLabel);
   const name = $('.pf-name');
   if (name) name.firstChild.textContent = `我 `;
   const lvl = $('.pf-title');
@@ -1029,12 +1038,12 @@ async function fillTerminal() {
   if (xp) xp.innerHTML = `<span>调查经验</span><span>${p.xp} / ${p.xpMax}</span>`;
   const bar = $('#tpBar');
   if (bar) bar.style.width = (p.xp / p.xpMax * 100) + '%';
-  const dayLine = $('#tpStage');
-  if (dayLine) dayLine.textContent = p.dayLabel;
 }
 
 /* ---------- 子界面 ---------- */
-function openSub(app) {
+const PAPER_APPS = new Set(['calendar','goal','materials','shop','schedule','monthly','achieve','notice','update','save','story','redeem']);
+let subHistory = [];
+function openSub(app, noPush) {
   // 回标题：全场景可用的状态出口（主界面/终端/剧情都走同一个二次确认+清理）。
   // 之前缺确认，一按就丢未存档进度；确认后关掉所有弹层再跳，避免盖在标题页上。
   if (app === 'title') {
@@ -1054,8 +1063,10 @@ function openSub(app) {
   const layer = $('#subLayer');
   const title = $('#subTitle'), body = $('#subBody');
   if (!layer) return;
-  // 主题统一走纸面母版（浅色默认）+ body.night 深色语义令牌，不再强制 is-dark 类
-  $('#subLayer .sub-panel')?.classList.remove('is-dark');
+  if (!noPush && !layer.hidden && layer.dataset.app && layer.dataset.app !== app) subHistory.push(layer.dataset.app);
+  layer.dataset.app = app;
+  layer.dataset.pmode = PAPER_APPS.has(app) ? 'paper' : 'dark';
+  const back = $('#subBack'); if (back) back.hidden = subHistory.length === 0;
   title.textContent = APP_TITLES[app] || '界面';
   // 邮件首屏前先同步 localStorage 奖励信，否则第一次渲染漏掉兑换码邮件
   const isMail = app === 'mail';
@@ -1088,7 +1099,8 @@ function openSub(app) {
   if (app === 'map') bindMap();
   if (app === 'hub') bindHub();
 }
-function closeSub() { closeLayer('#subLayer'); maybeResumeVN(); }
+function closeSub() { subHistory = []; closeLayer('#subLayer'); maybeResumeVN(); }
+function subBack() { const prev = subHistory.pop(); if (prev) openSub(prev, true); else closeSub(); }
 
 /* 地点页（全屏地图）：整幅底图 + 「实景缩略图 + 地点名」节点。
    点节点 → 左上角当前状态与左下信息卡切换成该地点（贴图 + 名字），不改存档；
@@ -2244,7 +2256,7 @@ function closeFlow() {
 /* ---------- 事件绑定 ---------- */
 function bind() {
   $('#subClose')?.addEventListener('click', closeSub);
-  $('#subBack')?.addEventListener('click', closeSub);
+  $('#subBack')?.addEventListener('click', subBack);
   // 获得物品页：确定 / 右上 ✕ / 点空白处 都关闭；回车空格也能确定
   $('#igOk')?.addEventListener('click', hideItemGet);
   $('#igClose')?.addEventListener('click', hideItemGet);
