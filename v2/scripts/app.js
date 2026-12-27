@@ -33,13 +33,34 @@ window.__ZB_appPause = () => { v2EnterBackground(); return 'paused'; };
 window.__ZB_appResume = () => { v2LeaveBackground(); return 'resumed'; };
 window.__v2Audio = v2Audio;
 
-/* ============ 诊断日志环形缓冲（仅内存，最多 200 条；导出时自动脱敏 API Key） ============
-   用途：测试阶段反馈定位，不上传、不落盘。只捕获告警/报错，不记录剧情台词或存档内容。 */
+/* ============ 诊断日志环形缓冲（仅内存，最多 200 条；写入与导出均自动脱敏凭据） ============
+   用途：测试阶段反馈定位，不上传、不落盘。只捕获告警/报错的类型、状态与堆栈，
+   不记录剧情台词、AI 对话正文、请求体或存档内容；本机已填 Key 与通用凭据一律打码。 */
 const RUNTIME_LOG = [];
 const MAX_RUNTIME_LOG = 200;
+const runtimeSecrets = () => {
+  const out = [];
+  try {
+    const ai = JSON.parse(localStorage.getItem('zbnx.settings') || '{}')?.ai || {};
+    for (const k of ['apiKey', 'searchKey']) if (typeof ai[k] === 'string' && ai[k].length >= 6) out.push(ai[k]);
+  } catch (e) {}
+  return out;
+};
+const redactLogText = s => {
+  let t = String(s ?? '');
+  for (const secret of runtimeSecrets()) if (secret) t = t.split(secret).join('[REDACTED]');
+  return t
+    .replace(/([?&](?:key|api_key|apikey|token|access_token|secret)=)[^&#\s]*/gi, '$1[REDACTED]')
+    .replace(/(Authorization\s*[:=]\s*)(Bearer\s+)?[^\s,;"']+/gi, '$1[REDACTED]')
+    .replace(/((?:api[_-]?key|apikey|search[_-]?key|access[_-]?token|token|secret|password)\s*[:=]\s*)[^\s,;"'&]+/gi, '$1[REDACTED]')
+    .replace(/("(?:prompt|messages|content|system|query|answer|text)"\s*:\s*)(?:"(?:\\.|[^"\\])*"|\[[\s\S]{0,400}\]|\{[\s\S]{0,400}\})/gi, '$1"[REDACTED]"')
+    .replace(/\b(sk-[A-Za-z0-9_-]{8,})\b/g, '[REDACTED]')
+    .replace(/(https?:\/\/)[^/\s:@]+:[^@\s]+@/gi, '$1[REDACTED]@')
+    .replace(/((?:[A-Za-z]:\\Users\\|file:\/\/\/[A-Za-z]:\/Users\/))[^/\s\\)]+/gi, '$1[USER]');
+};
 const pushRuntimeLog = (level, msg, extra='') => {
   RUNTIME_LOG.push({ ts:new Date().toISOString(), level,
-    msg:String(msg).slice(0,600), extra:extra ? String(extra).slice(0,800) : '' });
+    msg:redactLogText(msg).slice(0,600), extra:extra ? redactLogText(extra).slice(0,800) : '' });
   if (RUNTIME_LOG.length > MAX_RUNTIME_LOG) RUNTIME_LOG.splice(0, RUNTIME_LOG.length - MAX_RUNTIME_LOG);
 };
 window.__v2RuntimeLog = RUNTIME_LOG;
@@ -1698,12 +1719,23 @@ function saveTextFile(fname, text, label='文件') {
   }
   fallbackHtmlDownload(text, fname, label);
 }
-/* 脱敏：导出文件与日志绝不携带 API Key / 搜索 Key 明文 */
-function redactSettingsForExport(s) {
+/* 脱敏：导出文件与日志绝不携带 API Key / 搜索 Key / URL 查询凭据明文 */
+function redactSettingsForExport(s, { forLog = false } = {}) {
   const clone = JSON.parse(JSON.stringify(s || {}));
+  const scrubUrl = u => {
+    if (typeof u !== 'string' || !u.trim()) return u;
+    try { const url = new URL(u); url.search = ''; url.hash = ''; url.username = ''; url.password = ''; return url.toString(); }
+    catch (e) { return '[已脱敏地址]'; }
+  };
   if (clone.ai) {
     if (clone.ai.apiKey) clone.ai.apiKey = '';
     if (clone.ai.searchKey) clone.ai.searchKey = '';
+    if (clone.ai.apiBaseUrl) clone.ai.apiBaseUrl = scrubUrl(clone.ai.apiBaseUrl);
+    if (clone.ai.searchApi) clone.ai.searchApi = scrubUrl(clone.ai.searchApi);
+    if (forLog) {
+      if (clone.ai.systemPrompt) clone.ai.systemPrompt = '（已自定义，内容不导出）';
+      if (clone.ai.chatPrompt) clone.ai.chatPrompt = '（已自定义，内容不导出）';
+    }
   }
   return clone;
 }
@@ -1727,25 +1759,24 @@ function handleSetAct(act) {
     const keys = [];
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k && k.startsWith('zbnx.')) keys.push(`${k} (${String(localStorage.getItem(k) || '').length} chars)`);
+      if (k && k.startsWith('zbnx.')) keys.push(k);
     }
     const lines = [
       '《不属于我的周末》运行日志（仅本机生成，未上传）',
       `导出时间：${new Date().toISOString()}`,
       `版本：content=${ver.content || 'n/a'} shell=${ver.shell || 'n/a'}`,
-      `环境：${navigator.userAgent}`,
-      `视口：${innerWidth}x${innerHeight} DPR=${devicePixelRatio}`,
+      `环境：平台 ${navigator.platform || '-'} ｜ 语言 ${navigator.language || '-'} ｜ 屏幕 ${screen.width}x${screen.height} ｜ 视口 ${innerWidth}x${innerHeight} ｜ DPR ${devicePixelRatio}`,
       `日志条数：${RUNTIME_LOG.length} / ${MAX_RUNTIME_LOG}`,
       '',
-      '--- 本地键清单（仅键名与长度，不含内容）---',
+      '--- 本地键清单（仅键名，不含键值与内容）---',
       ...keys,
       '',
-      '--- 设置摘要（API Key 已脱敏）---',
-      JSON.stringify(redactSettingsForExport(getSettings()), null, 2),
+      '--- 设置摘要（API Key / 搜索 Key / 接口地址凭据与自定义提示词正文已脱敏）---',
+      redactLogText(JSON.stringify(redactSettingsForExport(getSettings(), { forLog:true }), null, 2)),
       '',
-      '--- 最近告警 / 报错 ---',
+      '--- 最近告警 / 报错（仅类型、状态与堆栈，不含对话正文、请求体与存档内容）---',
       ...(RUNTIME_LOG.length ? RUNTIME_LOG.map(r =>
-        `[${r.ts}] ${r.level.toUpperCase()} ${r.msg}${r.extra ? ' | ' + r.extra : ''}`) : ['（本次运行暂无告警或报错）'])
+        `[${r.ts}] ${r.level.toUpperCase()} ${redactLogText(r.msg)}${r.extra ? ' | ' + redactLogText(r.extra) : ''}`) : ['（本次运行暂无告警或报错）'])
     ];
     saveTextFile(`不属于我的周末-运行日志-${new Date().toISOString().slice(0,10)}.txt`, lines.join('\n'), '运行日志');
   } else if (act === 'exportSettings') {
@@ -1830,7 +1861,7 @@ function handleSetAct(act) {
       aboutPrivacy: ['隐私政策要点', '所有游戏进度与设置保存在本机 localStorage，不上传作者；「问薄荷」仅在你主动启用并填入自有接口时把你的输入发往该接口，API Key 只存本机。可随时导出或一键清除。完整条款见启动器首页与游戏官网。'],
       aboutNda: ['测试保密协议要点', '内测安装包、内测码、未公开剧情/美术/音乐与 BUG 信息属于保密范围；不得外传安装包或码值、不得未经许可直播上传或剧透、不得转让内测资格。通过官方渠道向作者或仓库提交反馈截图不算违约；保密期至正式公开发布之日止，届时仍未公开的后续内容单独延续。违约将终止测试资格并赔偿全部实际损失及合理维权费用。启动器首页可单独勾选确认。'],
       aboutLicense: ['许可与音乐署名', '代码与原创文本按 LicenseRef-MITNC-1.1（source-available，非 OSI 开源）；23 段场景配乐为 Kevin MacLeod CC BY 4.0（详见 README 曲目表），title.mp3 为 AI 生成，home.mp3 为程序合成，UI 音效程序合成。'],
-      aboutFeedback: ['问题反馈渠道', '测试阶段通过官方 GitHub Issues 提交问题；反馈时建议先到「数据与日志 → 导出运行日志」，日志会自动打码 API Key。']
+      aboutFeedback: ['问题反馈渠道', '测试阶段通过官方 GitHub Issues 提交问题；反馈时建议先到「数据与日志 → 导出运行日志」，日志会自动打码 API Key、搜索 Key 与接口地址凭据，不记录对话正文与存档内容。']
     };
     const item = ABOUT[act]; if (item) sysAlert(item[1], item[0]);
   }

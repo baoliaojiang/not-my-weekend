@@ -18,17 +18,33 @@ const buf = [];
 let installed = false;
 let bootAt = Date.now();
 
+/** 凭据脱敏：本机 Key、Authorization、URL 查询凭据与常见 token 一律打码 */
+function redact(s) {
+  let t = String(s ?? '');
+  try {
+    const ai = JSON.parse(localStorage.getItem('zbnx.settings') || '{}')?.ai || {};
+    for (const k of ['apiKey', 'searchKey']) if (typeof ai[k] === 'string' && ai[k].length >= 6) t = t.split(ai[k]).join('[REDACTED]');
+  } catch (e) {}
+  return t
+    .replace(/([?&](?:key|api_key|apikey|token|access_token|secret)=)[^&#\s]*/gi, '$1[REDACTED]')
+    .replace(/(Authorization\s*[:=]\s*)(Bearer\s+)?[^\s,;"']+/gi, '$1[REDACTED]')
+    .replace(/((?:api[_-]?key|apikey|search[_-]?key|access[_-]?token|token|secret|password)\s*[:=]\s*)[^\s,;"'&]+/gi, '$1[REDACTED]')
+    .replace(/("(?:prompt|messages|content|system|query|answer|text)"\s*:\s*)(?:"(?:\\.|[^"\\])*"|\[[\s\S]{0,400}\]|\{[\s\S]{0,400}\})/gi, '$1"[REDACTED]"')
+    .replace(/\b(sk-[A-Za-z0-9_-]{8,})\b/g, '[REDACTED]')
+    .replace(/(https?:\/\/)[^/\s:@]+:[^@\s]+@/gi, '$1[REDACTED]@');
+}
+
 /** 单条记录；字段短，方便对方一眼扫完 */
 function push(level, msg, extra) {
   try {
     const t = new Date();
     const p = (n, w = 2) => String(n).padStart(w, '0');
     const ts = `${p(t.getHours())}:${p(t.getMinutes())}:${p(t.getSeconds())}.${p(t.getMilliseconds(), 3)}`;
-    let line = `[${ts}] ${level} ${msg}`;
+    let line = `[${ts}] ${level} ${redact(msg)}`;
     if (extra !== undefined) {
       try {
         const v = typeof extra === 'string' ? extra : JSON.stringify(extra);
-        if (v && v !== '{}' && v !== 'null') line += ' ' + v.slice(0, 600);
+        if (v && v !== '{}' && v !== 'null') line += ' ' + redact(v).slice(0, 600);
       } catch (e) { /* 循环引用之类，忽略附加信息 */ }
     }
     buf.push(line);
@@ -51,8 +67,7 @@ function env() {
   try {
     add('时间', new Date().toString());
     add('页面地址', location.href.replace(/[?#].*$/, ''));
-    add('UA', navigator.userAgent);
-    add('平台', `${navigator.platform || '-'} · 语言 ${navigator.language || '-'}`);
+    add('环境摘要', `${navigator.platform || '-'} · 语言 ${navigator.language || '-'}（不导出完整 UA、IP 或设备唯一标识）`);
     add('屏幕', `${screen.width}x${screen.height} @${window.devicePixelRatio || 1}x · 视口 ${innerWidth}x${innerHeight}`);
     add('时区', Intl.DateTimeFormat().resolvedOptions().timeZone || '-');
     add('内存', navigator.deviceMemory ? navigator.deviceMemory + ' GB' : '未提供');
@@ -140,12 +155,12 @@ export function dumpLog() {
     `本次会话已运行 ${Math.round((Date.now() - bootAt) / 1000)} 秒，记录 ${buf.length} 条`,
     ''
   ].join('\n');
-  const body = buf.length ? buf.join('\n') : '（没有记录到事件）';
+  const body = buf.length ? redact(buf.join('\n')) : '（没有记录到事件）';
   const tail = '\n\n========== 反馈时请附上 ==========\n'
     + '1. 出问题时你在做什么（哪一章、点了哪个按钮）\n'
     + '2. 这份日志文件\n'
     + '3. 如果有截图更好\n';
-  return head + body + tail;
+  return redact(head + body + tail);
 }
 
 /** 反馈面板里给一句最短的摘要，方便玩家直接复制 */

@@ -508,7 +508,7 @@ export function renderSettings(){
       <p class="ui-set-foot">不填也能玩：所有答复走内置文案，失败自动回退。V1 的 AI 设置全部通用。</p>`,
     data: () => `
       <h4 class="ui-set-gt">数据与日志</h4>
-      ${setRow('导出运行日志','最近 200 条告警/报错 + 设备与设置摘要（自动脱敏 Key），用于反馈定位',`<button class="ui-btn" data-setact="exportLog" type="button">导出日志</button>`)}
+      ${setRow('导出运行日志','最近 200 条告警/报错 + 环境/视口与脱敏设置摘要（仅键名，不含对话正文与凭据）',`<button class="ui-btn" data-setact="exportLog" type="button">导出日志</button>`)}
       ${setRow('导出设置','只备份 zbnx.settings（API Key 留空）',`<button class="ui-btn" data-setact="exportSettings" type="button">导出设置</button>`)}
       ${setRow('导入设置','从设置备份恢复；不影响存档',`<button class="ui-btn" data-setact="importSettings" type="button">导入设置</button>`)}
       ${setRow('恢复默认设置','只重置设置，不动存档与已读',`<button class="ui-btn" data-setact="resetSettings" type="button">恢复默认</button>`)}
