@@ -1,7 +1,7 @@
 /* 从真源同步官网协议与可读 MD 文档：
  *   node build/gen-agreements.mjs
  * 真源 → 产物（单向生成，禁止手改产物）：
- *   scripts/data/notices.js  → site/agreements.js、docs/用户协议.md、docs/隐私政策.md
+ *   scripts/data/notices.js  → site/agreements.js、docs/用户协议.md、docs/隐私政策.md、docs/测试保密协议.md
  *   v2/scripts/launcher.js   → site/agreements.js 的 ageHtml、docs/适龄提示.md
  *   LICENSE（根目录）        → docs/许可协议.md
  */
@@ -18,7 +18,7 @@ const pick = id => {
   if (!n) throw new Error('notices.js 缺少协议: ' + id);
   return { id: n.id, title: n.title, date: n.date, md: n.md };
 };
-const agreements = [pick('user-agreement'), pick('privacy-policy')];
+const agreements = [pick('user-agreement'), pick('privacy-policy'), pick('test-nda')];
 
 const fn = launcher.match(/function openAgeNote\(\)\s*\{[\s\S]*?body:\s*`([\s\S]*?)`\s*\}\);/);
 if (!fn) throw new Error('launcher.js 未能提取 openAgeNote 的适龄说明正文');
@@ -31,8 +31,8 @@ fs.writeFileSync(path.join(ROOT, 'site', 'agreements.js'), outSite, 'utf8');
 
 const docs = path.join(ROOT, 'docs');
 const writeMd = (name, title, body, src) => {
-  const head = `# ${title}\n\n> 版本日期：${agreements.find(a => a.id === src)?.date || '2026年12月25日'}`
-    + `｜真源：\`${src === 'user-agreement' || src === 'privacy-policy' ? 'scripts/data/notices.js' : src}\``
+  const head = `# ${title}\n\n> 版本日期：${agreements.find(a => a.id === src)?.date || '2026年12月27日'}`
+    + `｜真源：\`scripts/data/notices.js\``
     + `｜由 \`node build/gen-agreements.mjs\` 单向生成，**仅供阅读，请勿手改**，修改请改真源。\n\n---\n\n`;
   fs.writeFileSync(path.join(docs, name), head + body.trim() + '\n', 'utf8');
 };
@@ -72,9 +72,12 @@ const ageMd = ageHtml
   .split('\n').map(s => s.trim()).filter(Boolean)
   .join('\n').replace(/(【[^】]+】[^\n]*)\n(?=【)/g, '$1\n\n');
 
-for (const a of agreements) {
-  writeMd(a.id === 'user-agreement' ? '用户协议.md' : '隐私政策.md', a.title, a.md, a.id);
-}
+const MD_NAME = {
+  'user-agreement': '用户协议.md',
+  'privacy-policy': '隐私政策.md',
+  'test-nda': '测试保密协议.md'
+};
+for (const a of agreements) writeMd(MD_NAME[a.id], a.title, a.md, a.id);
 const licTxt = licenseToMd(fs.readFileSync(path.join(ROOT, 'LICENSE'), 'utf8'));
 fs.writeFileSync(path.join(docs, '许可协议.md'),
   '# 《不属于我的周末》许可协议（LICENSE 阅读版）\n\n'
@@ -87,5 +90,5 @@ fs.writeFileSync(path.join(docs, '适龄提示.md'),
 
 console.log('generated:', [
   'site/agreements.js',
-  'docs/用户协议.md', 'docs/隐私政策.md', 'docs/许可协议.md', 'docs/适龄提示.md'
+  'docs/用户协议.md', 'docs/隐私政策.md', 'docs/测试保密协议.md', 'docs/许可协议.md', 'docs/适龄提示.md'
 ].join(', '));

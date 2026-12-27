@@ -24,13 +24,8 @@
   src:url("../../assets/fonts/MiSans-Semibold.woff2") format("woff2");
   font-weight:600 700;font-display:swap;
 }
-/* 测试阶段默认字体（主人提供）；可切回 MiSans */
-@font-face{
-  font-family:"H7GBK";
-  src:url("../../assets/fonts/H7GBK-Heavy.ttf") format("truetype");
-  font-weight:400 900;font-display:swap;
-}
-:root{ --font-main:"H7GBK","MiSans",-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; }
+/* 正文唯一字体 MiSans（2026-12-27 主人定，H7GBK 已删除） */
+:root{ --font-main:"MiSans",-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; }
 
 /* —— Layer 2 色彩：全部取自我方 tokens，不新造色 —— */
 /* 特异性必须 ≥ body:not(.glass)(0,1,1)，否则 tokens.css 的浅 --flat 会赢，

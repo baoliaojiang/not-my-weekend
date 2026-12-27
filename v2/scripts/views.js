@@ -439,7 +439,8 @@ export function renderPhoneChat(){
    所有值来自 window.__v2Settings（localStorage 的 zbnx.settings，与 V1 同一份）；能操作的真操作，无实现的诚实标注。 */
 const SET_NAV = [
   ['read','阅读','log'], ['sound','声音','play'], ['ui','界面','view'],
-  ['ai','AI 接口','auto'], ['data','数据','save'], ['save','存档与设置','calendar'], ['update','更新','update']
+  ['ai','AI 接口','auto'], ['data','数据与日志','save'], ['save','存档备份','calendar'],
+  ['update','更新公告','update'], ['about','关于与协议','shield']
 ];
 const VAL = {
   textSpeed:{slow:0.45,normal:1,fast:1.5},   // 与 CONFIG.textSpeeds 同口径
@@ -471,7 +472,7 @@ export function renderSettings(){
     read: () => `
       <h4 class="ui-set-gt">阅读</h4>
       ${previewBox(s)}
-      ${setRow('文字显示速度','点对话框可立刻显示整句；改完点上方试读当场看效果',segSet('textSpeed',[['slow','慢'],['normal','标准'],['fast','快']],s.textSpeed||'normal'))}
+      ${setRow('文字显示速度','点对话框可立刻显示整句；改完点上方试读当场看效果',segSet('textSpeed',[['slow','慢'],['normal','标准'],['fast','快'],['instant','立即']],s.textSpeed||'normal'))}
       ${setRow('对话字号','只影响对话正文，界面字号不动',rangeSet('dlgScale',80,160,1,Math.round((s.dlgScale||1)*100),'%'))}
       ${setRow('自动播放速度','整句显示完后的停顿',rangeSet('autoSpeed',0.5,2.5,0.25,s.autoSpeed||1,'x'))}`,
     sound: () => `
@@ -483,14 +484,13 @@ export function renderSettings(){
     ui: () => `
       <h4 class="ui-set-gt">界面</h4>
       ${setRow('深色模式','默认白色；开启后同一套界面换成深墨配色',toggleSet('nightMode',!!s.nightMode))}
-      ${setRow('字体','测试阶段默认新字体；可切回 MiSans',segSet('fontFamily',[['h7gbk','测试字体'],['misans','MiSans']],s.fontFamily||'h7gbk'))}
+      ${setRow('界面字体','固定 MiSans；标题使用钉钉进步体','<span class="ui-set-val">MiSans</span>')}
       ${setRow('液态玻璃透明度','调高玻璃更透，字会变难读',rangeSet('glassAlpha',0,100,1,s.glassAlpha||0,'%'))}
       ${setRow('界面动画','晕动症或旧机器可关',toggleSet('motion',s.motion!=='reduced'))}
       ${setRow('屏幕边距','刘海屏之上再加一圈留白',rangeSet('safePad',0,48,1,s.safePad||0,'px'))}
       ${setRow('主角性别','只换立绘，剧情不变',segSet('protagonist',[['male','男主'],['female','女主']],s.protagonist||'male'))}
       ${setRow('显示主角立绘','第一人称也画出「我」',toggleSet('showPlayerSprite',s.showPlayerSprite!==false))}
-      ${setRow('显示地点标签','',toggleSet('showPlaceTag',s.showPlaceTag!==false))}
-      ${setRow('跳过前先看本节摘要','',toggleSet('skipUnreadAsk',s.skipUnreadAsk!==false))}`,
+      ${setRow('显示地点标签','剧情对话框上方的当前位置',toggleSet('showPlaceTag',s.showPlaceTag!==false))}`,
     ai: () => `
       <h4 class="ui-set-gt">AI 接口（可选）</h4>
       ${setRow('启用 AI 接口','用于「问薄荷」与政务答复；剧情不依赖它',toggleSet('aiOn',!!s.ai?.on))}
@@ -507,24 +507,36 @@ export function renderSettings(){
       ${setRow('搜索接口 Key','只存本机',`<input class="set-input ui-input" type="password" data-setinput="aiSearchKey" value="${s.ai?.searchKey||''}" aria-label="搜索接口 Key">`)}
       <p class="ui-set-foot">不填也能玩：所有答复走内置文案，失败自动回退。V1 的 AI 设置全部通用。</p>`,
     data: () => `
-      <h4 class="ui-set-gt">数据</h4>
-      ${setRow('恢复默认设置','只重置设置，不动存档与已读',`<button class="btn btn-sm g-inner" data-setact="resetSettings">恢复默认</button>`)}
-      ${setRow('清除已读记录','所有剧情重新标为未读',`<button class="btn btn-sm g-inner" data-setact="clearRead">清除已读</button>`)}
-      ${setRow('一键清档','删全部存档/进度/已读，不可恢复；设置与 Key 保留',`<button class="btn btn-sm g-inner danger" data-setact="wipeSave">一键清档</button>`)}
-      <p class="ui-set-foot">清档前建议先导出存档备份。删除会经过二次确认。</p>`,
+      <h4 class="ui-set-gt">数据与日志</h4>
+      ${setRow('导出运行日志','最近 200 条告警/报错 + 设备与设置摘要（自动脱敏 Key），用于反馈定位',`<button class="ui-btn" data-setact="exportLog" type="button">导出日志</button>`)}
+      ${setRow('导出设置','只备份 zbnx.settings（API Key 留空）',`<button class="ui-btn" data-setact="exportSettings" type="button">导出设置</button>`)}
+      ${setRow('导入设置','从设置备份恢复；不影响存档',`<button class="ui-btn" data-setact="importSettings" type="button">导入设置</button>`)}
+      ${setRow('恢复默认设置','只重置设置，不动存档与已读',`<button class="ui-btn" data-setact="resetSettings" type="button">恢复默认</button>`)}
+      ${setRow('清除已读记录','所有剧情重新标为未读',`<button class="ui-btn" data-setact="clearRead" type="button">清除已读</button>`)}
+      ${setRow('一键清档','删全部存档/进度/已读，不可恢复；设置与 Key 保留',`<button class="ui-btn danger" data-setact="wipeSave" type="button">一键清档</button>`)}
+      <p class="ui-set-foot">清档前建议先导出存档备份。删除会经过二次确认；导出的文本会自动打码 API Key。</p>`,
     save: () => `
-      <h4 class="ui-set-gt">存档与设置</h4>
-      ${setRow('导出存档','下载一份备份到本地',`<button class="btn btn-sm g-inner" data-setact="exportSave">导出</button>`)}
-      ${setRow('导入存档','从备份文件恢复',`<button class="btn btn-sm g-inner" data-setact="importSave">导入</button>`)}
-      <p class="ui-set-foot">主线与支线各用一套槽位，导入不会互相顶掉。</p>`,
+      <h4 class="ui-set-gt">存档备份</h4>
+      ${setRow('导出存档','下载一份 zbnx.* 本地数据备份（Key 自动脱敏）',`<button class="ui-btn" data-setact="exportSave" type="button">导出</button>`)}
+      ${setRow('导入存档','从备份文件恢复，导入前二次确认',`<button class="ui-btn" data-setact="importSave" type="button">导入</button>`)}
+      <p class="ui-set-foot">主线与支线各用一套槽位；导入不会互相顶掉。备份里的 API Key 会被清空，导入后保留本机原 Key。</p>`,
     update: () => `
-      <h4 class="ui-set-gt">更新</h4>
-      ${setRow('检查更新',`当前版本 v${window.__ZB_VERSION__?.content || window.__ZB_VERSION__?.shell || '0.7.3.0'}`,`<button class="btn btn-sm g-inner" data-setact="checkUpdate">检查更新</button>`)}
-      <p class="ui-set-foot">公告页可查看全部历史版本更新日志。</p>`
+      <h4 class="ui-set-gt">更新与公告</h4>
+      ${setRow('检查更新',`当前版本 v${window.__ZB_VERSION__?.content || window.__ZB_VERSION__?.shell || '0.7.3.0'}`,`<button class="ui-btn primary" data-setact="checkUpdate" type="button">检查更新</button>`)}
+      ${setRow('更新日志与公告','查看全部历史版本更新说明',`<button class="ui-btn" data-setact="openNotice" type="button">查看公告</button>`)}
+      <p class="ui-set-foot">当前为测试阶段，下载入口在官方渠道开放后提供。</p>`,
+    about: () => `
+      <h4 class="ui-set-gt">关于与协议</h4>
+      ${setRow('使用许可协议','测试阶段个人非商业；完整条款见启动器与官网',`<button class="ui-btn" data-setact="aboutTerms" type="button">查看要点</button>`)}
+      ${setRow('个人信息保护政策','数据全在本机；问薄荷仅向玩家自填接口发送请求',`<button class="ui-btn" data-setact="aboutPrivacy" type="button">查看要点</button>`)}
+      ${setRow('测试保密协议','内测安装包/剧情/截图保密范围与豁免',`<button class="ui-btn" data-setact="aboutNda" type="button">查看要点</button>`)}
+      ${setRow('许可与音乐署名','MITNC-1.1（source-available）+ 23 首 CC BY 4.0 配乐',`<button class="ui-btn" data-setact="aboutLicense" type="button">查看署名</button>`)}
+      ${setRow('问题反馈','测试阶段请通过官方 GitHub Issues 提交',`<button class="ui-btn" data-setact="aboutFeedback" type="button">反馈渠道</button>`)}
+      <p class="ui-set-foot">完整协议全文请在启动器首页或游戏官网查阅；反馈时建议先导出运行日志。</p>`
   };
   return `<div class="ui-set-wrap">
-    <nav class="ui-set-rail">${SET_NAV.map(([k,l,ico])=>`<button type="button" class="set-nav-btn${k===cur?' is-on':''}" data-setgroup="${k}" aria-label="${l}" title="${l}"><span class="sn-ico" data-icon="${ico}"></span><span class="sn-label">${l}</span></button>`).join('')}</nav>
-    <div class="ui-set-list">${g[cur]()}</div>
+    <nav class="ui-set-rail" aria-label="设置分组">${SET_NAV.map(([k,l,ico])=>`<button type="button" class="set-nav-btn${k===cur?' is-on':''}" data-setgroup="${k}" aria-label="${l}" title="${l}"><span class="sn-ico" data-icon="${ico}"></span></button>`).join('')}</nav>
+    <div class="ui-set-list">${g[cur]?g[cur]():g.read()}</div>
   </div>`;
 }
 export function setSettingsGroup(k){ renderSettings.group = k; }

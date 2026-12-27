@@ -264,7 +264,7 @@ const SETTINGS_DEFAULT = {
   muteOnBg:true,
   // v2 引擎仍用到的兼容字段（打字速度 0-100）
   textSpeedNum:50, reduceMotion:false, auto:false,
-  fontFamily:'h7gbk'   // 测试阶段默认用主人提供的新字体；可切回 misans
+  fontFamily:'misans'  // 2026-12-27 主人定：正文 100% MiSans，H7GBK 已移除
 };
 export const SETTINGS_DEFAULTS = SETTINGS_DEFAULT;
 export function getSettings() { return { ...SETTINGS_DEFAULT, ...readJSON(K.settings, {}) }; }
@@ -305,11 +305,11 @@ export function applySettings(s) {
   root.style.setProperty('--lg-blur-k', String(1 + ga / 100));
   root.style.setProperty('--safe-pad', `${Number(s.safePad ?? 0)}px`);
   root.style.setProperty('--dlg-size', String(Number(s.dlgScale ?? 1)));
-  // 字体切换：h7gbk（测试默认） / misans
-  const fam = s.fontFamily === 'misans'
-    ? '"MiSans",-apple-system,"PingFang SC","Microsoft YaHei",sans-serif'
-    : '"H7GBK","MiSans",-apple-system,"PingFang SC","Microsoft YaHei",sans-serif';
-  root.style.setProperty('--font-main', fam);
+  // 字体唯一母版：MiSans（标题展示适量钉钉进步体由 game-ui.css 定义），不再提供 H7GBK 切换
+  root.style.setProperty('--font-main', '"MiSans",-apple-system,"PingFang SC","Microsoft YaHei",sans-serif');
+  // 真实生效的界面开关：地点标签显隐
+  const dlgPlace = document.querySelector('#dlgPlace');
+  if (dlgPlace) dlgPlace.hidden = s.showPlaceTag === false;
 }
 
 /* ---------- 写回（兑换码奖励等） ---------- */

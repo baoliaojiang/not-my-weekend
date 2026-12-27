@@ -7,10 +7,8 @@
    ========================================================================= */
 @font-face{font-family:"MiSans";src:url("../../assets/fonts/MiSans-Regular.woff2") format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"MiSans";src:url("../../assets/fonts/MiSans-Semibold.woff2") format("woff2");font-weight:600 700;font-display:swap}
-@font-face{font-family:"H7GBK";src:url("../../assets/fonts/H7GBK-Heavy.ttf") format("truetype");font-weight:400 900;font-display:swap}
-
 :root{
-  --font-main:"H7GBK","MiSans",-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  --font-main:"MiSans",-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
   --red:#b82a21; --red-hi:#e0432f; --red-deep:#6c1310;
   --teal:#79d9df; --band:#0f2429; --cream:#f3ede1;
   --ink:#15181d; --paper:#f7f4ee; --gold:#e7c58a;

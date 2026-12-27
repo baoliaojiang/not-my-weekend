@@ -33,6 +33,22 @@ window.__ZB_appPause = () => { v2EnterBackground(); return 'paused'; };
 window.__ZB_appResume = () => { v2LeaveBackground(); return 'resumed'; };
 window.__v2Audio = v2Audio;
 
+/* ============ 诊断日志环形缓冲（仅内存，最多 200 条；导出时自动脱敏 API Key） ============
+   用途：测试阶段反馈定位，不上传、不落盘。只捕获告警/报错，不记录剧情台词或存档内容。 */
+const RUNTIME_LOG = [];
+const MAX_RUNTIME_LOG = 200;
+const pushRuntimeLog = (level, msg, extra='') => {
+  RUNTIME_LOG.push({ ts:new Date().toISOString(), level,
+    msg:String(msg).slice(0,600), extra:extra ? String(extra).slice(0,800) : '' });
+  if (RUNTIME_LOG.length > MAX_RUNTIME_LOG) RUNTIME_LOG.splice(0, RUNTIME_LOG.length - MAX_RUNTIME_LOG);
+};
+window.__v2RuntimeLog = RUNTIME_LOG;
+const _origConsoleErr = console.error.bind(console), _origConsoleWarn = console.warn.bind(console);
+console.error = (...a) => { pushRuntimeLog('error', a.map(x => x instanceof Error ? (x.stack||x.message) : String(x)).join(' ')); _origConsoleErr(...a); };
+console.warn  = (...a) => { pushRuntimeLog('warn',  a.map(x => x instanceof Error ? (x.message) : String(x)).join(' ')); _origConsoleWarn(...a); };
+window.addEventListener('error', e => pushRuntimeLog('error', e.message || 'unknown error', `${e.filename||''}:${e.lineno||0}`));
+window.addEventListener('unhandledrejection', e => pushRuntimeLog('error', 'unhandledrejection', e.reason?.stack || String(e.reason)));
+
 /* ============ 立绘舞台 ============
    主角按当前选择的性别显示主角立绘并贴在对话框旁；其余说话人按名字稳定散列到
    我方现成立绘，保证同场不同人不会长得一样（不引入任何外部作品角色名）。 */
@@ -640,12 +656,13 @@ function renderVNNode(n) {
   const closeup = !!vn?._showcase && !!speaker;
   box?.classList.toggle('is-self', isSelf || closeup);
   // 说话人立绘（主角贴对话框；其余人若引擎已入 scene.sprites 则已由舞台渲染，不在此重复堆叠）
+  const showSelfSprite = getSettings().showPlayerSprite !== false;
   if (n.t === 'say' && speaker) {
     const stageId = rawId || speaker;
-    if (isSelf || closeup || n.sprite) SpriteStage.ensure(stageId, isSelf || closeup, vn?.index ?? 0);
+    if ((isSelf && showSelfSprite) || closeup || n.sprite) SpriteStage.ensure(stageId, isSelf || closeup, vn?.index ?? 0);
   }
   if (n.t === 'narr') SpriteStage.retireUnused();
-  SpriteStage.render($('#vnSprites'), (isSelf || closeup) ? (rawId || speaker) : '', closeup ? (rawId || speaker) : '');
+  SpriteStage.render($('#vnSprites'), ((isSelf && showSelfSprite) || closeup) ? (rawId || speaker) : '', closeup ? (rawId || speaker) : '');
   const bar = $('#vnProgress');
   if (bar && vn) bar.style.width = (vn.index / Math.max(1, vn.nodes.length) * 100) + '%';
 }
@@ -1653,16 +1670,45 @@ function setSettingBool(key, val) {
   else if (key === 'aiOn') { const s = getSettings(); setSetting('ai', { ...(s.ai||{}), on: val }); }
   else setSetting(key, val);
 }
-function fallbackHtmlDownload(json, fname) {
+function fallbackHtmlDownload(json, fname, label='文件') {
   const blob = new Blob([json], {type:'application/json'});
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a'); a.href = url; a.download = fname;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  toast('存档已导出');
+  v2Toast(label + '已导出');
+}
+function v2Toast(t) {
+  const h = $('#vnHint') || $('#gameHint');
+  if (h) { h.textContent = t; h.hidden = false; clearTimeout(h._t); h._t = setTimeout(()=>{ h.hidden = true; }, 2400); }
+}
+/* 三端统一的文本导出：Android 原生桥 → Electron 保存对话框 → 浏览器 Blob 下载 */
+function saveTextFile(fname, text, label='文件') {
+  const bridge = window.ZBApp || window.zbApp;
+  if (bridge && typeof bridge.saveText === 'function') {
+    const path = bridge.saveText(fname, text);
+    if (path) { v2Toast(label + '已导出到：' + path); return; }
+  }
+  if (window.zbUpdate && typeof window.zbUpdate.saveText === 'function') {
+    window.zbUpdate.saveText(fname, text).then(r => {
+      if (r && r.ok) v2Toast(label + '已导出：' + (r.path || fname));
+      else fallbackHtmlDownload(text, fname, label);
+    }).catch(() => fallbackHtmlDownload(text, fname, label));
+    return;
+  }
+  fallbackHtmlDownload(text, fname, label);
+}
+/* 脱敏：导出文件与日志绝不携带 API Key / 搜索 Key 明文 */
+function redactSettingsForExport(s) {
+  const clone = JSON.parse(JSON.stringify(s || {}));
+  if (clone.ai) {
+    if (clone.ai.apiKey) clone.ai.apiKey = '';
+    if (clone.ai.searchKey) clone.ai.searchKey = '';
+  }
+  return clone;
 }
 function handleSetAct(act) {
-  const toast = (t) => { const h = $('#vnHint') || $('#gameHint'); if (h) { h.textContent = t; h.hidden = false; setTimeout(()=>h.hidden=true,2200); } };
+  const toast = v2Toast;
   if (act === 'resetSettings') {
     Object.keys(SETTINGS_DEFAULTS).forEach(k => setSetting(k, SETTINGS_DEFAULTS[k]));
     window.__v2Settings = getSettings(); applySettings(getSettings()); toast('已恢复默认设置');
@@ -1676,31 +1722,71 @@ function handleSetAct(act) {
       try { ['zbnx.save.0','zbnx.save.auto','zbnx.side','zbnx.read'].forEach(k=>localStorage.removeItem(k)); } catch(e){}
       toast('存档已清空');
     });
+  } else if (act === 'exportLog') {
+    const ver = window.__ZB_VERSION__ || {};
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('zbnx.')) keys.push(`${k} (${String(localStorage.getItem(k) || '').length} chars)`);
+    }
+    const lines = [
+      '《不属于我的周末》运行日志（仅本机生成，未上传）',
+      `导出时间：${new Date().toISOString()}`,
+      `版本：content=${ver.content || 'n/a'} shell=${ver.shell || 'n/a'}`,
+      `环境：${navigator.userAgent}`,
+      `视口：${innerWidth}x${innerHeight} DPR=${devicePixelRatio}`,
+      `日志条数：${RUNTIME_LOG.length} / ${MAX_RUNTIME_LOG}`,
+      '',
+      '--- 本地键清单（仅键名与长度，不含内容）---',
+      ...keys,
+      '',
+      '--- 设置摘要（API Key 已脱敏）---',
+      JSON.stringify(redactSettingsForExport(getSettings()), null, 2),
+      '',
+      '--- 最近告警 / 报错 ---',
+      ...(RUNTIME_LOG.length ? RUNTIME_LOG.map(r =>
+        `[${r.ts}] ${r.level.toUpperCase()} ${r.msg}${r.extra ? ' | ' + r.extra : ''}`) : ['（本次运行暂无告警或报错）'])
+    ];
+    saveTextFile(`不属于我的周末-运行日志-${new Date().toISOString().slice(0,10)}.txt`, lines.join('\n'), '运行日志');
+  } else if (act === 'exportSettings') {
+    const json = JSON.stringify({ app:'不属于我的周末', kind:'settings', exportedAt:new Date().toISOString(),
+      data:{ 'zbnx.settings': redactSettingsForExport(getSettings()) } }, null, 2);
+    saveTextFile(`不属于我的周末-设置-${new Date().toISOString().slice(0,10)}.json`, json, '设置');
+  } else if (act === 'importSettings') {
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
+    inp.onchange = () => {
+      const f = inp.files?.[0]; if (!f) return;
+      f.text().then(t => {
+        let d; try { d = JSON.parse(t); } catch (e) { toast('文件不是有效 JSON'); return; }
+        const payload = d && d.data && typeof d.data === 'object' ? d.data : d;
+        const raw = payload['zbnx.settings'];
+        if (!raw || typeof raw !== 'object') { toast('这不是本作的设置备份'); return; }
+        const next = redactSettingsForExport(getSettings());
+        const keys = Object.keys(SETTINGS_DEFAULTS);
+        keys.forEach(k => { if (raw[k] !== undefined) next[k] = raw[k]; });
+        sysConfirm(`将用备份覆盖 ${keys.length} 项设置（API Key 保留本机原值），确定导入？`, '导入设置').then(yes => {
+          if (!yes) return;
+          try { localStorage.setItem('zbnx.settings', JSON.stringify(next));
+            applySettings(next); window.__v2Settings = getSettings(); toast('设置已导入'); }
+          catch (e) { toast('导入失败：' + e.message); }
+        });
+      });
+    };
+    inp.click();
   } else if (act === 'exportSave') {
-    // 只导本作数据（zbnx.*），不把浏览器里别的站点数据打包进去
+    // 只导本作数据（zbnx.*），脱敏 Key，不把浏览器里别的站点数据打包进去
     const data = {};
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
       if (k && k.startsWith('zbnx.')) data[k] = localStorage.getItem(k);
     }
+    if (data['zbnx.settings']) {
+      try { data['zbnx.settings'] = JSON.stringify(redactSettingsForExport(JSON.parse(data['zbnx.settings']))); } catch(e){}
+    }
     if (!Object.keys(data).length) { toast('还没有可导出的存档'); return; }
     try {
       const json = JSON.stringify({ app:'不属于我的周末', version:1, exportedAt:new Date().toISOString(), data }, null, 2);
-      const fname = `不属于我的周末-存档-${new Date().toISOString().slice(0,10)}.json`;
-      // Android WebView：<a download> 无反应，走原生桥写到系统下载目录（ZBApp.saveText）
-      const bridge = window.ZBApp || window.zbApp;
-      if (bridge && typeof bridge.saveText === 'function') {
-        const path = bridge.saveText(fname, json);
-        if (path) { toast('存档已导出到：' + path); return; }
-      }
-      // Electron 桌面壳：走原生保存对话框（zbUpdate.saveText）
-      if (window.zbUpdate && typeof window.zbUpdate.saveText === 'function') {
-        window.zbUpdate.saveText(fname, json).then(r => {
-          toast(r && r.ok ? ('存档已导出：' + (r.path || fname)) : '导出已取消');
-        }).catch(() => fallbackHtmlDownload(json, fname));
-        return;
-      }
-      fallbackHtmlDownload(json, fname);
+      saveTextFile(`不属于我的周末-存档-${new Date().toISOString().slice(0,10)}.json`, json, '存档');
     } catch(e){ toast('导出失败：'+e.message); }
   } else if (act === 'importSave') {
     const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
@@ -1712,10 +1798,16 @@ function handleSetAct(act) {
         const payload = d && d.data && typeof d.data === 'object' ? d.data : d;
         const keys = Object.keys(payload).filter(k => k.startsWith('zbnx.'));
         if (!keys.length) { toast('这不是本作的存档备份'); return; }
-        sysConfirm(`将用备份覆盖 ${keys.length} 项本地数据（含当前进度），确定导入？`, '导入存档').then(yes => {
+        sysConfirm(`将用备份覆盖 ${keys.length} 项本地数据（含当前进度；API Key 保留本机原值），确定导入？`, '导入存档').then(yes => {
           if (!yes) return;
           try {
+            const oldKey = JSON.parse(localStorage.getItem('zbnx.settings') || '{}').ai?.apiKey || '';
             keys.forEach(k => localStorage.setItem(k, String(payload[k])));
+            if (keys.includes('zbnx.settings')) {
+              const s = JSON.parse(localStorage.getItem('zbnx.settings') || '{}');
+              s.ai = s.ai || {}; if (oldKey && !s.ai.apiKey) s.ai.apiKey = oldKey;
+              localStorage.setItem('zbnx.settings', JSON.stringify(s));
+            }
             toast('存档已导入，正在刷新');
             setTimeout(() => location.reload(), 700);
           } catch (e) { toast('导入失败：' + e.message); }
@@ -1724,13 +1816,23 @@ function handleSetAct(act) {
     };
     inp.click();
   } else if (act === 'checkUpdate') {
-    // 接真更新服务：未配置更新源时 noSource → 无脑继续，如实提示"未配置更新源"
     toast('正在检查更新…');
     UpdateService.check().then(r => {
       if (r?.noSource) toast('尚未配置更新源，当前为内测版，已跳过检查');
       else if (r?.kind === 'none' || !r?.ok) toast(`已是最新版本 v${r?.current || '0.7.3.0'}`);
       else toast(`发现新版本 v${r.latest}，请到发布页下载`);
     }).catch(() => toast('检查失败，已跳过（不影响游玩）'));
+  } else if (act === 'openNotice') {
+    openSub('notice');
+  } else if (act.startsWith('about')) {
+    const ABOUT = {
+      aboutTerms: ['使用许可协议要点', '当前为测试阶段：限个人非商业使用，不排除未来小额收费，测试阶段用户及有资格用户可继续免费；不分发、反编译或公开未公开内容。完整条款（重要须知 + 19 章）见启动器首页与游戏官网。'],
+      aboutPrivacy: ['隐私政策要点', '所有游戏进度与设置保存在本机 localStorage，不上传作者；「问薄荷」仅在你主动启用并填入自有接口时把你的输入发往该接口，API Key 只存本机。可随时导出或一键清除。完整条款见启动器首页与游戏官网。'],
+      aboutNda: ['测试保密协议要点', '内测安装包、内测码、未公开剧情/美术/音乐与 BUG 信息属于保密范围；不得外传安装包或码值、不得未经许可直播上传或剧透、不得转让内测资格。通过官方渠道向作者或仓库提交反馈截图不算违约；保密期至正式公开发布之日止，届时仍未公开的后续内容单独延续。违约将终止测试资格并赔偿全部实际损失及合理维权费用。启动器首页可单独勾选确认。'],
+      aboutLicense: ['许可与音乐署名', '代码与原创文本按 LicenseRef-MITNC-1.1（source-available，非 OSI 开源）；23 段场景配乐为 Kevin MacLeod CC BY 4.0（详见 README 曲目表），title.mp3 为 AI 生成，home.mp3 为程序合成，UI 音效程序合成。'],
+      aboutFeedback: ['问题反馈渠道', '测试阶段通过官方 GitHub Issues 提交问题；反馈时建议先到「数据与日志 → 导出运行日志」，日志会自动打码 API Key。']
+    };
+    const item = ABOUT[act]; if (item) sysAlert(item[1], item[0]);
   }
 }
 
@@ -2097,6 +2199,11 @@ const DIALOGUES = [
   { who:'旁白', sprite:'lin_male.webp', lines:['校门口的风比里面大。'] }
 ];
 let dlgScene = 0, dlgLine = 0, autoPlay = false, autoTimer = null;
+const dlgAutoDelay = () => {
+  const s = getSettings();
+  const ms = ({ slow:90, normal:45, fast:18, instant:8 })[s.textSpeed] ?? 45;
+  return Math.round(Math.max(600, ms * 18 + 700) * Math.max(0.4, Math.min(3, Number(s.autoSpeed) || 1)));
+};
 function openDialogue(i, placeName) {
   dlgScene = Math.min(i, DIALOGUES.length - 1);
   dlgLine = 0;
@@ -2122,7 +2229,7 @@ function openDialogue(i, placeName) {
   if (box) box.innerHTML = `<img class="dlg-sprite${selfSpeaking ? ' is-self' : ''}" src="../assets/characters/${sprite}" alt="">`;
   set('#dlgText', d.lines[0]);
   show('#dlgLayer');
-  if (autoPlay) autoTimer = setTimeout(nextDialogue, getSettings().textSpeed + 700);
+  if (autoPlay) autoTimer = setTimeout(nextDialogue, dlgAutoDelay());
 }
 function nextDialogue() {
   clearTimeout(autoTimer);
@@ -2130,7 +2237,7 @@ function nextDialogue() {
   dlgLine++;
   if (dlgLine < d.lines.length) {
     $('#dlgText').textContent = d.lines[dlgLine];
-    if (autoPlay) autoTimer = setTimeout(nextDialogue, getSettings().textSpeed + 700);
+    if (autoPlay) autoTimer = setTimeout(nextDialogue, dlgAutoDelay());
   } else {
     hide('#dlgLayer');
     if (d.choice) openChoice('接下来怎么做？');

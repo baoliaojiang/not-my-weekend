@@ -487,7 +487,8 @@ export class VNEngine {
   }
   autoDelay() {
     const n = this._speedNum();
-    return Math.max(240, 700 - n * 5);
+    const k = Math.max(0.4, Math.min(3, Number(window.__v2Settings?.autoSpeed) || 1));
+    return Math.round(Math.max(240, 700 - n * 5) * k);
   }
 
   snapshot() {

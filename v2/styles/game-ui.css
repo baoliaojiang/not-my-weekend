@@ -174,15 +174,17 @@ body.v2-game button, body.v2-game input, body.v2-game select{font-family:var(--g
 #subLayer[data-pmode="paper"] .ui-pill-tabs button{background:rgba(255,255,255,.7);color:var(--gui-ink-sub);}
 #subLayer[data-pmode="paper"] .ui-pill-tabs button.is-on{background:#cbe6f5;color:var(--gui-blue-d);}
 
-/* 设置页（深墨面板 + 左图标轨 + 金滑块） */
-#subLayer .ui-set-wrap{display:grid;grid-template-columns:104px minmax(0,1fr);gap:16px;height:100%;}
-#subLayer .ui-set-rail{display:flex;flex-direction:column;gap:6px;padding-right:10px;border-right:1px solid rgba(255,255,255,.08);}
-#subLayer .ui-set-rail button.set-nav-btn{height:46px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:rgba(230,242,238,.72);background:transparent;font-size:11.5px;padding:2px;}
+/* 设置页（深墨面板 + 左纯图标轨 + 金滑块；主人 12-27 定删掉折行文字，组别走 title 悬浮提示） */
+#subLayer .ui-set-wrap{display:grid;grid-template-columns:64px minmax(0,1fr);gap:16px;height:100%;}
+#subLayer .ui-set-rail{display:flex;flex-direction:column;gap:5px;padding-right:10px;border-right:1px solid rgba(255,255,255,.08);}
+#subLayer .ui-set-rail button.set-nav-btn{height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:rgba(230,242,238,.66);background:transparent;padding:0;}
+#subLayer .ui-set-rail button.set-nav-btn:hover{background:rgba(255,255,255,.07);color:#fff;}
 #subLayer .ui-set-rail button.set-nav-btn.is-on{background:rgba(232,201,122,.18);color:var(--gui-gold);}
+#subLayer .ui-set-rail .sn-ico{display:grid;place-items:center;}
 #subLayer .ui-set-rail .sn-ico svg{width:18px;height:18px;}
-#subLayer .ui-set-rail .sn-label{font-size:11.5px;color:inherit;white-space:nowrap;}
 #subLayer .ui-set-list{overflow:auto;padding-right:6px;}
 #subLayer .ui-set-gt{font-size:14px;font-weight:600;color:#f2f6f5;margin:4px 0 8px;}
+#subLayer .ui-set-val{font-size:12.5px;color:var(--gui-cyan);background:rgba(143,216,232,.12);padding:3px 10px;border-radius:99px;}
 #subLayer .ui-set-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:11px 4px;border-bottom:1px solid rgba(255,255,255,.08);background:transparent;border-radius:0;margin:0;}
 #subLayer .ui-set-copy{min-width:0;}
 #subLayer .ui-set-copy b{display:block;font-size:13.5px;color:var(--gui-term-text);font-weight:600;}

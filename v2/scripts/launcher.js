@@ -10,13 +10,17 @@ const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 
 /* 协议更新确认（合规要求：协议修订后必须让用户先确认再进入游戏）。
-   rev 由两份协议在 notices.js 中的日期自动拼成，改协议日期即触发新一次确认；
+   用户协议+个人信息保护政策的版本标记存 zbnx.agreement.rev，
+   小范围测试保密协议单独勾选、版本标记存 zbnx.ndis.rev，改日期即触发新一次确认；
    每次修订同步更新 AGREEMENT_UPDATE_NOTES，说明本次具体改了什么。 */
 const AGREEMENT_REV_KEY = 'zbnx.agreement.rev';
+const NDA_REV_KEY = 'zbnx.ndis.rev';
+const NDA_AGREED_KEY = 'zbnx.nda.agreed';
 const AGREEMENT_UPDATE_NOTES = [
-  '《用户协议》从 6 条扩充为 11 章，补齐重要须知、授权性质与权利保留、禁止行为清单、游戏画面与录屏直播规则、免责声明与责任限制、通知与效力条款；明确当前测试阶段个人非商业提供，未来若收费测试阶段用户及部分有资格用户可继续免费游玩；反馈渠道统一为 GitHub Issues（当前 V2 无游戏内反馈与日志导出入口）。',
-  '明确项目官方渠道（官网、官方仓库、官方公告与官方账号）自行发布的图片、视频、截图、演示与剧情片段不受内测外传限制；非官方传播、录屏与直播仍需事先书面许可。',
-  '《隐私政策》扩充为 10 章，补充本机数据清单、敏感个人信息与自动化决策说明、本机数据安全建议、GitHub Pages 静态托管访问日志告知、依法定程序披露例外、第三方服务边界与未来收费及免费资格说明，清理重复段落与提示符号。'
+  '《游戏使用许可及服务协议》扩充为「重要须知 + 19 章」，补齐定义与知识产权、授权六要素、禁止行为、八条加粗免责特别提示、单机与测试画面规则、不可抗力、变更生效与效力条款；明确当前测试免费非商业、未来收费时测试用户及有资格用户可继续免费游玩。',
+  '《个人信息保护政策》扩充为「三条加粗特别提示 + 11 章」，新增本机 zbnx.* 存储键对照表、第三方人工智能服务与 Cookie 独立章节、您的权利五款与未成年人提示；如实写明设置已支持导出运行日志 / 设置 / 存档（不自动上传、API Key 脱敏）。',
+  '新增独立《小范围测试保密协议》：明确保密范围与禁止行为、官方渠道与提交反馈两处豁免、保密期至正式公开发布之日止（未公开内容单独延续），违约赔偿实际损失及合理维权费用；启动器单独勾选生效。',
+  '一般变更以公告通知；涉及收费、扩大数据处理范围、变更保密义务等重大权益变更，以启动器弹窗展示要点并需您再次勾选确认，未确认前不视为接受新条款（zbnx.agreement.rev / zbnx.ndis.rev）。'
 ];
 const agreementRev = () => [noticeById('user-agreement')?.date, noticeById('privacy-policy')?.date]
   .filter(Boolean).join('|');
@@ -26,6 +30,11 @@ const needsAgreementUpdate = agreed => {
   const rev = agreementRev();
   return !!(agreed && rev && savedAgreementRev() !== rev);
 };
+const ndaRev = () => noticeById('test-nda')?.date || '';
+const ndaAgreed = () => { try { return localStorage.getItem(NDA_AGREED_KEY) === '1'; } catch (e) { return false; } };
+const savedNdaRev = () => { try { return localStorage.getItem(NDA_REV_KEY) || ''; } catch (e) { return ''; } };
+const saveNdaRev = rev => { try { localStorage.setItem(NDA_REV_KEY, rev); } catch (e) {} };
+const needsNdaUpdate = () => !!(ndaAgreed() && ndaRev() && savedNdaRev() !== ndaRev());
 
 /* 内测码确认：界面沿用兑换码样式，码值只从 data.js 的 BETA_CODES 读，不写死在界面 */
 const BETA_CODE_KEY = 'zbnx.beta.code';
@@ -72,12 +81,13 @@ function openAgreementUpdate() {
   openLauncherSub({
     title: '协议更新确认',
     body: `<div class="sub-doc" style="white-space:normal">
-      <p><strong>《用户协议》与《隐私政策》已于 2026年12月25日更新。</strong>请先阅读本次变更要点，确认后再进入游戏；未确认前不视为接受新条款。</p>
+      <p><strong>《游戏使用许可及服务协议》《个人信息保护政策》与《小范围测试保密协议》已于 2026年12月27日更新。</strong>请先阅读本次变更要点，确认后再进入游戏；未确认前不视为接受新条款。</p>
       <ul class="md-ul">${notes}</ul>
-      <p>可点击下方按钮查阅协议全文，或直接确认本次更新。</p>
+      <p>可点击下方按钮逐份查阅协议全文；点击「我已阅读并同意更新后的协议」即视为对包括《小范围测试保密协议》在内的三份协议逐项确认，并同步勾选启动器对应选项。</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
-        <button class="sub-pill" type="button" data-open-agreement="user-agreement">查看用户协议</button>
-        <button class="sub-pill" type="button" data-open-agreement="privacy-policy">查看隐私政策</button>
+        <button class="sub-pill" type="button" data-open-agreement="user-agreement">查看使用许可协议</button>
+        <button class="sub-pill" type="button" data-open-agreement="privacy-policy">查看个人信息保护政策</button>
+        <button class="sub-pill" type="button" data-open-agreement="test-nda">查看测试保密协议</button>
         <button class="sub-pill primary" type="button" data-agree-update="1">我已阅读并同意更新后的协议</button>
       </div>
     </div>`
@@ -108,7 +118,7 @@ function tryShowUpdatePrompt() {
   if (!box || !box.hidden) return;
   let agreedFlag = false;
   try { agreedFlag = localStorage.getItem('zbnx.agreed') === '1'; } catch (e) {}
-  if (needsAgreementUpdate(agreedFlag) || !betaApproved()) return;
+  if (needsAgreementUpdate(agreedFlag) || needsNdaUpdate() || !betaApproved()) return;
   updatePrompted = true;
   const pkg = pendingUpdate;
   pendingUpdate = null;
@@ -372,16 +382,27 @@ function bind() {
   // 主人终版启动链：启动器 → 黑屏加载+作者署名 → 异环加载页 → 开始界面 → 点开始 → 黑屏加载 → 作者/警告/logo → 主界面。
   // 全部在 game.html 里用状态机跑，不跳独立 loading 页（保持音乐/存档状态连续）。
   // 打包版游戏是 game.html，源码版是 index.html，自动适配。
-  /* 协议勾选（主人 2026-12-12）：按兼容启动勾选——必须同意用户协议与隐私政策才能进。
-     勾选状态存本机 zbnx.agreed；协议正文直接读公告数据源 NOTICES（kind:'协议'）。 */
-  const agree = $('#agreeCheck'), enter = $('#btnEnter');
+  /* 协议勾选（2026-12-27 合规升级）：两个独立勾选框——
+     ①《游戏使用许可及服务协议》+《个人信息保护政策》→ zbnx.agreed / zbnx.agreement.rev
+     ②《小范围测试保密协议》单独勾选 → zbnx.nda.agreed / zbnx.ndis.rev
+     协议正文直接读公告数据源 NOTICES（kind:'协议'）。 */
+  const agree = $('#agreeCheck'), nda = $('#ndaCheck'), enter = $('#btnEnter');
   let agreed = false; try { agreed = localStorage.getItem('zbnx.agreed') === '1'; } catch (e) {}
+  let ndaOk = ndaAgreed();
   // 未勾选时按钮不禁用（禁用就点不动、用户不知道为什么进不去），改由点击弹提示说明
-  const syncEnter = () => { if (enter) enter.classList.toggle('needs-agree', !agree?.checked); };
+  const syncEnter = () => { if (enter) enter.classList.toggle('needs-agree', !agree?.checked || !nda?.checked); };
   if (agree) {
     agree.checked = agreed;
     agree.addEventListener('change', () => {
       try { localStorage.setItem('zbnx.agreed', agree.checked ? '1' : '0'); } catch (e) {}
+      syncEnter();
+    });
+  }
+  if (nda) {
+    nda.checked = ndaOk;
+    nda.addEventListener('change', () => {
+      ndaOk = nda.checked;
+      try { localStorage.setItem(NDA_AGREED_KEY, ndaOk ? '1' : '0'); } catch (e) {}
       syncEnter();
     });
   }
@@ -406,21 +427,36 @@ function bind() {
     if (ok) {
       subReturnTo = null;
       saveAgreementRev(agreementRev());
-      agreed = true;
+      saveNdaRev(ndaRev());
+      agreed = true; ndaOk = true;
       if (agree) agree.checked = true;
-      try { localStorage.setItem('zbnx.agreed', '1'); } catch (err) {}
+      if (nda) nda.checked = true;
+      try {
+        localStorage.setItem('zbnx.agreed', '1');
+        localStorage.setItem(NDA_AGREED_KEY, '1');
+      } catch (err) {}
       syncEnter();
       closeLauncherSub();
       if (!betaApproved()) setTimeout(openBetaCodeGate, 260);
     }
   });
   $('#btnEnter')?.addEventListener('click', () => {
-    if (needsAgreementUpdate(agreed)) { openAgreementUpdate(); return; }
+    if (needsAgreementUpdate(agreed) || needsNdaUpdate()) { openAgreementUpdate(); return; }
     if (!agree?.checked) {
-      openLauncherSub({ title: '需要先同意协议', body: '<p class="sub-doc">请先勾选「我已阅读并同意《用户协议》和《隐私政策》」，再进入游戏。</p>' });
+      openLauncherSub({ title: '需要先同意协议', body: '<p class="sub-doc">请先勾选「我已阅读并同意《游戏使用许可及服务协议》和《个人信息保护政策》」，再进入游戏。</p>' });
+      return;
+    }
+    if (!nda?.checked) {
+      openLauncherSub({ title: '需要先同意测试保密协议',
+        body: '<p class="sub-doc">当前为小范围测试，请单独勾选「我已单独阅读并同意《小范围测试保密协议》」，或点击下方按钮查阅全文后再进入游戏。</p><div style="margin-top:12px;"><button class="sub-pill" type="button" data-open-agreement="test-nda">查看测试保密协议</button></div>' });
       return;
     }
     saveAgreementRev(agreementRev());
+    saveNdaRev(ndaRev());
+    try {
+      localStorage.setItem('zbnx.agreed', '1');
+      localStorage.setItem(NDA_AGREED_KEY, '1');
+    } catch (err) {}
     if (!betaApproved()) { openBetaCodeGate(); return; }
     enterGame();
   });
@@ -433,7 +469,7 @@ function bind() {
     b.addEventListener('click', () => openApp(b.dataset.app));
   });
   $('.launcher-triple')?.addEventListener('click', () => openApp('settings'));
-  if (needsAgreementUpdate(agreed)) openAgreementUpdate();
+  if (needsAgreementUpdate(agreed) || needsNdaUpdate()) openAgreementUpdate();
   fillData();
   silentCheckUpdate();
 }

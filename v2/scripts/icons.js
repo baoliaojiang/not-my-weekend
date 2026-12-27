@@ -36,15 +36,21 @@ const ICON = {
   ticket: '<path d="M4 8.2a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v1.6a2.2 2.2 0 0 0 0 4.4v1.6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-1.6a2.2 2.2 0 0 0 0-4.4z"/><path d="M14 7v10" stroke-dasharray="2 2"/>',
   shield: '<path d="M12 3.6 19 6v5.4c0 4.4-2.9 7.4-7 9-4.1-1.6-7-4.6-7-9V6z"/>',
   award: '<circle cx="12" cy="9" r="5.2"/><path d="m8.6 13.4-1.2 6.8 4.6-2.4 4.6 2.4-1.2-6.8"/><path d="m10.2 9 1.3 1.3 2.5-2.6"/>',
-  eye: '<path d="M2.6 12S6 6.4 12 6.4 21.4 12 21.4 12 18 17.6 12 17.6 2.6 12 2.6 12z"/><circle cx="12" cy="12" r="2.6"/>'
+  eye: '<path d="M2.6 12S6 6.4 12 6.4 21.4 12 21.4 12 18 17.6 12 17.6 2.6 12 2.6 12z"/><circle cx="12" cy="12" r="2.6"/>',
+  calendar: '<rect x="3.6" y="5" width="16.8" height="15.4" rx="2"/><path d="M3.6 9.6h16.8M8 3.4v3.4M16 3.4v3.4"/><path d="M8 13.4h2M14 13.4h2M8 16.8h2M14 16.8h2"/>',
+  save: '<path d="M5 4.4h11.2L19.6 7.8V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5.4a1 1 0 0 1 1-1z"/><path d="M8 4.4v5.2h7V4.4"/><rect x="7.4" y="13.4" width="9.2" height="6.6" rx="1"/>'
 };
 
-/* 系统 12 入口 → 复用的旧图标名 */
+/* 语义别名：只做「旧名 → 真实图标」的等价映射，消除日历=时钟、存档=背包等错误复用 */
 export const APP_ICON = {
-  calendar:'clock', map:'go', chars:'characters', redeem:'record',
-  save:'pack', materials:'materials', story:'flag', chat:'people',
-  achieve:'verify', notice:'log', mail:'mail', settings:'settings',
-  phone:'phone', info:'view', title:'back'
+  calendar:'calendar', map:'go', chars:'characters', redeem:'ticket',
+  save:'save', materials:'materials', story:'logList', chat:'eye',
+  achieve:'award', notice:'log', mail:'mail', settings:'gear',
+  phone:'phone', info:'view', title:'back',
+  people:'people', pack:'pack', flag:'flag', record:'record',
+  clock:'clock', eye:'eye', gear:'gear', ticket:'ticket', log:'log',
+  go:'go', back:'back', award:'award', shield:'shield', play:'play',
+  auto:'auto', fast:'fast', close:'close', view:'view', check:'check', update:'update'
 };
 
 export function iconSvg(name){
