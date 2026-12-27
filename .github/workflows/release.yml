@@ -1,6 +1,6 @@
 name: publish-release
 
-# 推 v* 标签时创建单个 Release；历史版本 Release 已按数字序恢复在 GitHub 上。
+# 推 v* 标签时创建单个 Release；标题只写版本号，资产按标签目录从 release-assets 分支取。
 on:
   push:
     tags:
@@ -24,20 +24,25 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if compgen -G "assets/*.zip.part*" > /dev/null; then
-            cat assets/*.zip.part* > "assets/NotMyWeekend-$GITHUB_REF_NAME-win.zip"
-            rm -f assets/*.zip.part*
+          TAG="$GITHUB_REF_NAME"
+          SRC="assets/$TAG"
+          mkdir -p "$SRC"
+          # 同版本分卷先合并回原始文件名（大文件拆 .part* 绕过 Git 100MB 单文件限制）
+          if compgen -G "$SRC/*.part*" > /dev/null; then
+            for base in $(find "$SRC" -maxdepth 1 -name '*.part*' -printf '%f\n' | sed -E 's/\.part[0-9]+$//' | sort -u); do
+              cat "$SRC"/"$base".part* > "$SRC/$base"
+              rm -f "$SRC"/"$base".part*
+            done
           fi
-          NOTES="docs/Release-$GITHUB_REF_NAME-公开更新日志.md"
-          [ -f "$NOTES" ] || NOTES="docs/Release-v0.7.3.0-公开更新日志.md"
+          NOTES="docs/Release-$TAG-公开更新日志.md"
+          [ -f "$NOTES" ] || NOTES="docs/Release-$TAG-旧引擎留档.md"
           [ -f "$NOTES" ] || NOTES=""
-          FILES=$(find assets -maxdepth 1 -type f -printf '%p ' || true)
-          # 同版本修订时先删旧 Release 再重建，保证资产与更新日志都是最新（幂等）
-          gh release delete "$GITHUB_REF_NAME" --yes || true
+          FILES=$(find "$SRC" -maxdepth 1 -type f -printf '%p ' || true)
+          gh release delete "$TAG" --yes || true
           if [ -n "$FILES" ]; then
-            gh release create "$GITHUB_REF_NAME" --title "《不属于我的周末》$GITHUB_REF_NAME 测试版" \
+            gh release create "$TAG" --title "$TAG" \
               ${NOTES:+--notes-file "$NOTES"} --verify-tag $FILES
           else
-            gh release create "$GITHUB_REF_NAME" --title "《不属于我的周末》$GITHUB_REF_NAME 测试版" \
+            gh release create "$TAG" --title "$TAG" \
               ${NOTES:+--notes-file "$NOTES"} --verify-tag --generate-notes
           fi
